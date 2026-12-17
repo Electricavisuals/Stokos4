@@ -34,7 +34,9 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 - `Art/Panel/topBar.png`: la franja allargada pel centre (cantonades arrodonides intactes), sense els forats dels botons antics i amb els forats nous retallats.
 - `Art/Controls/Buttons/buttonWide.png` / `buttonWide_ON.png`: botó ample (sense lletra) apagat i encès, eixamplat pel cos sense tocar els cantells.
 - `Art/Rear/rearPanel.png`: el darrere de la màquina renderitzat amb l'estètica del frontal (`scripts/build_rear_render.py`, 2670×1600): perfils blancs mats, placa de xapa zincada bicromatada i envellida (tornassolat a baix, oxidació, ratllades), cargols de cap pla, les quatre sortides amb els números 3 4 1 2 traçats a mà amb retolador, DIN, passacables i interruptor, amb posicions i mides preses de la foto DSC_9934. Els centres dels jacks han de coincidir amb `ConfigView.Jacks`.
-- `Icon/ic_launcher.png`: icona de l'app antiga (144×144). `Stokos > Apply Android Player Settings` l'assigna com a icona per defecte.
+- `Icon/ic_launcher.png`: icona de l'app antiga (144×144, `drawable-xxhdpi`). La de 512 px de l'original és a `KeyStore\` i no es copia (regla del projecte).
+- `Icon/icon_adaptive_back.png` / `icon_adaptive_fore.png` (432×432): icona adaptativa d'Android, feta per `scripts/build_icon.py`. El fons és el crema del panell amb gra raspallat. El primer pla és la icona a 58 dp, dins la zona segura, perquè cap màscara (cercle, squircle) talli els faders ni l'"R2". A Unity 6.7 les icones legacy i round d'Android són obsoletes: només hi ha l'adaptativa.
+- `Stokos > Apply Android Player Settings` assigna la icona per defecte i l'adaptativa (`AndroidPlayerSetup.ApplyIcons`). Si el projecte no té icona, també s'assigna sola en obrir l'editor.
 
 ## Botons de la franja
 - Normals (mutes 1-4, ajuda "!"): sprites originals amb la lletra inclosa.
