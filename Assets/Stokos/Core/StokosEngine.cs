@@ -1,26 +1,46 @@
+using System;
 using System.Threading;
 
 namespace Stokos.Core
 {
     /// <summary>
-    /// The Stokos-4 sound engine: four <see cref="StokosModule"/>s mixed to mono.
+    /// The Stokos-4 sound engine: four <see cref="StokosModule"/>s (the four jacks on the back),
+    /// routed to 1, 2 or 4 speakers (<see cref="OutputSettings"/>), with a reverb per speaker,
+    /// then mapped to the device channels.
     /// Pure C# (no UnityEngine). The host calls <see cref="Process"/> from its audio callback;
-    /// parameters are set on the modules from any thread.
+    /// parameters are set on the modules and on <see cref="Output"/> from any thread.
     /// </summary>
     public sealed class StokosEngine
     {
         public const int ModuleCount = 4;
+        public const int MaxSpeakers = 4;
+
+        /// <summary>Highest sample rate the reverb buffers are sized for.</summary>
+        public const double MaxSampleRate = 192000;
+
+        static readonly int[] Spread = { 0, 23, 11, 37 };
 
         readonly StokosModule[] _modules = new StokosModule[ModuleCount];
-        double _sampleRate;
+        readonly ReverbChannel[] _reverb = new ReverbChannel[MaxSpeakers];
+        readonly float[] _speaker = new float[MaxSpeakers];
+        readonly float[] _moduleOut = new float[ModuleCount];
+        readonly double _sampleRate;
         int _resetRequested;
         int _resetDone;
         long _pendingSeed;
+        ReverbType _appliedReverb = (ReverbType)(-1);
+
+        public OutputSettings Output { get; } = new OutputSettings();
 
         public StokosEngine(double sampleRate, uint seed)
         {
+            _sampleRate = sampleRate > 0 ? Math.Min(sampleRate, MaxSampleRate) : 48000;
             for (int i = 0; i < ModuleCount; i++) _modules[i] = new StokosModule(i + 1);
-            _sampleRate = sampleRate;
+            for (int i = 0; i < MaxSpeakers; i++)
+            {
+                _reverb[i] = new ReverbChannel(Math.Max(_sampleRate, 48000), 40);
+                _reverb[i].Configure(_sampleRate, Spread[i]);
+            }
             ApplyReset(seed);
         }
 
@@ -45,8 +65,17 @@ namespace Stokos.Core
                 _modules[i].Reset(_sampleRate, seed * 2654435761u + (uint)(i + 1) * 40503u);
         }
 
+        void UpdateReverb()
+        {
+            var type = Output.Reverb;
+            if (type == _appliedReverb) return;
+            _appliedReverb = type;
+            var preset = ReverbPreset.Of(type);
+            for (int i = 0; i < MaxSpeakers; i++) _reverb[i].SetPreset(preset, _sampleRate);
+        }
+
         /// <summary>
-        /// Audio thread: fills an interleaved buffer (any channel count) with the mono mix.
+        /// Audio thread: fills an interleaved buffer for the device's channel count.
         /// The buffer's previous content is replaced. No allocations.
         /// </summary>
         public void Process(float[] interleaved, int channels)
@@ -57,20 +86,94 @@ namespace Stokos.Core
                 _resetDone = requested;
                 ApplyReset((uint)Interlocked.Read(ref _pendingSeed));
             }
+            UpdateReverb();
 
             if (channels < 1) channels = 1;
+            var output = Output;
+            var mode = output.Mode;
+            int speakers = (int)mode;
+            int r1 = output.RouteOf(mode, 1), r2 = output.RouteOf(mode, 2);
+            int r3 = output.RouteOf(mode, 3), r4 = output.RouteOf(mode, 4);
+            float amount = output.ReverbAmount;
+            amount = amount < 0f ? 0f : amount > 1f ? 1f : amount;
+            float dry = 1f - 0.4f * amount;
+            float wet = amount * 1.5f;
+            bool reverbOn = amount > 0.0001f;
+
             var m1 = _modules[0];
             var m2 = _modules[1];
             var m3 = _modules[2];
             var m4 = _modules[3];
+            var sp = _speaker;
             int n = interleaved.Length;
             for (int i = 0; i + channels <= n; i += channels)
             {
-                float s = m1.Step(null);
-                s += m2.Step(m1);
-                s += m3.Step(m1);
-                s += m4.Step(m1);
-                for (int c = 0; c < channels; c++) interleaved[i + c] = s;
+                float a = m1.Step(null);
+                float b = m2.Step(m1);
+                float c = m3.Step(m1);
+                float d = m4.Step(m1);
+
+                sp[0] = sp[1] = sp[2] = sp[3] = 0f;
+                sp[r1] += a;
+                sp[r2] += b;
+                sp[r3] += c;
+                sp[r4] += d;
+
+                for (int s = 0; s < speakers; s++)
+                {
+                    float x = sp[s];
+                    // The reverb keeps running when off, so its tail fades instead of cutting.
+                    float rv = _reverb[s].Process(reverbOn ? x : 0f);
+                    sp[s] = x * dry + rv * wet;
+                }
+
+                WriteFrame(interleaved, i, channels, mode);
+            }
+        }
+
+        /// <summary>Maps the logical speakers to the device channels (down-mixing when there are fewer).</summary>
+        void WriteFrame(float[] buf, int i, int channels, OutputMode mode)
+        {
+            var sp = _speaker;
+            for (int ch = 0; ch < channels; ch++) buf[i + ch] = 0f;
+
+            if (channels == 1)
+            {
+                buf[i] = sp[0] + sp[1] + sp[2] + sp[3];
+                return;
+            }
+
+            switch (mode)
+            {
+                case OutputMode.Mono:
+                    buf[i] = buf[i + 1] = sp[0];
+                    break;
+                case OutputMode.Stereo:
+                    buf[i] = sp[0];
+                    buf[i + 1] = sp[1];
+                    break;
+                default: // quad: FL, FR, RL, RR
+                    if (channels >= 6)
+                    {
+                        // 5.1 / 7.1 order: FL, FR, C, LFE, RL, RR, ...
+                        buf[i] = sp[0];
+                        buf[i + 1] = sp[1];
+                        buf[i + 4] = sp[2];
+                        buf[i + 5] = sp[3];
+                    }
+                    else if (channels >= 4)
+                    {
+                        buf[i] = sp[0];
+                        buf[i + 1] = sp[1];
+                        buf[i + 2] = sp[2];
+                        buf[i + 3] = sp[3];
+                    }
+                    else
+                    {
+                        buf[i] = sp[0] + sp[2];
+                        buf[i + 1] = sp[1] + sp[3];
+                    }
+                    break;
             }
         }
     }
