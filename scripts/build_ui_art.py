@@ -7,7 +7,8 @@ Outputs (all under Assets/Stokos/):
     Art/Panel/topBar.png              top strip of hardware.png, 30% longer, slots for the new button layout
     Art/Controls/Buttons/buttonWide.png / buttonWide_ON.png
                                       wide versions of the top-strip buttons, without glyph (text is UI)
-    Art/Rear/rearPanel.png            rear panel of the real machine (REF/DSC_9934.JPG), 2670x1600
+    (Art/Rear/rearPanel.png is rendered by build_rear_render.py; build_rear() here only
+     makes the old photo version, Art/Rear/REF/rearPanelPhoto.png, for reference.)
     Icon/ic_launcher.png              old app launcher icon (if given)
 
 Geometry is in panel pixels (2670x1600 photo). Keep BAR_* and SLOTS in sync with
@@ -139,9 +140,9 @@ def build_buttons(root):
 def build_rear(root):
     src = os.path.join(root, "Assets/Stokos/Art/Rear/REF/DSC_9934.JPG")
     im = Image.open(src).convert("RGB").crop(REAR_CROP).resize(PANEL_SIZE, Image.LANCZOS)
-    path = os.path.join(root, "Assets/Stokos/Art/Rear/rearPanel.png")
+    path = os.path.join(root, "Assets/Stokos/Art/Rear/REF/rearPanelPhoto.png")
     im.save(path)
-    print("rearPanel.png", im.size)
+    print("rearPanelPhoto.png", im.size)
 
 
 def copy_icon(root, icon):
