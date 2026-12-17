@@ -595,7 +595,7 @@ def din_socket(img, cx, cy):
     put(img, win, shade(base * 1.02, nx, ny, nz, spec=0.08, power=12, amb=0.5), cov(d - 49))
     # black insulator: pins on an arc, key notch at the bottom
     nx, ny, nz = edge_normal(d - 40, 3, 0.6)
-    put(img, win, shade(np.array([0.07, 0.07, 0.07], np.float32), nx, ny, nz, 0.05, 12, 0.7), cov(d - 40))
+    put(img, win, shade(np.array([0.13, 0.13, 0.13], np.float32), nx, ny, nz, 0.06, 12, 0.7), cov(d - 40))
     for a in np.radians([-90, -45, 0, 45, 90]):
         px, py = np.sin(a) * 22, -np.cos(a) * 22 + 2
         dp = np.hypot(dx - px, dy - py)
@@ -780,6 +780,18 @@ def marker_numbers(img):
 
 
 # ---- main ------------------------------------------------------------------
+LEVELS = (12, 222, 0.9)      # input black, input white (0..255), gamma (Photoshop-style)
+SATURATION = 1.12
+
+
+def grade(img):
+    """Final grade, like a Levels + Hue/Saturation pass over the finished render."""
+    b, w, g = LEVELS
+    img[:] = np.clip((img * 255 - b) / (w - b), 0, 1) ** (1 / g)
+    luma = (img @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
+    img[:] = np.clip(luma + (img - luma) * SATURATION, 0, 1)
+
+
 def render():
     img = np.zeros((H, W, 3), np.float32)
     draw_plate(img)
@@ -795,6 +807,7 @@ def render():
     grommet_and_cable(img, *GROMMET)
     power_switch(img, *POWER)
     draw_frame(img)
+    grade(img)
     return Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
 
 
