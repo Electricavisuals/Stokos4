@@ -167,19 +167,30 @@ def draw_plate(img):
     film = np.stack([np.cos(phase * 2.2), np.cos(phase * 2.2 - 2.1), np.cos(phase * 2.2 - 4.2)], -1)
     col = PLATE_COL * (1 + amp * film)
     col *= np.array([1.0, 0.997, 0.965], np.float32) ** (band[..., None] * 3)      # yellowing low down
-    # diffuse reflection of the room: broad soft sheen, darker towards the bottom right
-    sheen = 1.04 - 0.10 * (u * 0.4 + v * 0.6) + 0.05 * np.exp(-((u - 0.30) ** 2 / 0.08 + (v - 0.30) ** 2 / 0.05))
-    col *= sheen[..., None]
-    # ageing: oxidised dull clouds and whitish zinc-oxide bloom
-    dull = np.clip(noise(h, w, 150, 55) * 2.2 + 0.5, 0, 1) + noise(h, w, 22, 7) * 0.6
-    bloom = np.clip(noise(h, w, 50, 16) * 4.0 - 0.4, 0, 1) * np.clip(noise(h, w, 8, 2) * 3 + 0.7, 0, 1)
-    col *= (1 - 0.11 * dull)[..., None]
-    col = col * (1 - 0.14 * bloom[..., None]) + 0.86 * 0.14 * bloom[..., None]
-    col *= (1 + RNG.standard_normal((h, w)).astype(np.float32) * 0.010 + noise(h, w, 3, 0.8) * 0.06)[..., None]
+    # light falloff across the plate, darker towards the bottom right
+    col *= (1.03 - 0.10 * (u * 0.4 + v * 0.6))[..., None]
+    # ageing: large irregular oxidised clouds and whitish zinc-oxide bloom
+    dull = np.clip(noise(h, w, 260, 90) * 2.4 + 0.5, 0, 1) + noise(h, w, 90, 30) * 0.9
+    bloom = np.clip(noise(h, w, 110, 35) * 4.0 - 0.5, 0, 1) * np.clip(noise(h, w, 10, 3) * 3 + 0.7, 0, 1)
+    col *= (1 - 0.10 * dull)[..., None]
+    col = col * (1 - 0.12 * bloom[..., None]) + 0.86 * 0.12 * bloom[..., None]
+    col *= (1 + RNG.standard_normal((h, w)).astype(np.float32) * 0.010 + noise(h, w, 3, 0.8) * 0.05)[..., None]
+    # diffuse reflection of a window: a soft bright zone on the satin metal
+    refl = reflection_zone(h, w)
+    col = col * (1 + 0.16 * refl[..., None]) + 0.05 * refl[..., None]
+    # fingerprints: grease scatters the light, dulling the reflection and hazing the dark parts
+    prints = fingerprints(h, w)
+    col = col * (1 - 0.25 * prints[..., None]) + 0.25 * prints[..., None] * 0.66
+    col += (prints * (0.17 - 0.36 * refl))[..., None]
     img[y0:y1, x0:x1] = np.clip(col, 0, 1)
     SCRATCHES = scratch_mask()
     a = SCRATCHES[y0:y1, x0:x1, None]
-    img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - 0.35 * a) + 0.92 * 0.35 * a       # scratches catch the light
+    img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - 0.30 * a) + 0.90 * 0.30 * a       # fine scratches catch the light
+    deep = deep_scratches()
+    SCRATCHES = np.maximum(SCRATCHES, deep[0])
+    groove, lit = deep[1][y0:y1, x0:x1, None], deep[2][y0:y1, x0:x1, None]
+    img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - 0.7 * lit) + 0.95 * 0.7 * lit
+    img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - 0.45 * groove)
     # the plate sits below the frame: dark seam, shadow under the top and left strips
     m = Image.new("L", (W, H), 255)
     ImageDraw.Draw(m).rectangle((x0 + 3, y0 + 4, x1 + 6, y1 + 6), fill=0)
@@ -192,6 +203,124 @@ def draw_plate(img):
 
 
 SCRATCHES = None
+
+
+def reflection_zone(h, w):
+    """Soft, tilted window reflection in the upper left, smeared by the satin finish."""
+    m = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(m)
+    cx, cy, hw, hh, ang = w * 0.33, h * 0.30, w * 0.20, h * 0.17, np.radians(-14)
+    pts = [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]
+    c, s_ = np.cos(ang), np.sin(ang)
+    d.polygon([(cx + x * c - y * s_, cy + x * s_ + y * c) for x, y in pts], fill=255)
+    # a mullion splitting the window, much softer
+    d.line([(cx - hh * s_ * 1.2, cy - hh * c * 1.2), (cx + hh * s_ * 1.2, cy + hh * c * 1.2)], fill=150, width=int(w * 0.018))
+    small = m.resize((w // 4, h // 4), Image.BILINEAR).filter(ImageFilter.GaussianBlur(30))
+    r = np.asarray(small.resize((w, h), Image.BICUBIC), np.float32) / 255
+    r *= np.clip(1 + noise(h, w, 140, 45) * 1.2, 0, 1.4)         # uneven where the finish is worn
+    return np.clip(r, 0, 1)
+
+
+def fingerprints(h, w):
+    """Greasy finger marks where the machine is handled: near the jacks, the switch, the DIN
+    sockets and the edges, plus a few stray ones. Each print shows faint ridges; some are
+    dragged into smears. Returns a 0..1 grease amount in plate coordinates."""
+    x0, y0 = PLATE[0], PLATE[1]
+    f = np.zeros((h, w), np.float32)
+    spots = []
+    for jx, jy in JACKS:
+        spots += [(jx + RNG.normal(0, 70), jy + RNG.normal(-20, 60)) for _ in range(RNG.integers(2, 5))]
+    spots += [(POWER[0] + RNG.normal(0, 70), POWER[1] + RNG.normal(-30, 60)) for _ in range(6)]
+    spots += [(DIN[0][0] + RNG.normal(90, 90), DIN[0][1] + RNG.normal(0, 50)) for _ in range(3)]
+    spots += [(RNG.uniform(120, 300), RNG.uniform(300, 1300)) for _ in range(4)]               # left edge, lifting
+    spots += [(RNG.uniform(2380, 2560), RNG.uniform(300, 1200)) for _ in range(4)]             # right edge
+    spots += [(RNG.uniform(200, 2500), RNG.uniform(120, 1500)) for _ in range(10)]             # strays
+    for sx, sy in spots:
+        rx = RNG.uniform(26, 36)
+        ry = rx * RNG.uniform(1.2, 1.45)
+        ang = RNG.uniform(-0.9, 0.9)
+        drag = RNG.uniform(0, 60) if RNG.random() < 0.35 else 0.0
+        dang = RNG.uniform(0, 2 * np.pi)
+        strength = RNG.uniform(0.55, 1.0)
+        wf, wp, wa = RNG.uniform(0.03, 0.12, 3), RNG.uniform(0, 6.3, 3), RNG.uniform(1.5, 4.5, 3)
+        ox_, oy_ = RNG.normal(0, rx * 0.25), RNG.normal(-ry * 0.2, ry * 0.15)
+        R = int(ry + drag + 8)
+        cx, cy = sx - x0, sy - y0
+        X0, Y0 = int(max(cx - R, 0)), int(max(cy - R, 0))
+        X1, Y1 = int(min(cx + R, w)), int(min(cy + R, h))
+        if X1 <= X0 or Y1 <= Y0:
+            continue
+        ys, xs = np.mgrid[Y0:Y1, X0:X1].astype(np.float32)
+        acc = np.zeros(xs.shape, np.float32)
+        steps = 1 + int(drag / 6)
+        for k in range(steps):
+            t = k / max(steps - 1, 1)
+            px = xs - cx - np.cos(dang) * drag * t
+            py = ys - cy - np.sin(dang) * drag * t
+            c, s_ = np.cos(ang), np.sin(ang)
+            qx, qy = px * c + py * s_, -px * s_ + py * c
+            e = np.sqrt((qx / rx) ** 2 + (qy / ry) ** 2)
+            body = np.clip(1.15 - e, 0, 1) ** 0.8
+            # whorl ridges, about 2.5 px apart, warped so they never look machined
+            warp = (np.sin(qx * wf[0] + wp[0]) * wa[0] + np.sin(qy * wf[1] + wp[1]) * wa[1]
+                    + np.sin((qx + qy) * wf[2] + wp[2]) * wa[2])
+            core = np.sqrt(((qx - ox_) / rx) ** 2 + ((qy - oy_) / ry) ** 2 * 0.6)   # off-centre loop
+            ridges = 0.5 + 0.5 * np.sin(core * rx * 2.5 + warp + qy / ry * 3.0)
+            layer = body * (ridges if k == 0 else 0.55) * (1 - 0.7 * t)
+            acc = np.maximum(acc, layer)
+        acc *= strength * np.clip(0.6 + 0.8 * RNG.random() + 0.0 * acc, 0, 1)
+        f[Y0:Y1, X0:X1] = np.maximum(f[Y0:Y1, X0:X1], acc)
+    # pressure is never even: break the prints up a little
+    f *= np.clip(0.75 + noise(h, w, 12, 4) * 1.6, 0, 1)
+    return np.asarray(Image.fromarray((f * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6)), np.float32) / 255
+
+
+def deep_scratches():
+    """A few real scratches: a groove that tapers at both ends, its wall facing the light
+    bright and the other in shadow, sometimes skipping. Returns (mask, groove, lit) in panel
+    pixels; the mask also lifts the marker ink."""
+    S = 3
+    g = Image.new("L", (W * S, H * S), 0)
+    l = Image.new("L", (W * S, H * S), 0)
+    dg, dl = ImageDraw.Draw(g), ImageDraw.Draw(l)
+    specs = [  # x, y, angle (deg), length, max width
+        (380, 820, -8, 520, 2.4), (1720, 440, 12, 380, 2.0), (2150, 900, -30, 260, 2.2),
+        (900, 1420, 4, 300, 1.8), (1330, 250, -3, 640, 1.6), (2300, 1240, 60, 150, 2.6),
+        (560, 380, 35, 180, 2.0),
+    ]
+    arcs = [(2075, 582, 24, 120, 175)]   # a screwdriver slip next to a screw
+    paths = []
+    for x, y, a, L, wd in specs:
+        a = np.radians(a)
+        bend = RNG.normal(0, 0.0006)
+        t = np.linspace(0, 1, 80)
+        aa = a + bend * L * t
+        jit = np.convolve(RNG.normal(0, 0.9, 80), np.ones(6) / 6, "same")
+        px = x + np.cumsum(np.cos(aa)) * L / 80 - np.sin(a) * jit
+        py = y + np.cumsum(np.sin(aa)) * L / 80 + np.cos(a) * jit
+        paths.append((px, py, wd * (np.sin(np.pi * t) ** 0.5), t))
+    for cx, cy, r, a0, a1 in arcs:
+        t = np.linspace(0, 1, 30)
+        aa = np.radians(a0 + (a1 - a0) * t)
+        paths.append((cx + np.cos(aa) * r * (1 + 0.6 * t), cy + np.sin(aa) * r * (1 + 0.6 * t),
+                      2.2 * np.sin(np.pi * t) ** 0.5, t))
+    for px, py, wd, t in paths:
+        skip = RNG.random(len(t)) < 0.06
+        for i in range(len(t) - 1):
+            if skip[i] or wd[i] < 0.3:
+                continue
+            w_ = max(int(wd[i] * S), 1)
+            seg = [(px[i] * S, py[i] * S), (px[i + 1] * S, py[i + 1] * S)]
+            dg.line(seg, fill=255, width=max(int(w_ * 0.45), 1))
+            # lit wall and burr: wider and offset towards the bottom right (faces the light)
+            off = 0.7 * S
+            dl.line([(a_ + off, b_ + off) for a_, b_ in seg], fill=230, width=max(int(w_ * 1.3), 1))
+    groove = np.asarray(g.resize((W, H), Image.LANCZOS), np.float32) / 255
+    lit = np.asarray(l.resize((W, H), Image.LANCZOS), np.float32) / 255
+    lit = np.clip(lit - groove * 0.5, 0, 1)
+    return np.maximum(groove, lit), groove * 0.8, lit
+
+
 
 
 def scratch_mask():
@@ -247,7 +376,7 @@ def hole(img, cx, cy, r):
 
 
 def jack(img, cx, cy):
-    R_WASHER, NUT, R_BORE, R_HOLE = 62, 33, 21, 14
+    R_WASHER, NUT, R_BORE, R_HOLE = 50, 33, 21, 14
     win, dx, dy = window(cx, cy, R_WASHER + 8)
     d = np.hypot(dx, dy)
     contact_shadow(img, win, np.hypot(dx - 1.2, dy - 1.8) - R_WASHER, 3.0, 0.5)
