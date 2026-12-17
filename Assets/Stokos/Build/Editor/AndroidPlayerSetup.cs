@@ -51,6 +51,15 @@ namespace Stokos.Build.Editor
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
             // Default icon: Unity scales it to every Android legacy/round size.
+            // The project imports images as sprites by default; an icon must be a plain texture.
+            if (AssetImporter.GetAtPath(IconPath) is TextureImporter ti && ti.textureType != TextureImporterType.Default)
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.SaveAndReimport();
+            }
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             else Debug.LogWarning($"[Stokos] Icon not found at {IconPath}.");
