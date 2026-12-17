@@ -491,21 +491,56 @@ def scratch_mask():
 
 # ---- parts -------------------------------------------------------------------
 def screw(img, cx, cy, r, finish, angle):
-    """Slotted cheese head: flat top with a rounded edge, matte, tight contact shadow."""
+    """Slotted cheese head: flat top with a rounded edge, tight contact shadow. Each one has
+    its own history: some darker and oxidised, some brighter and more metallic, some
+    chewed by a screwdriver (bitten slot with raised burrs, a scratch across the head)."""
     win, dx, dy = window(cx, cy, r + 8)
     contact_shadow(img, win, np.hypot(dx - 1.2, dy - 1.8) - r, 2.5, 0.55)
     d = np.hypot(dx, dy)
+    tone = RNG.uniform(0.82, 1.10)
+    metallic = RNG.random() < 0.3
+    oxidised = not metallic and RNG.random() < 0.3
+    damaged = RNG.random() < 0.4
     nx, ny, nz = edge_normal(d - r, r * 0.35, 0.9)
-    base = FINISH[finish] * (1 + noise(*d.shape, 3, 1.0)[..., None] * 0.12)
-    col = shade(base, nx, ny, nz, spec=0.07, power=10, amb=0.5)
+    base = FINISH[finish] * tone * (1 + noise(*d.shape, 3, 1.0)[..., None] * 0.12)
+    if oxidised:
+        blot = np.clip(noise(*d.shape, 4, 1.5) * 3 + 0.4, 0, 1)[..., None]
+        base = base * (1 - 0.35 * blot) * np.array([1.0, 0.95, 0.88], np.float32) ** blot * 0.85
+    if metallic:
+        col = shade(base * 1.06, nx, ny, nz, spec=0.30, power=30, amb=0.42)
+        # turned finish: faint concentric rings catching the light
+        col *= (1 + 0.015 * np.sin(d * 3.1))[..., None]
+    else:
+        col = shade(base, nx, ny, nz, spec=0.07, power=10, amb=0.5)
     rx, ry = rot(dx, dy, angle)
-    slot = sd_box(rx, ry, r * 1.2, r * 0.10)
+    hw = np.full(d.shape, r * 0.10, np.float32)
+    burr = np.zeros(d.shape, np.float32)
+    if damaged:
+        # bites where the blade slipped: the slot widens unevenly, metal pushed up beside it
+        for _ in range(RNG.integers(1, 3)):
+            at, side = RNG.uniform(-0.75, 0.75) * r, RNG.choice([-1.0, 1.0])
+            bite = np.exp(-((rx - at) / (r * RNG.uniform(0.15, 0.3))) ** 2) * RNG.uniform(0.8, 1.8)
+            grow = bite * r * 0.10 * ((np.sign(ry) == side) | (RNG.random() < 0.4))
+            hw = hw + grow
+            edge = np.abs(np.abs(ry) - hw - 1.3)
+            burr = np.maximum(burr, bite * np.exp(-(edge / 0.9) ** 2) * (np.sign(ry) == side))
+        hw = hw * (1 + 0.12 * np.sin(rx * 0.35 + RNG.uniform(0, 6)))
+    slot = np.maximum(np.abs(rx) - r * 1.2, np.abs(ry) - hw)
     slot = np.maximum(slot, d - r + 0.5)
     inside = cov(slot)[..., None]
     lit_wall = np.cos(angle) * ry > 0                       # the slot wall facing the light
     wall = np.where(lit_wall[..., None], 0.55, 0.25)
     col = col * (1 - inside) + col * wall * inside
-    put(img, win, col, cov(d - r))
+    col = col + (burr * 0.14)[..., None] * (d < r - 1)[..., None]     # bare metal on the burrs
+    if damaged or RNG.random() < 0.25:
+        # a scratch across the head from a slipping tool
+        a2 = angle + RNG.uniform(-0.6, 0.6)
+        off = RNG.uniform(-0.5, 0.5) * r
+        lx, ly = rot(dx, dy, a2)
+        span = r * RNG.uniform(0.6, 1.0)
+        line = np.exp(-((ly - off + lx * 0.08) / 0.5) ** 2) * np.clip(1 - np.abs(lx) / span, 0, 1)
+        col = col + (line * 0.12)[..., None] * (d < r - 1.5)[..., None] * (1 - inside)
+    put(img, win, np.clip(col, 0, 1), cov(d - r))
 
 
 def hole(img, cx, cy, r):
