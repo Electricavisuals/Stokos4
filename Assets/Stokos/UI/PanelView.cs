@@ -156,6 +156,7 @@ namespace Stokos.UI
             _vectorBackground.style.display = vector ? DisplayStyle.Flex : DisplayStyle.None;
             style.backgroundColor = vector ? VectorTheme.Backdrop : Backdrop;
             _topStrip.SetVector(vector);
+            _config.SetVector(Skin == SkinControl.Vector);
             _config.style.display = ConfigOn ? DisplayStyle.Flex : DisplayStyle.None;
             if (ConfigOn) _config.Refresh();
 

@@ -53,15 +53,16 @@ namespace Stokos.Core.Tests
         }
 
         [Test]
-        public void StereoDefaultPutsModule1LeftAndModule3Right()
+        public void StereoDefaultFollowsTheJacks()
         {
-            var e = MakeEngine(1);
+            // Jacks 3 4 | 1 2 from left to right on the back.
+            var e = MakeEngine(3);
             e.Output.Mode = OutputMode.Stereo;
             var r = Rms(e, 2);
             Assert.Greater(r[0], 0.01);
             Assert.AreEqual(0, r[1], 1e-9);
 
-            e = MakeEngine(3);
+            e = MakeEngine(1);
             e.Output.Mode = OutputMode.Stereo;
             r = Rms(e, 2);
             Assert.AreEqual(0, r[0], 1e-9);
@@ -97,6 +98,7 @@ namespace Stokos.Core.Tests
             e.Output.Mode = OutputMode.Quad;
             e.Output.SetRoute(2, 2); // rear left
             var r = Rms(e, 2);
+            // (default would be rear right)
             Assert.Greater(r[0], 0.01);
             Assert.AreEqual(0, r[1], 1e-9);
         }
@@ -107,8 +109,8 @@ namespace Stokos.Core.Tests
         [TestCase(ReverbType.Cathedral)]
         public void ReverbSpreadsIntoSilentSpeakersOnlyThroughItsOwnChannel(ReverbType type)
         {
-            // Reverb is per speaker: a module on the left must not leak to the right.
-            var e = MakeEngine(1);
+            // Reverb is per speaker: a module on the left (module 3 by default) must not leak to the right.
+            var e = MakeEngine(3);
             e.Output.Mode = OutputMode.Stereo;
             e.Output.Reverb = type;
             e.Output.ReverbAmount = 1f;

@@ -30,7 +30,8 @@ namespace Stokos.UI
         static readonly Vector2[] StereoSpeakers = { new Vector2(640, 330), new Vector2(1580, 330) };
         static readonly Vector2[] QuadSpeakers =
         {
-            new Vector2(640, 250), new Vector2(1580, 250), new Vector2(640, 770), new Vector2(1580, 770),
+            // Front speakers narrow and ahead of the listener, rear ones wide and behind.
+            new Vector2(860, 230), new Vector2(1360, 230), new Vector2(430, 740), new Vector2(1760, 740),
         };
         static readonly string[] MonoNames = { "C" };
         static readonly string[] StereoNames = { "L", "R" };
@@ -41,7 +42,30 @@ namespace Stokos.UI
         static readonly Vector2 ConnectorOffset = new Vector2(0, 84);
         static readonly Rect CardRect = new Rect(1870, 150, 610, 900);
 
+        // Rear panel details for the vector skin, measured on rearPanel.png (panel pixels).
+        static readonly Rect RearPlate = new Rect(80, 38, 2508, 1532);
+        static readonly Vector2[] RearScrews =
+        {
+            new Vector2(167, 54), new Vector2(2522, 54), new Vector2(146, 167), new Vector2(404, 162),
+            new Vector2(620, 334), new Vector2(1175, 336), new Vector2(1493, 275), new Vector2(2075, 275),
+            new Vector2(151, 548), new Vector2(410, 544), new Vector2(1488, 585), new Vector2(2075, 582),
+            new Vector2(496, 679), new Vector2(199, 983), new Vector2(2054, 999), new Vector2(2415, 660),
+            new Vector2(2436, 119), new Vector2(205, 1544), new Vector2(2480, 1545),
+        };
+        static readonly Vector2[] RearHoles =
+        {
+            new Vector2(1342, 56), new Vector2(1342, 1544), new Vector2(2269, 162), new Vector2(2522, 164),
+            new Vector2(2395, 135), new Vector2(2269, 544), new Vector2(2519, 547), new Vector2(2372, 687),
+        };
+        static readonly Vector2[] DinSockets = { new Vector2(1606, 1328), new Vector2(1784, 1328) };
+        static readonly Vector2 Grommet = new Vector2(1962, 1391);
+        static readonly Vector2 PowerSwitch = new Vector2(2396, 1371);
+
         readonly OutputSettings _out;
+        readonly Sprite _rear;
+        readonly VisualElement _card;
+        readonly List<Label> _vectorLabels = new List<Label>();
+        bool _vector;
         readonly List<Label> _speakerLabels = new List<Label>();
         readonly Dictionary<OutputMode, VisualElement> _modeButtons = new Dictionary<OutputMode, VisualElement>();
         readonly Dictionary<ReverbType, VisualElement> _reverbButtons = new Dictionary<ReverbType, VisualElement>();
@@ -67,8 +91,7 @@ namespace Stokos.UI
             style.top = 0;
             style.width = layout.size.x;
             style.height = layout.size.y;
-            if (layout.rear != null) style.backgroundImage = new StyleBackground(layout.rear);
-            else style.backgroundColor = T.Plate;
+            _rear = layout.rear;
             pickingMode = PickingMode.Position;
             generateVisualContent += Draw;
 
@@ -78,7 +101,18 @@ namespace Stokos.UI
             RegisterCallback<PointerCaptureOutEvent>(e => { if (e.pointerId == _pointerId) EndDrag(apply: false); });
 
             // ---- card ----
+            // Jack numbers, written by hand on the real machine (the photo already shows them).
+            for (int m = 1; m <= 4; m++)
+            {
+                var n = VectorLabel(m.ToString(), Jacks[m - 1] + new Vector2(-92, -104), new Vector2(100, 90), 76f);
+                n.style.color = T.Accent(m);
+            }
+            var outs = VectorLabel("OUTPUTS", new Vector2((Jacks[2].x + Jacks[1].x) * 0.5f, Jacks[0].y + 118), new Vector2(700, 50), 30f);
+            outs.style.letterSpacing = 18;
+            outs.style.color = T.Dim;
+
             var card = new VisualElement { name = "config-card" };
+            _card = card;
             card.style.position = Position.Absolute;
             card.style.left = CardRect.x;
             card.style.top = CardRect.y;
@@ -180,7 +214,42 @@ namespace Stokos.UI
             hint.style.color = T.Dim;
             card.Add(hint);
 
+            SetVector(false);
             Refresh();
+        }
+
+        Label VectorLabel(string text, Vector2 centre, Vector2 size, float fontSize)
+        {
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            l.style.position = Position.Absolute;
+            l.style.left = centre.x - size.x * 0.5f;
+            l.style.top = centre.y - size.y * 0.5f;
+            l.style.width = size.x;
+            l.style.height = size.y;
+            l.style.unityTextAlign = TextAnchor.MiddleCenter;
+            l.style.fontSize = fontSize;
+            l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            Add(l);
+            _vectorLabels.Add(l);
+            return l;
+        }
+
+        /// <summary>Photo of the rear panel, or the rear panel drawn with Painter2D.</summary>
+        public void SetVector(bool vector)
+        {
+            _vector = vector;
+            bool photo = !vector && _rear != null;
+            style.backgroundImage = photo ? new StyleBackground(_rear) : new StyleBackground(StyleKeyword.None);
+            style.backgroundColor = photo ? Color.clear : T.Backdrop;
+            foreach (var l in _vectorLabels) l.style.display = vector || _rear == null ? DisplayStyle.Flex : DisplayStyle.None;
+
+            _card.style.backgroundColor = vector ? T.WithAlpha(T.Strip, 0.96f) : new Color(0.07f, 0.065f, 0.06f, 0.88f);
+            float border = vector ? 3f : 0f;
+            _card.style.borderTopWidth = _card.style.borderBottomWidth = border;
+            _card.style.borderLeftWidth = _card.style.borderRightWidth = border;
+            _card.style.borderTopColor = _card.style.borderBottomColor = T.PlateEdge;
+            _card.style.borderLeftColor = _card.style.borderRightColor = T.PlateEdge;
+            MarkDirtyRepaint();
         }
 
         // ---------- state ----------
@@ -338,15 +407,22 @@ namespace Stokos.UI
             var size = new Vector2(resolvedStyle.width, resolvedStyle.height);
             if (float.IsNaN(size.x)) return;
 
-            // Darken the photo a little so the drawing reads well.
-            p.fillColor = new Color(0f, 0f, 0f, 0.28f);
-            p.BeginPath();
-            p.MoveTo(Vector2.zero);
-            p.LineTo(new Vector2(size.x, 0));
-            p.LineTo(size);
-            p.LineTo(new Vector2(0, size.y));
-            p.ClosePath();
-            p.Fill();
+            if (_vector || _rear == null)
+            {
+                DrawRear(p, size);
+            }
+            else
+            {
+                // Darken the photo a little so the drawing reads well.
+                p.fillColor = new Color(0f, 0f, 0f, 0.28f);
+                p.BeginPath();
+                p.MoveTo(Vector2.zero);
+                p.LineTo(new Vector2(size.x, 0));
+                p.LineTo(size);
+                p.LineTo(new Vector2(0, size.y));
+                p.ClosePath();
+                p.Fill();
+            }
 
             var speakers = Speakers(_out.Mode);
             DrawListener(p);
@@ -369,6 +445,77 @@ namespace Stokos.UI
                 DrawCable(p, _dragModule, end, toSpeaker: _hoverSpeaker >= 0);
             }
             for (int m = 1; m <= 4; m++) DrawPlug(p, m);
+        }
+
+        /// <summary>The rear of the machine in the vector skin, laid out like rearPanel.png.</summary>
+        static void DrawRear(Painter2D p, Vector2 size)
+        {
+            // Painted frame and the metal plate.
+            T.FillRoundRect(p, new Rect(20, 0, size.x - 40, size.y), 28f, T.Strip);
+            T.FillRoundRect(p, RearPlate, 22f, T.Plate);
+            p.strokeColor = T.PlateEdge;
+            p.lineWidth = 4f;
+            T.RoundRect(p, RearPlate, 22f);
+            p.Stroke();
+
+            for (int i = 0; i < RearScrews.Length; i++)
+            {
+                var s = RearScrews[i];
+                T.FillCircle(p, s, 15f, T.Body);
+                var d = T.Direction(25f + i * 47f) * 9f;
+                T.Line(p, s - d, s + d, T.Slot, 4f);
+            }
+            foreach (var h in RearHoles) T.FillCircle(p, h, 10f, T.Slot);
+
+            // Output jacks: insulating washer, hex nut, socket. The plugs are drawn on top.
+            for (int m = 1; m <= 4; m++)
+            {
+                var c = Jacks[m - 1];
+                T.FillCircle(p, c, 62f, T.Slot);
+                T.StrokeCircle(p, c, 62f, T.WithAlpha(T.Accent(m), 0.55f), 4f);
+                p.fillColor = T.BodyEdge;
+                p.BeginPath();
+                for (int k = 0; k < 6; k++)
+                {
+                    var v = c + T.Direction(k * 60f) * 38f;
+                    if (k == 0) p.MoveTo(v); else p.LineTo(v);
+                }
+                p.ClosePath();
+                p.Fill();
+                T.FillCircle(p, c, 22f, T.Body);
+                T.FillCircle(p, c, 14f, T.Slot);
+            }
+
+            // Two DIN sockets.
+            foreach (var c in DinSockets)
+            {
+                T.FillRoundRect(p, new Rect(c.x - 84, c.y - 42, 168, 84), 42f, T.Body);
+                T.FillCircle(p, c + new Vector2(-62, 0), 6f, T.Slot);
+                T.FillCircle(p, c + new Vector2(62, 0), 6f, T.Slot);
+                T.FillCircle(p, c, 34f, T.Slot);
+                for (int k = 0; k < 5; k++) T.FillCircle(p, c + T.Direction(-90f + k * 45f) * 20f, 4f, T.Dim);
+            }
+
+            // Spare holes, power cable through its grommet, power switch.
+            T.FillCircle(p, new Vector2(1962, 1272), 30f, T.Slot);
+            T.FillCircle(p, new Vector2(2054, 1272), 30f, T.Slot);
+            T.FillCircle(p, new Vector2(2151, 1275), 18f, T.Slot);
+
+            p.strokeColor = T.Cream;
+            p.lineWidth = 10f;
+            p.lineCap = LineCap.Round;
+            p.BeginPath();
+            p.MoveTo(Grommet);
+            p.BezierCurveTo(Grommet + new Vector2(30, 80), new Vector2(2080, 1520), new Vector2(2120, size.y + 20));
+            p.Stroke();
+            T.FillCircle(p, Grommet, 40f, T.Body);
+            T.StrokeCircle(p, Grommet, 40f, T.BodyEdge, 4f);
+            T.FillCircle(p, Grommet, 13f, T.Cream);
+
+            T.FillCircle(p, PowerSwitch, 70f, T.Slot);
+            T.StrokeCircle(p, PowerSwitch, 70f, T.BodyEdge, 5f);
+            T.FillCircle(p, PowerSwitch, 22f, T.BodyEdge);
+            T.Line(p, PowerSwitch, PowerSwitch + T.Direction(20f) * 52f, T.Cream, 20f);
         }
 
         static void DrawCable(Painter2D p, int module, Vector2 end, bool toSpeaker)

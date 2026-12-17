@@ -34,7 +34,11 @@ namespace Stokos.Core
 
         public int SpeakerCount => (int)Mode;
 
-        /// <summary>Default cables follow the panel: modules 1-2 on the left, 3-4 on the right; 1 and 3 at the front.</summary>
+        /// <summary>
+        /// Default cables follow the jacks on the back (labelled 3 4 1 2 from left to right), so they
+        /// do not cross: modules 3-4 on the left, 1-2 on the right; in quad the inner jacks (4, 1)
+        /// go to the front speakers and the outer ones (3, 2) to the rear ones.
+        /// </summary>
         public void ResetRoutes()
         {
             for (int m = 1; m <= Modules; m++)
@@ -46,8 +50,8 @@ namespace Stokos.Core
 
         public static int DefaultRoute(OutputMode mode, int module)
         {
-            bool right = module >= 3;
-            bool rear = module == 2 || module == 4;
+            bool right = module <= 2;
+            bool rear = module == 2 || module == 3;
             switch (mode)
             {
                 case OutputMode.Stereo: return right ? 1 : 0;

@@ -50,7 +50,7 @@ L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggle
 ## Botó "CONFIG" (TOGGLE_007): sortides i reverb
 Obre una pàgina amb la foto del darrere de la màquina i les seves quatre sortides (jacks marcats 3 4 1 2 d'esquerra a dreta, un per mòdul). L'ajuda i la Config s'exclouen. La franja i els toggles continuen visibles; el mateix botó la tanca.
 - **Sortida**: MONO (1 altaveu), STEREO (L, R) o QUAD (FL, FR, RL, RR). Es dibuixen els altaveus al voltant de l'oient i un cable (color del mòdul) de cada jack al seu altaveu.
-- **Ruteig**: arrossegar un jack fins a un altaveu; o tocar el jack per passar-lo a l'altaveu següent. Cada configuració guarda els seus cables. Per defecte: estèreo m1, m2 → L i m3, m4 → R; quad m1 FL, m2 RL, m3 FR, m4 RR.
+- **Ruteig**: arrossegar un jack fins a un altaveu; o tocar el jack per passar-lo a l'altaveu següent. Cada configuració guarda els seus cables. Per defecte els cables segueixen els jacks (3 4 | 1 2) i no es creuen: estèreo m3, m4 → L i m1, m2 → R; quad (jacks interiors al davant, exteriors al darrere) m4 FL, m1 FR, m3 RL, m2 RR.
 - **Reverb**: ROOM, HALL, PLATE o CATHEDRAL (Freeverb amb pre-delay, una per altaveu, sense fuites entre canals) i quantitat 0-100 %. A 0 % la cua s'apaga sola.
 - Al dispositiu: si té 4 o més canals el quad surt directe (5.1/7.1: canals 0, 1, 4, 5); amb 2 canals (mòbils) els altaveus del darrere es barregen als del davant, i la pàgina ho avisa.
 - Tot es desa a `PlayerPrefs` (`stokos.output`). Per defecte: mono i reverb al 0 %, com l'original.
