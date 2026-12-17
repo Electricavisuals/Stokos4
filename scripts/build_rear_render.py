@@ -5,14 +5,14 @@ Usage:
 
 Output: Assets/Stokos/Art/Rear/rearPanel.png (2670x1600, panel pixels).
 
-Everything is drawn procedurally (numpy + PIL): a painted case frame on black, a recessed
-brushed-aluminium plate, slotted and Phillips screws, the four output jacks (bakelite washer,
-chrome hex nut, socket), two DIN sockets, the mains grommet with its cable, the power switch,
-the hand-written jack numbers (3 4 1 2) and a dymo tape like the "STOKOS 4" one on the front.
-Light comes from the top left, as on the front render.
+Drawn procedurally (numpy + PIL) from measurements of the photo DSC_9934.JPG scaled to the
+panel (crop 692,286-3437,1912 -> 2670x1600): white painted frame made of separate strips,
+a recessed matte aluminium plate, slotted cheese-head screws, the four output jacks
+(bakelite washer, nickel hex nut), two DIN sockets on lozenge flanges, the mains grommet and
+cable, the power toggle switch on its chrome bezel and the marker numbers 3 4 1 2.
+Matte materials, short contact shadows, light from the top left as on the front render.
 
-Positions are the ones measured on the photo DSC_9934.JPG; the jack centres must match
-ConfigView.Jacks (Assets/Stokos/UI/ConfigView.cs).
+The jack centres must match ConfigView.Jacks (Assets/Stokos/UI/ConfigView.cs).
 """
 import os
 import sys
@@ -23,39 +23,40 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 W, H = 2670, 1600
 RNG = np.random.default_rng(1974)
 
-# ---- layout (panel pixels) -------------------------------------------------
-CASE = (34, 0, 2636, 1600)              # painted case frame, outer edge
-PLATE = (80, 38, 2588, 1570)            # aluminium plate, x0 y0 x1 y1
+# ---- layout, measured on the photo (panel pixels) ---------------------------
+PLATE = (84, 32, 2614, 1572)            # x0 y0 x1 y1; the frame covers the rest
 JACKS = [(1259, 1127), (1556, 1130), (665, 1124), (954, 1125)]   # modules 1..4 (ConfigView.Jacks)
-JACK_NUMBERS = [(630, 962, "3"), (944, 960, "4"), (1262, 968, "1"), (1566, 975, "2")]
-SLOT_SCREWS = [
-    (146, 167), (404, 162), (620, 334), (1175, 336), (1493, 275), (2075, 275),
-    (151, 548), (410, 544), (1488, 585), (2075, 582), (496, 679), (199, 983),
-    (2054, 999), (2415, 660), (2436, 119),
+JACK_NUMBERS = [(632, 965, "3"), (944, 962, "4"), (1262, 970, "1"), (1563, 978, "2")]
+# (x, y, radius, finish) finish: 0 zinc, 1 dull steel, 2 brass
+SCREWS = [
+    (170, 53, 21, 2), (2522, 54, 19, 0), (205, 1546, 20, 2), (2482, 1546, 20, 1),
+    (146, 167, 18, 1), (404, 162, 18, 0), (620, 334, 17, 0), (1175, 336, 17, 0),
+    (1493, 275, 17, 0), (2075, 275, 17, 0), (151, 548, 17, 0), (410, 544, 17, 0),
+    (1488, 585, 17, 0), (2075, 582, 17, 0), (496, 679, 16, 2), (199, 983, 17, 0),
+    (2054, 999, 17, 1), (2415, 660, 17, 0), (2436, 119, 17, 0),
 ]
-CORNER_SCREWS = [(167, 76), (2522, 76), (174, 1528), (2480, 1528)]
 HOLES = [
-    (1342, 1546, 9), (2269, 162, 9), (2522, 164, 9), (2395, 135, 7), (2269, 544, 9),
-    (2519, 547, 9), (2372, 687, 7),
-    (1940, 1271, 22), (2050, 1271, 22), (2150, 1274, 12),
+    (1342, 1548, 8), (2269, 162, 8), (2522, 164, 8), (2395, 135, 6), (2269, 544, 8),
+    (2519, 547, 8), (2372, 687, 6),
+    (1965, 1272, 30), (2055, 1270, 30), (2152, 1275, 17),
 ]
-DIN = [(1606, 1328), (1784, 1328)]
-GROMMET = (1962, 1391)
-POWER = (2396, 1371)
-DYMO = (1110, 1262, "OUTPUTS")
+DIN = [(1600, 1330), (1778, 1330)]
+GROMMET = (1962, 1395)
+POWER = (2395, 1385)
 
 LIGHT = np.array([-0.45, -0.6, 0.66])
 LIGHT /= np.linalg.norm(LIGHT)
 HALF = LIGHT + np.array([0, 0, 1.0])
 HALF /= np.linalg.norm(HALF)
 
-BLACK = np.array([0, 0, 0], np.float32)
-CASE_COL = np.array([0.80, 0.77, 0.71], np.float32)
-PLATE_COL = np.array([0.76, 0.74, 0.70], np.float32)
-SCREW_COL = np.array([0.40, 0.38, 0.35], np.float32)
-CHROME_COL = np.array([0.78, 0.78, 0.80], np.float32)
-BAKELITE_COL = np.array([0.27, 0.12, 0.07], np.float32)
-MARKER_COL = np.array([0.93, 0.40, 0.12], np.float32)
+FRAME_COL = np.array([0.86, 0.85, 0.81], np.float32)
+PLATE_COL = np.array([0.69, 0.68, 0.64], np.float32)
+FINISH = [np.array([0.66, 0.66, 0.64], np.float32),     # zinc
+          np.array([0.50, 0.49, 0.47], np.float32),     # dull steel
+          np.array([0.55, 0.47, 0.38], np.float32)]     # brass, tarnished
+NICKEL = np.array([0.68, 0.68, 0.66], np.float32)
+BAKELITE = np.array([0.17, 0.09, 0.06], np.float32)
+MARKER = np.array([0.95, 0.42, 0.14], np.float32)
 
 
 # ---- helpers ---------------------------------------------------------------
@@ -76,25 +77,27 @@ def put(img, win, rgb, alpha):
     img[win] = img[win] * (1 - a) + rgb * a
 
 
-def shade(base, nx, ny, nz, spec=0.35, power=40.0, amb=0.35):
+def shade(base, nx, ny, nz, spec=0.06, power=12.0, amb=0.45):
     n = np.stack([nx, ny, nz], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     lam = np.clip(n @ LIGHT, 0, 1)[..., None]
     sp = (np.clip(n @ HALF, 0, 1) ** power)[..., None]
-    return np.clip(base * (amb + (1 - amb) * lam) + spec * sp, 0, 1)
+    return np.clip(base * (amb + (1 - amb) * lam / LIGHT[2]) * 0.92 + spec * sp, 0, 1)
 
 
-def flat_normal(sd, bevel, slope):
-    """Normals of a flat top whose last `bevel` px before the edge fall away with `slope`."""
+def edge_normal(sd, bevel, slope=1.0):
+    """Flat top whose last `bevel` px before the edge rounds off (quarter circle-ish)."""
     gy, gx = np.gradient(sd)
     g = np.hypot(gx, gy) + 1e-6
-    t = np.clip((sd + bevel) / bevel, 0, 1) * slope
+    t = np.clip((sd + bevel) / bevel, 0, 1)
+    t = t * t * slope * 2.2
     return gx / g * t, gy / g * t, np.ones_like(sd)
 
 
-def dome(dx, dy, r, height=0.8):
-    d2 = np.clip((dx * dx + dy * dy) / (r * r), 0, 1)
-    return dx / r * height, dy / r * height, np.sqrt(1 - d2 * height * height) + 0.05
+def contact_shadow(img, win, sd, spread=3.0, strength=0.45, off=(1.0, 1.6)):
+    """Short soft shadow hugging a part: sd is the part's signed distance, already offset."""
+    s = np.exp(-np.maximum(sd, 0) / spread) * (sd > -1e9)
+    img[win] *= (1 - strength * s)[..., None]
 
 
 def rot(dx, dy, a):
@@ -118,302 +121,356 @@ def sd_hex(dx, dy, r):
     return np.hypot(px, py) * np.sign(py)
 
 
-# ---- surfaces --------------------------------------------------------------
-def brushed(h, w, base, amount=0.035):
-    n = RNG.standard_normal((h, w + 200)).astype(np.float32)
-    c = np.cumsum(n, axis=1)
-    streaks = (c[:, 120:120 + w] - c[:, :w]) / np.sqrt(120)          # horizontal brushing
-    grain = RNG.standard_normal((h, w)).astype(np.float32) * 0.35
-    low = Image.fromarray(((RNG.standard_normal((h // 16, w // 16)) * 0.5 + 0.5).clip(0, 1) * 255).astype(np.uint8))
-    low = np.asarray(low.resize((w, h), Image.BICUBIC).filter(ImageFilter.GaussianBlur(8)), np.float32) / 255 - 0.5
-    v = 1 + amount * (streaks * 0.6 + grain) / 2 + low * 0.04
-    return base * v[..., None]
+def smin(a, b, k):
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1)
+    return b * (1 - h) + a * h - k * h * (1 - h)
 
 
-def lighting_gradient(h, w, top_left=1.06, bottom_right=0.88):
-    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
-    t = (xs / w * 0.45 + ys / h * 0.55)
-    g = top_left + (bottom_right - top_left) * t
-    # soft vignette
-    vx, vy = (xs / w - 0.5) * 2, (ys / h - 0.5) * 2
-    g *= 1 - 0.06 * (vx * vx + vy * vy)
-    return g[..., None]
+def noise(h, w, scale, blur):
+    n = RNG.standard_normal((max(h // scale, 2), max(w // scale, 2))).astype(np.float32)
+    im = Image.fromarray(((n * 0.25 + 0.5).clip(0, 1) * 255).astype(np.uint8))
+    im = im.resize((w, h), Image.BICUBIC).filter(ImageFilter.GaussianBlur(blur))
+    return np.asarray(im, np.float32) / 255 - 0.5
 
 
-def draw_case(img):
-    x0, y0, x1, y1 = CASE
-    win, dx, dy = window((x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) / 2 + 2)
-    sd_out = sd_box(dx, dy, (x1 - x0) / 2, (y1 - y0) / 2, 20)
-    px0, py0, px1, py1 = PLATE
-    ex, ey = (px0 + px1) / 2 - (x0 + x1) / 2, (py0 + py1) / 2 - (y0 + y1) / 2
-    sd_in = sd_box(dx - ex, dy - ey, (px1 - px0) / 2, (py1 - py0) / 2, 4)
-    # rounded profile across the frame band: outer edge falls outwards, inner lip falls inwards.
-    # The plate is drawn afterwards and covers the inside.
-    nx, ny, nz = flat_normal(sd_out, 14, 1.3)
-    gx, gy, _ = flat_normal(-sd_in, 9, 1.1)
-    col = shade(brushed(*sd_out.shape, CASE_COL, 0.02), nx + gx, ny + gy, nz, spec=0.18, power=25, amb=0.45)
-    put(img, win, col, cov(sd_out))
+# ---- frame and plate ---------------------------------------------------------
+def draw_frame(img):
+    """White painted aluminium strips: sides full height, top and bottom between them."""
+    x0, y0, x1, y1 = PLATE
+    pieces = [(0, 0, x0, H), (x1, 0, W, H), (x0, 0, x1, y0), (x0, y1, x1, H)]
+    for px0, py0, px1, py1 in pieces:
+        cx, cy = (px0 + px1) / 2, (py0 + py1) / 2
+        hw, hh = (px1 - px0) / 2, (py1 - py0) / 2
+        win, dx, dy = window(cx, cy, max(hw, hh) + 1)
+        sd = sd_box(dx, dy, hw, hh, 1.5)
+        nx, ny, nz = edge_normal(sd, 3.5, 0.8)
+        peel = noise(*sd.shape, 2, 0.6)[..., None] * 0.05 + noise(*sd.shape, 60, 20)[..., None] * 0.05
+        tint = 1 + RNG.uniform(-0.012, 0.012)
+        col = shade(FRAME_COL * tint * (1 + peel), nx, ny, nz, spec=0.03, power=8, amb=0.55)
+        put(img, win, col, cov(sd))
 
 
 def draw_plate(img):
+    """Zinc-plated steel with a yellow chromate passivation, aged: a diffuse, slightly
+    reflective grey with iridescent yellow / green / pink tints (stronger towards the bottom,
+    as on the machine), cloudy oxidised and whitish patches and fine scratches."""
+    global SCRATCHES
     x0, y0, x1, y1 = PLATE
     h, w = y1 - y0, x1 - x0
-    col = brushed(h, w, PLATE_COL) * lighting_gradient(h, w)
     ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
-    # dark seam where the plate meets the frame
-    edge = np.minimum.reduce([xs, ys, w - 1 - xs, h - 1 - ys])
-    col *= (1 - 0.7 * np.clip(1 - edge / 2.5, 0, 1))[..., None]
+    u, v = xs / w, ys / h
+    # thin-film interference of the chromate layer: barely there on most of the plate, a band
+    # of gold, green and pink towards the bottom edge where the coating ran thicker
+    band = np.clip((v - 0.55) / 0.45, 0, 1) ** 1.6
+    phase = 0.9 + 3.4 * band + noise(h, w, 220, 70) * (0.4 + 1.0 * band) + noise(h, w, 60, 20) * 0.25
+    amp = (0.010 + 0.075 * band)[..., None]
+    film = np.stack([np.cos(phase * 2.2), np.cos(phase * 2.2 - 2.1), np.cos(phase * 2.2 - 4.2)], -1)
+    col = PLATE_COL * (1 + amp * film)
+    col *= np.array([1.0, 0.997, 0.965], np.float32) ** (band[..., None] * 3)      # yellowing low down
+    # diffuse reflection of the room: broad soft sheen, darker towards the bottom right
+    sheen = 1.04 - 0.10 * (u * 0.4 + v * 0.6) + 0.05 * np.exp(-((u - 0.30) ** 2 / 0.08 + (v - 0.30) ** 2 / 0.05))
+    col *= sheen[..., None]
+    # ageing: oxidised dull clouds and whitish zinc-oxide bloom
+    dull = np.clip(noise(h, w, 150, 55) * 2.2 + 0.5, 0, 1) + noise(h, w, 22, 7) * 0.6
+    bloom = np.clip(noise(h, w, 50, 16) * 4.0 - 0.4, 0, 1) * np.clip(noise(h, w, 8, 2) * 3 + 0.7, 0, 1)
+    col *= (1 - 0.11 * dull)[..., None]
+    col = col * (1 - 0.14 * bloom[..., None]) + 0.86 * 0.14 * bloom[..., None]
+    col *= (1 + RNG.standard_normal((h, w)).astype(np.float32) * 0.010 + noise(h, w, 3, 0.8) * 0.06)[..., None]
     img[y0:y1, x0:x1] = np.clip(col, 0, 1)
-
-
-def recess_shadow(img):
-    """The frame stands above the plate: it shades the plate's top and left edges."""
-    x0, y0, x1, y1 = PLATE
+    SCRATCHES = scratch_mask()
+    a = SCRATCHES[y0:y1, x0:x1, None]
+    img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - 0.35 * a) + 0.92 * 0.35 * a       # scratches catch the light
+    # the plate sits below the frame: dark seam, shadow under the top and left strips
     m = Image.new("L", (W, H), 255)
-    ImageDraw.Draw(m).rectangle((x0 + 14, y0 + 18, x1 + 40, y1 + 40), fill=0)
-    m = np.asarray(m.filter(ImageFilter.GaussianBlur(16)), np.float32) / 255
-    ao = Image.new("L", (W, H), 255)
-    ImageDraw.Draw(ao).rectangle((x0 + 5, y0 + 5, x1 - 5, y1 - 5), fill=0)
-    ao = np.asarray(ao.filter(ImageFilter.GaussianBlur(6)), np.float32) / 255
-    k = 1 - 0.45 * m - 0.25 * ao
+    ImageDraw.Draw(m).rectangle((x0 + 3, y0 + 4, x1 + 6, y1 + 6), fill=0)
+    m = np.asarray(m.filter(ImageFilter.GaussianBlur(3.5)), np.float32) / 255
+    seam = Image.new("L", (W, H), 255)
+    ImageDraw.Draw(seam).rectangle((x0 + 1, y0 + 1, x1 - 2, y1 - 2), fill=0)
+    seam = np.asarray(seam.filter(ImageFilter.GaussianBlur(1.0)), np.float32) / 255
+    k = 1 - 0.45 * m - 0.55 * seam
     img[y0:y1, x0:x1] *= k[y0:y1, x0:x1, None]
 
 
-def cast_shadows(img, shapes):
-    """Soft drop shadows of everything that stands out of the plate (light from top left)."""
-    m = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(m)
-    for kind, *a in shapes:
-        if kind == "circle":
-            (cx, cy, r, off) = a
-            d.ellipse((cx - r + off * 0.6, cy - r + off, cx + r + off * 0.6, cy + r + off), fill=255)
-        elif kind == "poly":
-            pts, off = a
-            d.polygon([(x + off * 0.6, y + off) for x, y in pts], fill=255)
-        elif kind == "line":
-            pts, width, off = a
-            d.line([(x + off * 0.6, y + off) for x, y in pts], fill=255, width=width, joint="curve")
-    blurred = np.asarray(m.filter(ImageFilter.GaussianBlur(7)), np.float32) / 255
-    img *= (1 - 0.55 * blurred)[..., None]
+SCRATCHES = None
 
 
-# ---- parts -----------------------------------------------------------------
-def screw(img, cx, cy, r, angle, phillips=False):
-    win, dx, dy = window(cx, cy, r + 2)
+def scratch_mask():
+    """Fine scratches: scattered long ones plus a few rubbed patches of short parallel ones."""
+    x0, y0, x1, y1 = PLATE
+    lay = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(lay)
+
+    def scratch(x, y, a, L, strength):
+        bend = RNG.normal(0, 0.004)
+        pts = [(x + np.cos(a + bend * L * t) * L * t, y + np.sin(a + bend * L * t) * L * t) for t in np.linspace(0, 1, 10)]
+        d.line(pts, fill=int(strength), width=1)
+
+    for _ in range(320):
+        scratch(RNG.uniform(x0, x1), RNG.uniform(y0, y1), RNG.normal(-0.25, 0.7), RNG.uniform(25, 220), RNG.uniform(30, 90))
+    for _ in range(14):                                   # rubbed patches
+        cx, cy, a = RNG.uniform(x0, x1), RNG.uniform(y0, y1), RNG.uniform(0, np.pi)
+        for _ in range(int(RNG.uniform(15, 45))):
+            scratch(cx + RNG.normal(0, 35), cy + RNG.normal(0, 25), a + RNG.normal(0, 0.12), RNG.uniform(20, 90), RNG.uniform(20, 60))
+    return np.asarray(lay.filter(ImageFilter.GaussianBlur(0.45)), np.float32) / 255
+
+
+# ---- parts -------------------------------------------------------------------
+def screw(img, cx, cy, r, finish, angle):
+    """Slotted cheese head: flat top with a rounded edge, matte, tight contact shadow."""
+    win, dx, dy = window(cx, cy, r + 8)
+    contact_shadow(img, win, np.hypot(dx - 1.2, dy - 1.8) - r, 2.5, 0.55)
     d = np.hypot(dx, dy)
-    nx, ny, nz = dome(dx, dy, r, 0.75)
-    col = shade(SCREW_COL * (1 + 0.04 * RNG.standard_normal(d.shape)[..., None]), nx, ny, nz, 0.45, 30)
+    nx, ny, nz = edge_normal(d - r, r * 0.35, 0.9)
+    base = FINISH[finish] * (1 + noise(*d.shape, 3, 1.0)[..., None] * 0.12)
+    col = shade(base, nx, ny, nz, spec=0.07, power=10, amb=0.5)
     rx, ry = rot(dx, dy, angle)
-    slot = sd_box(rx, ry, r * 0.95, r * 0.11)
-    if phillips:
-        slot = np.minimum(slot, sd_box(rx, ry, r * 0.11, r * 0.62))
-        slot = np.minimum(slot, sd_box(rx, ry, r * 0.62, r * 0.11))
-        slot = np.maximum(slot, d - r * 0.62)
-    # slot: dark, with its lower-right wall catching light
-    wall = np.clip((ry + rx * 0.3) / (r * 0.11), -1, 1)
-    slot_col = np.where((wall > 0.2)[..., None], col * 0.55, col * 0.18)
-    col = col * (1 - cov(slot)[..., None]) + slot_col * cov(slot)[..., None]
-    rim = np.clip(1 - np.abs(d - r + 0.8) / 1.6, 0, 1)[..., None]
-    col = col * (1 - 0.5 * rim)
+    slot = sd_box(rx, ry, r * 1.2, r * 0.10)
+    slot = np.maximum(slot, d - r + 0.5)
+    inside = cov(slot)[..., None]
+    lit_wall = np.clip((ry * np.cos(angle) + rx * 0.0) / (r * 0.10), 0, 1)
+    lit_wall = ((np.cos(angle) * ry + np.sin(angle) * 0) > 0)
+    wall = np.where(lit_wall[..., None], 0.55, 0.25)
+    col = col * (1 - inside) + col * wall * inside
     put(img, win, col, cov(d - r))
 
 
 def hole(img, cx, cy, r):
     win, dx, dy = window(cx, cy, r + 3)
     d = np.hypot(dx, dy)
-    inner = np.hypot(dx - r * 0.25, dy - r * 0.35)   # far wall seen through the hole
-    wall = np.clip(1 - (inner - r * 0.55) / (r * 0.4), 0, 1)
-    col = np.zeros(d.shape + (3,), np.float32) + 0.03
-    col += (1 - wall)[..., None] * PLATE_COL * 0.35
-    lip = np.clip(1 - np.abs(d - r) / 1.5, 0, 1)[..., None]
-    col = col * (1 - lip) + lip * np.where((dx + dy > 0)[..., None], PLATE_COL * 1.15, PLATE_COL * 0.5)
-    put(img, win, np.clip(col, 0, 1), cov(d - r - 1))
+    # through-hole: dark inside, the cut edge of the plate catches light on the far side
+    far = np.clip((dx + dy) / (r * 1.4), -1, 1)
+    col = np.zeros(d.shape + (3,), np.float32) + 0.03 + 0.03 * np.clip(far, 0, 1)[..., None]
+    wall = np.clip(1 - (r - d) / max(r * 0.18, 1.5), 0, 1) * np.clip(-far, 0, 1)   # bore wall in shadow
+    col += (wall * 0.10)[..., None] * PLATE_COL
+    lip = np.clip(1 - np.abs(d - r + 1.0) / 1.2, 0, 1)[..., None]
+    col = col * (1 - lip) + lip * PLATE_COL * (0.55 + 0.35 * far[..., None])
+    put(img, win, np.clip(col, 0, 1), cov(d - r))
 
 
 def jack(img, cx, cy):
-    R_WASHER, R_NUT, R_SLEEVE, R_HOLE = 62, 40, 23, 14
-    win, dx, dy = window(cx, cy, R_WASHER + 2)
+    R_WASHER, NUT, R_BORE, R_HOLE = 62, 33, 21, 14
+    win, dx, dy = window(cx, cy, R_WASHER + 8)
     d = np.hypot(dx, dy)
-    # bakelite washer: flat, glossy, rounded edge
-    nx, ny, nz = flat_normal(d - R_WASHER, 10, 1.4)
-    col = shade(BAKELITE_COL, nx, ny, nz, spec=0.35, power=60, amb=0.5)
-    alpha = cov(d - R_WASHER)
-    put(img, win, col, alpha)
-    # chrome hex nut, with chamfered corners and a soft shadow on the washer
-    sh = sd_hex(*rot(dx - 4, dy - 6, 0.26), R_NUT)
-    img[win] *= (1 - 0.45 * np.clip(1 - (sh + 2) / 8, 0, 1))[..., None]
-    rx, ry = rot(dx, dy, 0.26)
-    hx = np.maximum(sd_hex(rx, ry, R_NUT), d - R_NUT * 1.1)
-    nx, ny, nz = flat_normal(hx, 7, 1.6)
-    chrome = CHROME_COL * (0.75 + 0.25 * np.clip(-(dx + dy) / (2 * R_NUT), -1, 1))[..., None]
-    col = shade(chrome, nx, ny, nz, spec=0.8, power=50, amb=0.4)
-    put(img, win, col, cov(hx))
-    # threaded sleeve
-    nx, ny, nz = dome(dx, dy, R_SLEEVE + 2, 0.5)
-    col = shade(CHROME_COL * 0.9, nx, ny, nz, spec=0.7, power=35, amb=0.35)
-    rings = (np.sin(d * 2.2) * 0.05)[..., None]
-    put(img, win, np.clip(col + rings, 0, 1), cov(d - R_SLEEVE))
-    # socket hole
-    inner = np.hypot(dx - 4, dy - 5)
-    hcol = np.zeros(d.shape + (3,), np.float32) + 0.02
-    hcol += np.clip((inner - R_HOLE * 0.6) / (R_HOLE * 0.5), 0, 1)[..., None] * 0.0
-    hcol += np.clip(1 - (R_HOLE - d) / 3, 0, 1)[..., None] * np.where((dx + dy > 0)[..., None], 0.35, 0.05)
+    contact_shadow(img, win, np.hypot(dx - 1.2, dy - 1.8) - R_WASHER, 3.0, 0.5)
+    nx, ny, nz = edge_normal(d - R_WASHER, 5, 0.9)
+    base = BAKELITE * (1 + noise(*d.shape, 6, 2)[..., None] * 0.25)
+    put(img, win, shade(base, nx, ny, nz, spec=0.05, power=14, amb=0.6), cov(d - R_WASHER))
+    # hex nut, corners chamfered (intersected with a circle)
+    rx, ry = rot(dx, dy, 0.0)
+    shadow = np.maximum(sd_hex(*rot(dx - 1.5, dy - 2.2, 0.0), NUT), np.hypot(dx - 1.5, dy - 2.2) - NUT * 1.12)
+    contact_shadow(img, win, shadow, 2.0, 0.5)
+    hx = np.maximum(sd_hex(rx, ry, NUT), d - NUT * 1.12)
+    nx, ny, nz = edge_normal(hx, 4, 0.8)
+    base = NICKEL * (1 + noise(*d.shape, 3, 1)[..., None] * 0.08)
+    put(img, win, shade(base, nx, ny, nz, spec=0.10, power=14, amb=0.5), cov(hx))
+    # threaded bush seen inside the nut, then the socket
+    nx, ny, nz = edge_normal(-(d - R_BORE), 4, 0.8)
+    put(img, win, shade(NICKEL * 0.62, -nx, -ny, nz, spec=0.05, power=10, amb=0.5), cov(d - R_BORE))
+    far = np.clip((dx + dy) / (R_HOLE * 1.4), -1, 1)
+    hcol = np.zeros(d.shape + (3,), np.float32) + 0.03 + 0.03 * np.clip(far, 0, 1)[..., None]
     put(img, win, hcol, cov(d - R_HOLE))
 
 
 def din_socket(img, cx, cy):
-    win, dx, dy = window(cx, cy, 82)
-    # chrome flange: a lens shape (two arcs) with rounded ends
-    flange = np.maximum(sd_box(dx, dy, 74, 40, 30), np.hypot(dx, dy) - 80)
-    nx, ny, nz = flat_normal(flange, 6, 1.2)
-    chrome = CHROME_COL * (0.8 + 0.2 * np.clip(-(dx + dy) / 120, -1, 1))[..., None]
-    put(img, win, shade(chrome, nx, ny, nz, spec=0.7, power=45, amb=0.45), cov(flange))
-    for sx in (-56, 56):
-        d = np.hypot(dx - sx, dy)
-        put(img, win, np.zeros(d.shape + (3,), np.float32) + 0.08, cov(d - 6))
-    # black insulator with five pins
+    win, dx, dy = window(cx, cy, 92)
+    # satin aluminium lozenge flange: smooth union of the centre disc and the two screw ears
+    flange = smin(np.hypot(dx, dy) - 56, np.minimum(np.hypot(dx - 64, dy), np.hypot(dx + 64, dy)) - 19, 34)
+    contact_shadow(img, win, smin(np.hypot(dx - 1, dy - 1.5) - 56,
+                                  np.minimum(np.hypot(dx - 65, dy - 1.5), np.hypot(dx + 63, dy - 1.5)) - 19, 34), 2.0, 0.45)
+    nx, ny, nz = edge_normal(flange, 5, 0.8)
+    base = np.array([0.74, 0.74, 0.72], np.float32) * (1 + noise(*dx.shape, 3, 1)[..., None] * 0.05)
+    put(img, win, shade(base, nx, ny, nz, spec=0.08, power=12, amb=0.5), cov(flange))
+    # raised collar around the insulator
     d = np.hypot(dx, dy)
-    nx, ny, nz = flat_normal(d - 30, 5, 1.0)
-    put(img, win, shade(np.array([0.09, 0.09, 0.09], np.float32), nx, ny, nz, 0.4, 60, 0.6), cov(d - 30))
+    nx, ny, nz = edge_normal(d - 49, 6, 1.0)
+    put(img, win, shade(base * 1.02, nx, ny, nz, spec=0.08, power=12, amb=0.5), cov(d - 49))
+    # black insulator: pins on an arc, key notch at the bottom
+    nx, ny, nz = edge_normal(d - 40, 3, 0.6)
+    put(img, win, shade(np.array([0.07, 0.07, 0.07], np.float32), nx, ny, nz, 0.05, 12, 0.7), cov(d - 40))
     for a in np.radians([-90, -45, 0, 45, 90]):
-        px, py = np.sin(a) * 17, -np.cos(a) * 17 + 4
+        px, py = np.sin(a) * 22, -np.cos(a) * 22 + 2
         dp = np.hypot(dx - px, dy - py)
-        put(img, win, np.zeros(d.shape + (3,), np.float32) + 0.0, cov(dp - 3.6))
-    notch = sd_box(dx, dy - 27, 4, 5)
-    put(img, win, np.zeros(d.shape + (3,), np.float32), cov(notch))
+        put(img, win, np.zeros(d.shape + (3,), np.float32) + 0.015, cov(dp - 4.5))
+    put(img, win, np.zeros(d.shape + (3,), np.float32) + 0.015, cov(sd_box(dx, dy - 32, 6, 5, 1)))
+    for sx, ang in ((-64, 0.15), (64, -0.1)):
+        screw(img, cx + sx, cy, 14, 0, np.pi / 2 + ang)
 
 
 def cable_path(cx, cy):
-    ts = np.linspace(0, 1, 40)
-    p0, p1, p2 = np.array([cx, cy]), np.array([cx + 10, cy + 120]), np.array([cx + 70, H + 30])
-    return [tuple((1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2) for t in ts]
+    ts = np.linspace(0, 1, 48)
+    p0, p1, p2 = np.array([cx, cy]), np.array([cx + 25, cy + 85]), np.array([cx + 175, H + 15])
+    return np.array([(1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2 for t in ts])
 
 
 def grommet_and_cable(img, cx, cy):
-    win, dx, dy = window(cx, cy, 30)
+    win, dx, dy = window(cx, cy, 50)
     d = np.hypot(dx, dy)
-    nx, ny, nz = dome(dx, dy, 28, 0.9)
-    torus = np.clip(np.abs(d - 20) / 9, 0, 1)
-    col = shade(np.array([0.55, 0.33, 0.16], np.float32), nx * (1 - torus), ny * (1 - torus), nz, 0.25, 20, 0.4)
-    put(img, win, col, cov(d - 28))
-    # white mains cable: cylinder shading across the stroke
-    pts = np.array(cable_path(cx, cy))
-    win, dx, dy = window(cx + 40, (cy + H) / 2, (H - cy) / 2 + 40)
-    ox, oy = dx + cx + 40, dy + (cy + H) / 2
+    contact_shadow(img, win, np.hypot(dx - 1.2, dy - 1.8) - 43, 3.0, 0.5)
+    # rubber ring: rounded section between r=16 and r=43
+    u = np.clip((d - 29.5) / 13.5, -1, 1)
+    gx, gy = dx / (d + 1e-6), dy / (d + 1e-6)
+    nzz = np.sqrt(np.clip(1 - u * u, 0, 1)) + 0.15
+    base = np.array([0.40, 0.25, 0.16], np.float32) * (1 + noise(*d.shape, 4, 1.5)[..., None] * 0.35)
+    col = shade(base, gx * u * 0.9, gy * u * 0.9, nzz, spec=0.04, power=10, amb=0.5)
+    put(img, win, col, cov(d - 43) * cov(16 - d))
+    put(img, win, np.zeros(d.shape + (3,), np.float32) + 0.03, cov(d - 16.5))
+    # white mains cable, round section
+    pts = cable_path(cx, cy)
+    bx0, by0 = pts.min(0) - 14
+    bx1, by1 = pts.max(0) + 14
+    win, dx, dy = window((bx0 + bx1) / 2, (by0 + by1) / 2, max(bx1 - bx0, by1 - by0) / 2)
+    ox, oy = dx + (bx0 + bx1) / 2, dy + (by0 + by1) / 2
     best = np.full(dx.shape, 1e9, np.float32)
     side = np.zeros(dx.shape, np.float32)
-    for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
-        vx, vy = bx - ax, by - ay
+    for (ax, ay), (qx2, qy2) in zip(pts[:-1], pts[1:]):
+        vx, vy = qx2 - ax, qy2 - ay
         L2 = vx * vx + vy * vy
         t = np.clip(((ox - ax) * vx + (oy - ay) * vy) / L2, 0, 1)
         qx, qy = ox - (ax + t * vx), oy - (ay + t * vy)
         dist = np.hypot(qx, qy)
         m = dist < best
         best = np.where(m, dist, best)
-        L = np.sqrt(L2)
-        side = np.where(m, (qx * vy - qy * vx) / L, side)   # signed, + to the right of the path
+        side = np.where(m, (qx * vy - qy * vx) / np.sqrt(L2), side)
     r = 8.0
+    # shadow of the cable on the plate, a little below and to the right
+    img[win] *= (1 - 0.45 * np.exp(-np.maximum(best - r - 2.5, 0) / 4.0) * (oy > cy + 10))[..., None]
     u = np.clip(side / r, -1, 1)
+    tx = np.gradient(oy, axis=0)  # unused, keeps shapes clear
     nz = np.sqrt(np.clip(1 - u * u, 0, 1)) + 0.05
-    col = shade(np.array([0.86, 0.84, 0.78], np.float32), u * 0.9, -u * 0.2, nz, 0.3, 25, 0.4)
+    col = shade(np.array([0.84, 0.82, 0.76], np.float32), -u * 0.85, u * 0.35, nz, 0.05, 10, 0.5)
     put(img, win, col, cov(best - r) * (oy > cy).astype(np.float32))
 
 
 def power_switch(img, cx, cy):
-    win, dx, dy = window(cx, cy, 60)
+    win, dx, dy = window(cx, cy, 80)
     d = np.hypot(dx, dy)
-    nx, ny, nz = flat_normal(d - 44, 8, 1.2)
-    put(img, win, shade(np.array([0.08, 0.08, 0.09], np.float32), nx, ny, nz, 0.5, 60, 0.6), cov(d - 44))
-    rx, ry = rot(dx, dy, 0.26)
-    hx = np.maximum(sd_hex(rx, ry, 25), d - 28)
-    nx, ny, nz = flat_normal(hx, 5, 1.5)
-    put(img, win, shade(CHROME_COL, nx, ny, nz, 0.8, 50, 0.4), cov(hx))
-    # bat lever pointing up and to the right, with its shadow
-    ax, ay, bx, by = 0, 0, 14, -46
+    contact_shadow(img, win, np.hypot(dx - 1.2, dy - 1.8) - 70, 3.0, 0.5)
+    # chrome bezel: dark mirror face reflecting the room, bright rolled rim
+    rim = np.clip((d - 58) / 12, 0, 1)
+    nx, ny, nz = dx / 70 * rim * 1.5, dy / 70 * rim * 1.5, np.ones_like(d)
+    env = 0.22 + 0.16 * np.clip(-(dx * 0.5 + dy) / 70, -1, 1)
+    base = np.stack([env, env, env * 1.04], -1).astype(np.float32)
+    col = shade(base, nx, ny, nz, spec=0.10, power=12, amb=0.6)
+    col += (rim * (1 - rim) * 4 * 0.35)[..., None] * np.clip(-(dx + dy) / 70 + 0.6, 0, 1)[..., None]
+    put(img, win, np.clip(col, 0, 1), cov(d - 70))
+    # bushing nut
+    hx = np.maximum(sd_hex(*rot(dx, dy, 0.3), 19), d - 21)
+    contact_shadow(img, win, np.maximum(sd_hex(*rot(dx - 1.5, dy - 2, 0.3), 19), np.hypot(dx - 1.5, dy - 2) - 21), 2.0, 0.5)
+    nx, ny, nz = edge_normal(hx, 3, 0.8)
+    put(img, win, shade(NICKEL, nx, ny, nz, 0.08, 12, 0.5), cov(hx))
+    # bat lever, pointing right and slightly up as on the machine
+    ax, ay, bx, by = 0.0, 0.0, 52.0, -14.0
+    L = np.hypot(bx - ax, by - ay)
+    vx, vy = (bx - ax) / L, (by - ay) / L
+
     def seg(ox, oy):
-        vx, vy = bx - ax, by - ay
-        t = np.clip(((ox - ax) * vx + (oy - ay) * vy) / (vx * vx + vy * vy), 0, 1)
-        r = 9 - 3 * t
-        return np.hypot(ox - ax - t * vx, oy - ay - t * vy) - r, t
-    s_sh, _ = seg(dx - 10, dy - 14)
-    img[win] *= (1 - 0.5 * np.clip(1 - (s_sh + 2) / 8, 0, 1))[..., None]
+        t = np.clip((ox * vx + oy * vy) / L, 0, 1)
+        return np.hypot(ox - t * L * vx, oy - t * L * vy) - (7.5 - 2.0 * t), t
+
+    s_sh, _ = seg(dx - 4, dy - 7)
+    img[win] *= (1 - 0.45 * np.exp(-np.maximum(s_sh, 0) / 3.0))[..., None]
     s, t = seg(dx, dy)
-    vx, vy = (bx - ax) / np.hypot(bx - ax, by - ay), (by - ay) / np.hypot(bx - ax, by - ay)
-    across = np.clip(((dx * -vy + dy * vx)) / 8, -1, 1)
+    across = np.clip((dx * -vy + dy * vx) / 7.5, -1, 1)
     nz = np.sqrt(np.clip(1 - across * across, 0, 1)) + 0.1
-    col = shade(CHROME_COL, across * -vy, across * vx - 0.3 * t, nz, 0.9, 40, 0.35)
+    col = shade(NICKEL * 1.05, across * -vy, across * vx, nz, 0.12, 16, 0.45)
     put(img, win, col, cov(s))
 
 
+# Hand strokes of the jack numbers, traced from the photo (pixels around each number centre).
+# Each number is a list of strokes; each stroke a list of points along the pen path.
+NUMBER_STROKES = {
+    "3": [[(-22, -55), (0, -62), (24, -58), (30, -44), (16, -26), (-6, -12)],
+          [(-6, -12), (14, -8), (40, 4), (52, 24), (40, 46), (8, 56), (-28, 58), (-52, 56)]],
+    "4": [[(20, -58), (2, -30), (-22, 0), (-48, 22)],
+          [(-52, 22), (-10, 24), (28, 25), (56, 28)],
+          [(12, -18), (14, 16), (16, 40), (18, 60)]],
+    "1": [[(0, -66), (-2, -30), (-4, 10), (-6, 44), (-8, 64)]],
+    "2": [[(-30, -36), (-14, -52), (8, -56), (26, -46), (28, -26), (10, -2), (-14, 24), (-36, 50)],
+          [(-36, 50), (-6, 50), (22, 52), (46, 55)]],
+}
+
+
+def catmull(points, n=12):
+    p = np.array(points, np.float32)
+    p = np.vstack([p[0] * 2 - p[1], p, p[-1] * 2 - p[-2]])
+    out = []
+    for i in range(1, len(p) - 2):
+        a, b, c, e = p[i - 1], p[i], p[i + 1], p[i + 2]
+        for t in np.linspace(0, 1, n, endpoint=False):
+            t2, t3 = t * t, t * t * t
+            out.append(0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - e) * t2 + (-a + 3 * b - 3 * c + e) * t3))
+    out.append(p[-2])
+    return np.array(out)
+
+
 def marker_numbers(img):
-    font = ImageFont.truetype(r"C:\Windows\Fonts\Inkfree.ttf", 130)
-    layer = Image.new("L", (W, H), 0)
-    for i, (x, y, txt) in enumerate(JACK_NUMBERS):
-        g = Image.new("L", (220, 220), 0)
-        ImageDraw.Draw(g).text((110, 110), txt, font=font, fill=255, anchor="mm", stroke_width=2, stroke_fill=255)
-        g = g.rotate([-6, 4, -3, 7][i], resample=Image.BICUBIC)
-        layer.paste(g, (x - 110, y - 110), g)
-    a = np.asarray(layer.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255 * 0.85
-    a *= np.clip(0.75 + 0.25 * RNG.random((H, W)), 0, 1)      # marker on scratched metal
-    img[:] = img * (1 - a[..., None]) + (img * MARKER_COL * 1.25) * a[..., None]
-
-
-def dymo(img, cx, cy, text):
-    font = ImageFont.truetype(r"C:\Windows\Fonts\arialbd.ttf", 30)
-    tw = int(ImageDraw.Draw(Image.new("L", (1, 1))).textlength(text, font=font)) + len(text) * 14
-    hw, hh = tw / 2 + 26, 24
-    win, dx, dy = window(cx, cy, hw + 12)
-    sh = sd_box(dx - 4, dy - 6, hw, hh, 3)
-    img[win] *= (1 - 0.45 * np.clip(1 - (sh + 2) / 9, 0, 1))[..., None]
-    tape = sd_box(dx, dy, hw, hh, 3)
-    nx, ny, nz = flat_normal(tape, 3, 0.8)
-    col = shade(np.array([0.07, 0.07, 0.08], np.float32), nx, ny + 0.02 * np.sin(dx * 0.9), nz, 0.35, 30, 0.7)
-    put(img, win, col, cov(tape))
-    # embossed letters: whitened plastic with a dark lower-right edge
-    g = Image.new("L", (int(hw * 2), int(hh * 2)), 0)
-    gd = ImageDraw.Draw(g)
-    x = 26
-    for ch in text:
-        gd.text((x, hh), ch, font=font, fill=255, anchor="lm")
-        x += font.getlength(ch) + 14
-    m = np.asarray(g, np.float32) / 255
-    y0, x0 = int(cy - hh), int(cx - hw)
-    sl = (slice(y0, y0 + m.shape[0]), slice(x0, x0 + m.shape[1]))
-    edge = np.roll(np.roll(m, 1, 0), 1, 1) * (1 - m)
-    img[sl] = img[sl] * (1 - edge[..., None] * 0.6)
-    img[sl] = img[sl] * (1 - m[..., None]) + np.array([0.86, 0.86, 0.84], np.float32) * m[..., None]
+    """Felt-tip marker on the zinc: an irregular hand stroke of uneven width, translucent ink
+    whose density varies, rubbed off along the scratches, with a darker rim where it dried."""
+    S = 2                                               # supersampling of the stroke layer
+    lay = Image.new("L", (W * S, H * S), 0)
+    d = ImageDraw.Draw(lay)
+    for (cx, cy, txt), tilt in zip(JACK_NUMBERS, (-0.06, 0.04, -0.03, 0.07)):
+        scale = RNG.uniform(0.95, 1.08)
+        for stroke in NUMBER_STROKES[txt]:
+            pts = catmull([(x + RNG.normal(0, 2.5), y + RNG.normal(0, 2.5)) for x, y in stroke])
+            # wobble of the hand across the path, slow and fast
+            n = len(pts)
+            tang = np.gradient(pts, axis=0)
+            tang /= np.linalg.norm(tang, axis=1, keepdims=True) + 1e-6
+            perp = np.stack([-tang[:, 1], tang[:, 0]], 1)
+            t = np.linspace(0, 1, n)
+            wob = (np.sin(t * RNG.uniform(5, 9) + RNG.uniform(0, 6)) * 2.2
+                   + np.convolve(RNG.normal(0, 1.4, n), np.ones(5) / 5, "same"))
+            pts = pts + perp * wob[:, None]
+            c, s_ = np.cos(tilt), np.sin(tilt)
+            pts = np.stack([pts[:, 0] * c - pts[:, 1] * s_, pts[:, 0] * s_ + pts[:, 1] * c], 1) * scale
+            # pressure: lands heavy, lifts at the end, uneven in between
+            width = 2.9 + 1.2 * np.sin(np.pi * np.clip(t * 1.3, 0, 1)) - 1.2 * t ** 3
+            width += np.convolve(RNG.normal(0, 0.6, n), np.ones(7) / 7, "same")
+            for (px, py), wdt in zip(pts, width):
+                r = max(wdt, 1.2) * S
+                X, Y = (cx + px) * S, (cy + py) * S
+                d.ellipse((X - r, Y - r * 0.8, X + r, Y + r * 0.8), fill=255)
+    lay = lay.resize((W, H), Image.LANCZOS)
+    a = np.asarray(lay, np.float32) / 255
+    core = np.asarray(lay.filter(ImageFilter.MinFilter(3)), np.float32) / 255
+    rim = np.clip(a - core, 0, 1)                         # dried edge: more pigment
+    dens = 0.55 + 0.25 * noise(H, W, 6, 1.5) * 2 + 0.15 * noise(H, W, 30, 8) * 2
+    dens *= np.clip(1 - 1.6 * SCRATCHES, 0, 1)            # ink rubbed off along the scratches
+    dens *= np.clip(0.75 + 0.25 * RNG.random((H, W)), 0, 1)
+    a = np.clip(a * dens + rim * 0.25, 0, 0.92)[..., None]
+    # translucent ink: tints what is underneath, so the metal's sheen and marks show through
+    luma = img.mean(-1, keepdims=True)
+    ink = MARKER * (0.55 + 0.6 * luma)
+    img[:] = img * (1 - a) + ink * a
+    # whitish rubbing around the numbers (earlier marks cleaned off), faint
+    halo = Image.new("L", (W, H), 0)
+    hd = ImageDraw.Draw(halo)
+    for cx, cy, _ in JACK_NUMBERS:
+        for _ in range(3):
+            ox, oy = RNG.normal(0, 22), RNG.normal(0, 18)
+            hd.ellipse((cx + ox - 70, cy + oy - 60, cx + ox + 70, cy + oy + 60), fill=int(RNG.uniform(30, 60)))
+    h = np.asarray(halo.filter(ImageFilter.GaussianBlur(28)), np.float32) / 255
+    h *= np.clip(0.4 + noise(H, W, 4, 1.2) * 2.5, 0, 1)
+    img[:] = img * (1 - h[..., None] * 0.5) + 0.88 * h[..., None] * 0.5
 
 
 # ---- main ------------------------------------------------------------------
 def render():
-    img = np.zeros((H, W, 3), np.float32) + BLACK
-    draw_case(img)
+    img = np.zeros((H, W, 3), np.float32)
     draw_plate(img)
-    recess_shadow(img)
-
-    shapes = [("circle", x, y, 19, 5) for x, y in SLOT_SCREWS]
-    shapes += [("circle", x, y, 23, 6) for x, y in CORNER_SCREWS]
-    shapes += [("circle", x, y, 62, 7) for x, y in JACKS]
-    shapes += [("poly", [(x - 74, y - 36), (x - 30, y - 42), (x + 30, y - 42), (x + 74, y - 36),
-                         (x + 74, y + 36), (x + 30, y + 42), (x - 30, y + 42), (x - 74, y + 36)], 5) for x, y in DIN]
-    shapes += [("circle", *GROMMET, 28, 4), ("circle", *POWER, 44, 7)]
-    shapes += [("line", cable_path(*GROMMET)[3:], 16, 9)]
-    cast_shadows(img, shapes)
-
     marker_numbers(img)
     for x, y, r in HOLES:
         hole(img, x, y, r)
-    for i, (x, y) in enumerate(SLOT_SCREWS):
-        screw(img, x, y, 19, RNG.uniform(0, np.pi))
-    for x, y in CORNER_SCREWS:
-        screw(img, x, y, 23, RNG.uniform(0, np.pi), phillips=True)
+    for x, y, r, f in SCREWS:
+        screw(img, x, y, r, f, RNG.uniform(0, np.pi))
     for x, y in JACKS:
         jack(img, x, y)
     for x, y in DIN:
         din_socket(img, x, y)
     grommet_and_cable(img, *GROMMET)
     power_switch(img, *POWER)
-    dymo(img, *DYMO)
+    draw_frame(img)
     return Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
 
 

@@ -32,7 +32,7 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 `scripts/build_ui_art.py <arrel> [<ic_launcher.png>]` genera, a partir de les fotos originals:
 - `Art/Panel/topBar.png`: la franja allargada pel centre (cantonades arrodonides intactes), sense els forats dels botons antics i amb els forats nous retallats.
 - `Art/Controls/Buttons/buttonWide.png` / `buttonWide_ON.png`: botó ample (sense lletra) apagat i encès, eixamplat pel cos sense tocar els cantells.
-- `Art/Rear/rearPanel.png`: el darrere de la màquina renderitzat amb l'estètica del frontal (`scripts/build_rear_render.py`, 2670×1600): marc pintat, placa d'alumini raspallat, cargols, les quatre sortides (3 4 1 2 a retolador), DIN, cable de xarxa i interruptor, a les posicions de la foto DSC_9934. Els centres dels jacks han de coincidir amb `ConfigView.Jacks`.
+- `Art/Rear/rearPanel.png`: el darrere de la màquina renderitzat amb l'estètica del frontal (`scripts/build_rear_render.py`, 2670×1600): perfils blancs mats, placa de xapa zincada bicromatada i envellida (tornassolat a baix, oxidació, ratllades), cargols de cap pla, les quatre sortides amb els números 3 4 1 2 traçats a mà amb retolador, DIN, passacables i interruptor, amb posicions i mides preses de la foto DSC_9934. Els centres dels jacks han de coincidir amb `ConfigView.Jacks`.
 - `Icon/ic_launcher.png`: icona de l'app antiga (144×144). `Stokos > Apply Android Player Settings` l'assigna com a icona per defecte.
 
 ## Botons de la franja
