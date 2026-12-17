@@ -37,6 +37,20 @@ namespace Stokos.UI
         static readonly string[] StereoNames = { "L", "R" };
         static readonly string[] QuadNames = { "FL", "FR", "RL", "RR" };
 
+        // Photo skin: the look of the help page (help.png): pale yellow paper labels with a thin
+        // dark edge and a soft shadow, OCR-A lettering in black, red highlights and red lines.
+        static readonly Color Paper = new Color32(240, 235, 178, 255);
+        static readonly Color Ink = new Color32(22, 20, 15, 255);
+        static readonly Color InkEdge = new Color32(35, 32, 25, 255);
+        static readonly Color HelpRed = new Color32(244, 41, 39, 255);
+        static readonly Color LineRed = new Color32(250, 10, 8, 255);
+        const string RedTag = "<color=#F42927>";
+        public const string FontResource = "Fonts/OCRA";
+        static Font _ocr;
+
+        /// <summary>OCR-A, the lettering of the help page (public domain, see UI/Fonts/OCRA-LICENSE.txt).</summary>
+        public static Font OcrFont => _ocr != null ? _ocr : (_ocr = Resources.Load<Font>(FontResource));
+
         const float JackGrab = 85f;
         const float SpeakerDrop = 130f;
         static readonly Vector2 ConnectorOffset = new Vector2(0, 84);
@@ -71,6 +85,9 @@ namespace Stokos.UI
         readonly Dictionary<ReverbType, VisualElement> _reverbButtons = new Dictionary<ReverbType, VisualElement>();
         readonly VisualElement _amountFill, _amountThumb;
         readonly Label _amountValue, _downmixNote;
+        readonly VisualElement _amountRail;
+        readonly List<Label> _texts = new List<Label>();
+        readonly Label _hint;
         const float SliderWidth = 500f;
 
         int _dragModule;      // 1..4 while dragging a cable, else 0
@@ -92,6 +109,7 @@ namespace Stokos.UI
             style.width = layout.size.x;
             style.height = layout.size.y;
             _rear = layout.rear;
+            if (OcrFont != null) style.unityFontDefinition = FontDefinition.FromFont(OcrFont);
             pickingMode = PickingMode.Position;
             generateVisualContent += Draw;
 
@@ -164,6 +182,7 @@ namespace Stokos.UI
             track.style.height = 70;
             track.style.marginTop = 4;
             var rail = new VisualElement { pickingMode = PickingMode.Ignore };
+            _amountRail = rail;
             rail.style.position = Position.Absolute;
             rail.style.left = 0;
             rail.style.top = 27;
@@ -208,10 +227,10 @@ namespace Stokos.UI
             });
             card.Add(track);
 
-            var hint = Small("Drag a jack to a speaker.\nTap a jack to move it to the next speaker.");
+            var hint = Small(RedTag + "Drag</color> a jack to a speaker.\n" + RedTag + "Tap</color> a jack to move it to the next speaker.");
             hint.style.marginTop = 40;
             hint.style.whiteSpace = WhiteSpace.Normal;
-            hint.style.color = T.Dim;
+            _hint = hint;
             card.Add(hint);
 
             SetVector(false);
@@ -228,7 +247,6 @@ namespace Stokos.UI
             l.style.height = size.y;
             l.style.unityTextAlign = TextAnchor.MiddleCenter;
             l.style.fontSize = fontSize;
-            l.style.unityFontStyleAndWeight = FontStyle.Bold;
             Add(l);
             _vectorLabels.Add(l);
             return l;
@@ -243,13 +261,30 @@ namespace Stokos.UI
             style.backgroundColor = photo ? Color.clear : T.Backdrop;
             foreach (var l in _vectorLabels) l.style.display = vector || _rear == null ? DisplayStyle.Flex : DisplayStyle.None;
 
-            _card.style.backgroundColor = vector ? T.WithAlpha(T.Strip, 0.96f) : new Color(0.07f, 0.065f, 0.06f, 0.88f);
-            float border = vector ? 3f : 0f;
+            // Vector skin: dark strip colours. Photo skin: a paper label of the help page.
+            _card.style.backgroundColor = vector ? T.WithAlpha(T.Strip, 0.96f) : Paper;
+            float border = vector ? 3f : 2f;
+            var edge = vector ? T.PlateEdge : InkEdge;
             _card.style.borderTopWidth = _card.style.borderBottomWidth = border;
             _card.style.borderLeftWidth = _card.style.borderRightWidth = border;
-            _card.style.borderTopColor = _card.style.borderBottomColor = T.PlateEdge;
-            _card.style.borderLeftColor = _card.style.borderRightColor = T.PlateEdge;
-            MarkDirtyRepaint();
+            _card.style.borderTopColor = _card.style.borderBottomColor = edge;
+            _card.style.borderLeftColor = _card.style.borderRightColor = edge;
+            SetRadius(_card, vector ? 26f : 16f);
+            foreach (var l in _texts) l.style.color = vector ? T.Cream : Ink;
+            _hint.style.color = vector ? T.Dim : Ink;
+            _amountRail.style.backgroundColor = vector ? T.Slot : Ink;
+            _amountRail.style.height = vector ? 16 : 8;
+            _amountRail.style.top = vector ? 27 : 31;
+            _amountFill.style.backgroundColor = vector ? T.Cream : HelpRed;
+            _amountFill.style.height = vector ? 16 : 8;
+            _amountFill.style.top = vector ? 27 : 31;
+            _amountThumb.style.backgroundColor = vector ? T.Cream : Paper;
+            float tb = vector ? 0f : 3f;
+            _amountThumb.style.borderTopWidth = _amountThumb.style.borderBottomWidth = tb;
+            _amountThumb.style.borderLeftWidth = _amountThumb.style.borderRightWidth = tb;
+            _amountThumb.style.borderTopColor = _amountThumb.style.borderBottomColor = Ink;
+            _amountThumb.style.borderLeftColor = _amountThumb.style.borderRightColor = Ink;
+            Refresh();
         }
 
         // ---------- state ----------
@@ -283,7 +318,10 @@ namespace Stokos.UI
             RefreshAmount();
 
             bool downmix = _out.Mode == OutputMode.Quad && DeviceChannels < 4;
-            _downmixNote.text = downmix ? "This device has 2 channels: rear speakers are mixed into front." : "";
+            _downmixNote.text = downmix
+                ? "2 channels: quad is rendered in 3D\naround your head. Use " + RedTag + "headphones</color>."
+                : "";
+            _downmixNote.style.whiteSpace = WhiteSpace.Normal;
             _downmixNote.style.display = downmix ? DisplayStyle.Flex : DisplayStyle.None;
 
             foreach (var l in _speakerLabels) l.RemoveFromHierarchy();
@@ -294,15 +332,33 @@ namespace Stokos.UI
             {
                 var l = new Label(names[i]) { pickingMode = PickingMode.Ignore };
                 l.style.position = Position.Absolute;
-                l.style.width = 120;
-                l.style.left = pos[i].x - 60;
-                l.style.top = pos[i].y - 150;
                 l.style.unityTextAlign = TextAnchor.MiddleCenter;
-                l.style.fontSize = 34;
-                l.style.unityFontStyleAndWeight = FontStyle.Bold;
-                l.style.color = T.Cream;
-                l.style.unityTextOutlineWidth = 1f;
-                l.style.unityTextOutlineColor = Color.black;
+                l.style.fontSize = 32;
+                if (_vector)
+                {
+                    l.style.width = 120;
+                    l.style.left = pos[i].x - 60;
+                    l.style.top = pos[i].y - 150;
+                    l.style.color = T.Cream;
+                    l.style.unityTextOutlineWidth = 1f;
+                    l.style.unityTextOutlineColor = Color.black;
+                }
+                else
+                {
+                    // A small paper tag like the help page labels.
+                    float w = 34 + 24 * names[i].Length;
+                    l.style.width = w;
+                    l.style.height = 50;
+                    l.style.left = pos[i].x - w * 0.5f;
+                    l.style.top = pos[i].y - 148;
+                    l.style.color = Ink;
+                    l.style.backgroundColor = Paper;
+                    l.style.borderTopWidth = l.style.borderBottomWidth = 2;
+                    l.style.borderLeftWidth = l.style.borderRightWidth = 2;
+                    l.style.borderTopColor = l.style.borderBottomColor = InkEdge;
+                    l.style.borderLeftColor = l.style.borderRightColor = InkEdge;
+                    SetRadius(l, 9f);
+                }
                 Insert(0, l);
                 _speakerLabels.Add(l);
             }
@@ -414,7 +470,7 @@ namespace Stokos.UI
             else
             {
                 // Darken the photo a little so the drawing reads well.
-                p.fillColor = new Color(0f, 0f, 0f, 0.28f);
+                p.fillColor = new Color(0f, 0f, 0f, 0.18f);
                 p.BeginPath();
                 p.MoveTo(Vector2.zero);
                 p.LineTo(new Vector2(size.x, 0));
@@ -424,8 +480,10 @@ namespace Stokos.UI
                 p.Fill();
             }
 
+            if (!_vector) DrawSoftShadow(p, CardRect, 16f);
+
             var speakers = Speakers(_out.Mode);
-            DrawListener(p);
+            DrawListener(p, _vector);
             for (int i = 0; i < speakers.Length; i++) DrawSpeaker(p, speakers[i], i == _hoverSpeaker && _dragModule > 0);
 
             // Cables: spread the plugs of the ones that share a speaker.
@@ -437,14 +495,14 @@ namespace Stokos.UI
                 if (m == _dragModule) continue;
                 int s = _out.RouteOf(m);
                 float spread = (slot[m] - (perSpeaker[s] - 1) * 0.5f) * 20f;
-                DrawCable(p, m, speakers[s] + ConnectorOffset + new Vector2(spread, 0), toSpeaker: true);
+                DrawCable(p, m, speakers[s] + ConnectorOffset + new Vector2(spread, 0), toSpeaker: true, _vector);
             }
             if (_dragModule > 0)
             {
                 var end = _hoverSpeaker >= 0 ? speakers[_hoverSpeaker] + ConnectorOffset : _dragPos;
-                DrawCable(p, _dragModule, end, toSpeaker: _hoverSpeaker >= 0);
+                DrawCable(p, _dragModule, end, toSpeaker: _hoverSpeaker >= 0, _vector);
             }
-            for (int m = 1; m <= 4; m++) DrawPlug(p, m);
+            for (int m = 1; m <= 4; m++) DrawPlug(p, m, _vector);
         }
 
         /// <summary>The rear of the machine in the vector skin, laid out like rearPanel.png.</summary>
@@ -518,8 +576,20 @@ namespace Stokos.UI
             T.Line(p, PowerSwitch, PowerSwitch + T.Direction(20f) * 52f, T.Cream, 20f);
         }
 
-        static void DrawCable(Painter2D p, int module, Vector2 end, bool toSpeaker)
+        /// <summary>Soft drop shadow down and to the right, like the help page labels.</summary>
+        static void DrawSoftShadow(Painter2D p, Rect r, float radius)
         {
+            for (int k = 6; k >= 1; k--)
+            {
+                float grow = k * 2.5f;
+                var sr = new Rect(r.x + 7 - grow, r.y + 9 - grow, r.width + grow * 2, r.height + grow * 2);
+                T.FillRoundRect(p, sr, radius + grow, new Color(0f, 0f, 0f, 0.07f));
+            }
+        }
+
+        static void DrawCable(Painter2D p, int module, Vector2 end, bool toSpeaker, bool vector)
+        {
+            var colour = vector ? T.Accent(module) : LineRed;
             var start = Jacks[module - 1];
             var c1 = start + new Vector2(0, -260);
             var c2 = end + new Vector2(0, toSpeaker ? 260 : 120);
@@ -527,22 +597,23 @@ namespace Stokos.UI
             p.lineJoin = LineJoin.Round;
             for (int pass = 0; pass < 2; pass++)
             {
-                p.strokeColor = pass == 0 ? new Color(0, 0, 0, 0.55f) : T.Accent(module);
-                p.lineWidth = pass == 0 ? 17f : 10f;
+                p.strokeColor = pass == 0 ? new Color(0, 0, 0, vector ? 0.55f : 0.4f) : colour;
+                p.lineWidth = pass == 0 ? (vector ? 17f : 13f) : (vector ? 10f : 7f);
                 p.BeginPath();
                 p.MoveTo(start);
                 p.BezierCurveTo(c1, c2, end);
                 p.Stroke();
             }
-            T.FillCircle(p, end, 10f, T.Accent(module));
-            T.StrokeCircle(p, end, 10f, new Color(0, 0, 0, 0.6f), 3f);
+            T.FillCircle(p, end, 10f, colour);
+            T.StrokeCircle(p, end, 10f, vector ? new Color(0, 0, 0, 0.6f) : InkEdge, vector ? 3f : 2f);
         }
 
-        static void DrawPlug(Painter2D p, int module)
+        static void DrawPlug(Painter2D p, int module, bool vector)
         {
             var c = Jacks[module - 1];
             T.FillCircle(p, c, 30f, new Color(0, 0, 0, 0.5f));
-            T.FillCircle(p, c, 24f, T.Accent(module));
+            T.FillCircle(p, c, 24f, vector ? T.Accent(module) : LineRed);
+            if (!vector) T.StrokeCircle(p, c, 24f, InkEdge, 2f);
             T.FillCircle(p, c, 11f, T.Slot);
         }
 
@@ -565,20 +636,27 @@ namespace Stokos.UI
             T.FillCircle(p, c + ConnectorOffset, 9f, new Color32(150, 142, 130, 255));
         }
 
-        static void DrawListener(Painter2D p)
+        static void DrawListener(Painter2D p, bool vector)
         {
             var c = Listener;
-            // Head seen from above, nose to the front (up).
-            p.fillColor = new Color(0.93f, 0.89f, 0.81f, 0.9f);
+            // Head seen from above, nose to the front (up); on paper with an ink outline in the photo skin.
+            var skin = vector ? new Color(0.93f, 0.89f, 0.81f, 0.9f) : Paper;
+            if (!vector)
+            {
+                T.FillCircle(p, c, 46.5f, InkEdge);
+                T.FillCircle(p, c + new Vector2(-46, 0), 13.5f, InkEdge);
+                T.FillCircle(p, c + new Vector2(46, 0), 13.5f, InkEdge);
+            }
+            p.fillColor = skin;
             p.BeginPath();
             p.MoveTo(c + new Vector2(-14, -40));
             p.LineTo(c + new Vector2(0, -60));
             p.LineTo(c + new Vector2(14, -40));
             p.ClosePath();
             p.Fill();
-            T.FillCircle(p, c, 44f, new Color(0.93f, 0.89f, 0.81f, 0.9f));
-            T.FillCircle(p, c + new Vector2(-46, 0), 11f, new Color(0.93f, 0.89f, 0.81f, 0.9f));
-            T.FillCircle(p, c + new Vector2(46, 0), 11f, new Color(0.93f, 0.89f, 0.81f, 0.9f));
+            T.FillCircle(p, c + new Vector2(-46, 0), 11f, skin);
+            T.FillCircle(p, c + new Vector2(46, 0), 11f, skin);
+            T.FillCircle(p, c, 44f, skin);
         }
 
         // ---------- small UI helpers ----------
@@ -589,23 +667,22 @@ namespace Stokos.UI
             e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = r;
         }
 
-        static Label Title(string text)
+        Label Title(string text)
         {
             var l = new Label(text);
-            l.style.fontSize = 34;
-            l.style.unityFontStyleAndWeight = FontStyle.Bold;
-            l.style.letterSpacing = 6;
-            l.style.color = T.Cream;
+            l.style.fontSize = 36;
+            l.style.letterSpacing = 4;
             l.style.marginTop = 22;
             l.style.marginBottom = 12;
+            _texts.Add(l);
             return l;
         }
 
-        static Label Small(string text)
+        Label Small(string text)
         {
             var l = new Label(text);
-            l.style.fontSize = 26;
-            l.style.color = T.Cream;
+            l.style.fontSize = 25;
+            _texts.Add(l);
             return l;
         }
 
@@ -625,12 +702,11 @@ namespace Stokos.UI
             b.style.marginRight = 12;
             b.style.justifyContent = Justify.Center;
             b.style.alignItems = Align.Center;
-            SetRadius(b, 14f);
+            SetRadius(b, 10f);
             b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = 2;
             var l = new Label(text) { pickingMode = PickingMode.Ignore };
-            l.style.fontSize = 26;
-            l.style.unityFontStyleAndWeight = FontStyle.Bold;
-            l.style.letterSpacing = 2;
+            l.style.fontSize = 27;
+            l.style.letterSpacing = 1;
             b.Add(l);
             b.RegisterCallback<PointerDownEvent>(e =>
             {
@@ -640,14 +716,27 @@ namespace Stokos.UI
             return b;
         }
 
-        static void Select(VisualElement button, bool selected)
+        void Select(VisualElement button, bool selected)
         {
-            button.style.backgroundColor = selected ? T.Cream : T.Body;
-            var edge = selected ? T.Cream : T.BodyEdge;
+            Color bg, edge, text;
+            if (_vector)
+            {
+                bg = selected ? T.Cream : T.Body;
+                edge = selected ? T.Cream : T.BodyEdge;
+                text = selected ? T.Slot : T.Cream;
+            }
+            else
+            {
+                // Help page look: paper with an ink outline; the chosen one in the help red.
+                bg = selected ? HelpRed : Paper;
+                edge = InkEdge;
+                text = selected ? Paper : Ink;
+            }
+            button.style.backgroundColor = bg;
             button.style.borderTopColor = button.style.borderBottomColor = edge;
             button.style.borderLeftColor = button.style.borderRightColor = edge;
             var l = button.Q<Label>();
-            if (l != null) l.style.color = selected ? T.Slot : T.Cream;
+            if (l != null) l.style.color = text;
         }
     }
 }
