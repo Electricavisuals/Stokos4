@@ -92,15 +92,22 @@ namespace Stokos.Core.Tests
         }
 
         [Test]
-        public void QuadOnTwoChannelsFoldsRearIntoFront()
+        public void QuadOnTwoChannelsIsBinaural()
         {
+            // Rear left on headphones: both ears hear it (head model), the left one louder.
             var e = MakeEngine(2);
             e.Output.Mode = OutputMode.Quad;
             e.Output.SetRoute(2, 2); // rear left
             var r = Rms(e, 2);
-            // (default would be rear right)
             Assert.Greater(r[0], 0.01);
-            Assert.AreEqual(0, r[1], 1e-9);
+            Assert.Greater(r[1], 0.001);
+            Assert.Greater(r[0], r[1] * 1.3);
+
+            e = MakeEngine(2);
+            e.Output.Mode = OutputMode.Quad;
+            e.Output.SetRoute(2, 1); // front right: at 30 degrees the level difference is smaller
+            r = Rms(e, 2);
+            Assert.Greater(r[1], r[0] * 1.1);
         }
 
         [TestCase(ReverbType.Room)]

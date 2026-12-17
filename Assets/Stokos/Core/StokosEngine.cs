@@ -6,7 +6,8 @@ namespace Stokos.Core
     /// <summary>
     /// The Stokos-4 sound engine: four <see cref="StokosModule"/>s (the four jacks on the back),
     /// routed to 1, 2 or 4 speakers (<see cref="OutputSettings"/>), with a reverb per speaker,
-    /// then mapped to the device channels.
+    /// then mapped to the device channels. Quad on a device with fewer than four channels is
+    /// rendered binaurally (<see cref="Binaural"/>), for headphones.
     /// Pure C# (no UnityEngine). The host calls <see cref="Process"/> from its audio callback;
     /// parameters are set on the modules and on <see cref="Output"/> from any thread.
     /// </summary>
@@ -24,6 +25,8 @@ namespace Stokos.Core
         readonly ReverbChannel[] _reverb = new ReverbChannel[MaxSpeakers];
         readonly float[] _speaker = new float[MaxSpeakers];
         readonly float[] _moduleOut = new float[ModuleCount];
+        readonly Binaural _binaural;
+        bool _binauralActive;
         readonly double _sampleRate;
         int _resetRequested;
         int _resetDone;
@@ -41,6 +44,7 @@ namespace Stokos.Core
                 _reverb[i] = new ReverbChannel(Math.Max(_sampleRate, 48000), 40);
                 _reverb[i].Configure(_sampleRate, Spread[i]);
             }
+            _binaural = new Binaural(_sampleRate);
             ApplyReset(seed);
         }
 
@@ -136,6 +140,8 @@ namespace Stokos.Core
         {
             var sp = _speaker;
             for (int ch = 0; ch < channels; ch++) buf[i + ch] = 0f;
+            bool binaural = mode == OutputMode.Quad && channels >= 2 && channels < 4;
+            if (!binaural) _binauralActive = false;
 
             if (channels == 1)
             {
@@ -170,8 +176,16 @@ namespace Stokos.Core
                     }
                     else
                     {
-                        buf[i] = sp[0] + sp[2];
-                        buf[i + 1] = sp[1] + sp[3];
+                        // Headphones: the four speakers placed around the head.
+                        if (!_binauralActive)
+                        {
+                            _binaural.Reset();
+                            _binauralActive = true;
+                        }
+                        _binaural.Process(sp[0], sp[1], sp[2], sp[3], out float l, out float r);
+                        buf[i] = l;
+                        buf[i + 1] = r;
+                        return;
                     }
                     break;
             }
