@@ -72,6 +72,7 @@ namespace Stokos.UI
             IsVector = vector;
             foreach (var e in _photoParts) e.style.display = vector ? DisplayStyle.None : DisplayStyle.Flex;
             foreach (var e in _vectorParts) e.style.display = vector ? DisplayStyle.Flex : DisplayStyle.None;
+            OnSkinChanged();
             MarkDirtyRepaint();
         }
 
@@ -82,8 +83,11 @@ namespace Stokos.UI
         /// <summary>Accent colour of the control's module in the vector skin.</summary>
         protected Color Accent => VectorTheme.Accent(Def.module);
 
-        /// <summary>Text shown only in the vector skin, centred on a panel position.</summary>
-        protected Label AddVectorLabel(string text, Vector2 centre, Vector2 size, float fontSize)
+        /// <summary>Which skin shows a child part.</summary>
+        protected enum SkinPart { Photo, Vector, Both }
+
+        /// <summary>Text label centred on a panel position, shown in one or both skins.</summary>
+        protected Label AddLabel(string text, Vector2 centre, Vector2 size, float fontSize, SkinPart part)
         {
             var l = new Label(text) { pickingMode = PickingMode.Ignore };
             l.style.position = Position.Absolute;
@@ -96,11 +100,23 @@ namespace Stokos.UI
             l.style.unityFontStyleAndWeight = FontStyle.Bold;
             l.style.marginLeft = l.style.marginRight = l.style.marginTop = l.style.marginBottom = 0;
             l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0;
-            l.style.display = IsVector ? DisplayStyle.Flex : DisplayStyle.None;
-            _vectorParts.Add(l);
-            Add(l);
+            AddPart(l, part);
             return l;
         }
+
+        /// <summary>Adds a non-interactive child that belongs to one or both skins.</summary>
+        protected void AddPart(VisualElement e, SkinPart part)
+        {
+            e.pickingMode = PickingMode.Ignore;
+            if (part == SkinPart.Photo) _photoParts.Add(e);
+            else if (part == SkinPart.Vector) _vectorParts.Add(e);
+            bool visible = part == SkinPart.Both || (part == SkinPart.Vector) == IsVector;
+            e.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            Add(e);
+        }
+
+        /// <summary>Called after the skin changes (photo &lt;-&gt; vector).</summary>
+        protected virtual void OnSkinChanged() { }
 
         protected float Value => State[Index];
         protected void SetValue(float v) => State.Set(Index, v);

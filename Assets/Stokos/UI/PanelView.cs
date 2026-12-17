@@ -1,3 +1,5 @@
+using System;
+using Stokos.Core;
 using Stokos.Panel;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,8 +8,11 @@ namespace Stokos.UI
 {
     /// <summary>
     /// The panel: fills the screen, keeps it at 2670:1600 (letterbox), draws the background and
-    /// the 79 controls in the current skin (photo, clean photo or vector, chosen with the "C"
-    /// button), handles the help toggle and the sliding start-up credit.
+    /// the controls in the current skin (photo, clean photo or vector, chosen with the "C"
+    /// button), the 30% longer top strip, the help sheet, the configuration page (outputs and
+    /// reverb, TOGGLE_007) and the sliding start-up credit.
+    /// Layers, bottom to top: photo/vector plate, panel controls, configuration page,
+    /// top strip, top-strip toggles, credit.
     /// Children are laid out in panel pixels; the whole panel is scaled to the screen.
     /// </summary>
     public sealed class PanelView : VisualElement
@@ -21,13 +26,18 @@ namespace Stokos.UI
         readonly PanelState _state;
         readonly VisualElement _panel;
         readonly VectorBackground _vectorBackground;
+        readonly TopStrip _topStrip;
+        readonly ConfigView _config;
         readonly ControlElement[] _controls;
         readonly Label _credit;
-        readonly int _skinIndex, _helpIndex;
+        readonly int _skinIndex, _helpIndex, _configIndex;
+
+        /// <summary>Raised when the user changes the output settings on the configuration page.</summary>
+        public event Action OutputChanged;
         IVisualElementScheduledItem _creditTask;
         float _creditStart;
 
-        public PanelView(PanelState state)
+        public PanelView(PanelState state, OutputSettings output)
         {
             _state = state;
             var layout = state.Layout;
@@ -55,11 +65,21 @@ namespace Stokos.UI
             {
                 var c = Create(state, i);
                 _controls[i] = c;
-                _panel.Add(c);
+                if (c.Def.kind != ControlKind.Toggle) _panel.Add(c);
             }
+
+            _config = new ConfigView(layout, output);
+            _config.Changed += () => OutputChanged?.Invoke();
+            _panel.Add(_config);
+
+            _topStrip = new TopStrip(layout);
+            _panel.Add(_topStrip);
+            foreach (var c in _controls)
+                if (c.Def.kind == ControlKind.Toggle) _panel.Add(c);
 
             _skinIndex = state.IndexOf(0, ControlRole.Skin);
             _helpIndex = state.IndexOf(0, ControlRole.Help);
+            _configIndex = state.IndexOf(0, ControlRole.Config);
 
             _credit = new Label(Credit) { pickingMode = PickingMode.Ignore };
             _credit.style.position = Position.Absolute;
@@ -99,13 +119,27 @@ namespace Stokos.UI
             var c = _controls[index];
             c.Refresh(value);
             if (c.IsVector) c.MarkDirtyRepaint();
-            if (index == _skinIndex || index == _helpIndex) UpdateSkin();
+            // Help and configuration are exclusive pages.
+            if (value > 0.5f && index == _helpIndex && _configIndex >= 0) _state.Set(_configIndex, 0);
+            if (value > 0.5f && index == _configIndex && _helpIndex >= 0) _state.Set(_helpIndex, 0);
+            if (index == _skinIndex || index == _helpIndex || index == _configIndex) UpdateSkin();
         }
+
+        /// <summary>Audio device channel count, shown on the configuration page.</summary>
+        public int DeviceChannels
+        {
+            get => _config.DeviceChannels;
+            set { _config.DeviceChannels = value; _config.Refresh(); }
+        }
+
+        /// <summary>Re-reads the output settings (after loading them).</summary>
+        public void RefreshOutput() => _config.Refresh();
 
         /// <summary>Current skin: <see cref="SkinControl.Photo"/>, CleanPhoto or Vector.</summary>
         public int Skin => _skinIndex >= 0 ? Mathf.RoundToInt(_state[_skinIndex]) : SkinControl.Photo;
 
         bool HelpOn => _helpIndex >= 0 && _state[_helpIndex] > 0.5f;
+        bool ConfigOn => _configIndex >= 0 && _state[_configIndex] > 0.5f;
 
         void UpdateSkin()
         {
@@ -121,12 +155,17 @@ namespace Stokos.UI
             _panel.style.backgroundImage = bg != null ? new StyleBackground(bg) : new StyleBackground(StyleKeyword.None);
             _vectorBackground.style.display = vector ? DisplayStyle.Flex : DisplayStyle.None;
             style.backgroundColor = vector ? VectorTheme.Backdrop : Backdrop;
+            _topStrip.SetVector(vector);
+            _config.style.display = ConfigOn ? DisplayStyle.Flex : DisplayStyle.None;
+            if (ConfigOn) _config.Refresh();
 
             foreach (var c in _controls)
             {
                 c.SetVector(vector);
-                // In help mode only the toggles are shown (and usable), as in the old app.
-                c.style.display = !help || c.Def.kind == ControlKind.Toggle ? DisplayStyle.Flex : DisplayStyle.None;
+                // In help mode only the toggles are shown (and usable), as in the old app;
+                // under the configuration page the panel controls are hidden too.
+                bool page = help || ConfigOn;
+                c.style.display = !page || c.Def.kind == ControlKind.Toggle ? DisplayStyle.Flex : DisplayStyle.None;
             }
         }
 

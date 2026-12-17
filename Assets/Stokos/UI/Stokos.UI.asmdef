@@ -2,7 +2,8 @@
     "name": "Stokos.UI",
     "rootNamespace": "Stokos.UI",
     "references": [
-        "Stokos.Panel"
+        "Stokos.Panel",
+        "Stokos.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

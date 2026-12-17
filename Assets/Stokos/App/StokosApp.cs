@@ -19,6 +19,7 @@ namespace Stokos.App
     {
         public const string LayoutResource = "CONTROLS";
         public const string ThemeResource = "StokosTheme";
+        const string OutputPrefsKey = "stokos.output";
 
         [SerializeField] PanelLayout layout;
         [SerializeField] ThemeStyleSheet theme;
@@ -28,6 +29,7 @@ namespace Stokos.App
 
         EngineBinding _binding;
         PanelSettings _panelSettings;
+        PanelView _view;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -54,6 +56,7 @@ namespace Stokos.App
 
             State = new PanelState(layout);
             Engine = new StokosEngine(AudioSettings.outputSampleRate, (uint)DateTime.Now.Ticks);
+            Engine.Output.Deserialize(PlayerPrefs.GetString(OutputPrefsKey, ""));
             _binding = new EngineBinding(State, Engine);
 
             BuildUi();
@@ -74,7 +77,30 @@ namespace Stokos.App
             var doc = go.AddComponent<UIDocument>();
             doc.panelSettings = _panelSettings;
             go.SetActive(true);
-            doc.rootVisualElement.Add(new PanelView(State));
+            _view = new PanelView(State, Engine.Output);
+            _view.DeviceChannels = DeviceChannels();
+            _view.OutputChanged += SaveOutput;
+            doc.rootVisualElement.Add(_view);
+        }
+
+        /// <summary>Output channels of the audio device (2 on phones; 4+ on some desktop interfaces).</summary>
+        static int DeviceChannels()
+        {
+            switch (AudioSettings.GetConfiguration().speakerMode)
+            {
+                case AudioSpeakerMode.Mono: return 1;
+                case AudioSpeakerMode.Quad: return 4;
+                case AudioSpeakerMode.Surround: return 5;
+                case AudioSpeakerMode.Mode5point1: return 6;
+                case AudioSpeakerMode.Mode7point1: return 8;
+                default: return 2;
+            }
+        }
+
+        void SaveOutput()
+        {
+            PlayerPrefs.SetString(OutputPrefsKey, Engine.Output.Serialize());
+            PlayerPrefs.Save();
         }
 
         void BuildAudio()

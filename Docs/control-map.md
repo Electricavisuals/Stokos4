@@ -31,7 +31,7 @@ Els mòduls 1–2 són a l'esquerra i els 3–4 a la dreta (en mirall). Cada mò
 | Switch: rellotge *slave* del mòdul 1 | SWITCH_001 (?) | SWITCH_004 | SWITCH_007 | SWITCH_010 | **només Diccionari** (a la foto "Indicacions" hi posa "?") |
 | Mute | TOGGLE_002 | TOGGLE_003 | TOGGLE_004 | TOGGLE_005 | patch |
 
-Globals: BANG = "reset de seqüència"; TOGGLE_001 = skin (foto / foto neta / vectorial, vegeu `Docs/ui.md`); TOGGLE_006 = ajuda.
+Globals: BANG = "reset de seqüència"; TOGGLE_001 = skin (foto / foto neta / vectorial, vegeu `Docs/ui.md`); TOGGLE_006 = ajuda; TOGGLE_007 (nou a la V2) = pàgina Config (sortides i reverb).
 
 Notes:
 - A m3 i m4 la numeració dels faders va de fora cap endins (FADER_025 és a x=2379, a l'extrem dret). El patch els connecta en ordre invers i el resultat és coherent: als quatre mòduls, l'esquerra de la pantalla és greu.
@@ -152,6 +152,7 @@ Els dos valors inicials **no coincideixen**: l'app antiga mostrava la foto però
 | 77 | TOGGLE_004 | toggle | m3 | Mute mòdul 3 | 0/1 | 0 | 0 | OK |
 | 78 | TOGGLE_005 | toggle | m4 | Mute mòdul 4 | 0/1 | 0 | 0 | OK |
 | 79 | TOGGLE_006 | toggle | UI | Ajuda (`help.png`; només es veuen els toggles) | 0/1 | 0 | — | Només UI |
+| 80 | TOGGLE_007 | toggle (nou V2) | UI | Config: pàgina de sortides i reverb (vegeu `Docs/ui.md`) | 0/1 | 0 | — | Només UI |
 
 ## 4. Paràmetres interns de cada mòdul (no són controls; tal com és el patch)
 Notació: `random(N)` = enter uniforme dins [0, N−1]. `x` = Reloj / divisor (multiplicador de temps del mòdul).

@@ -195,26 +195,45 @@ namespace Stokos.UI
         }
     }
 
-    /// <summary>On/off button: toggles on press.</summary>
+    /// <summary>
+    /// On/off button of the top strip: toggles on press. Normal buttons use the original sprites
+    /// (glyph included) in the photo skin; wide buttons (<see cref="IsWide"/>) use the glyph-less
+    /// wide sprite plus a text label, in the same style.
+    /// </summary>
     public class ToggleControl : ControlElement
     {
+        /// <summary>Label colours imitating the glyphs of the original buttons.</summary>
+        static readonly Color GlyphOff = new Color32(196, 78, 74, 255);
+        static readonly Color GlyphOn = new Color32(255, 238, 232, 255);
+        static readonly Color GlyphOutline = new Color32(70, 8, 8, 255);
+
         readonly VisualElement _image;
         readonly Label _label;
 
         public ToggleControl(PanelState state, int index) : base(state, index)
         {
             _image = AddSprite(Def.sprite, Def.position);
-            _label = AddVectorLabel(LabelOf(Def), Def.position, new Vector2(76, 60), 34);
+            var size = new Vector2(IsWide ? WideWidth : 76f, 60f);
+            // Normal buttons: the photo sprite carries the glyph, the label is for the vector skin only.
+            _label = AddLabel(LabelText, LabelCentre, size, IsWide ? 24f : 34f, IsWide ? SkinPart.Both : SkinPart.Vector);
+            if (IsWide) _label.style.letterSpacing = 2f;
             Refresh(Value);
         }
 
-        static string LabelOf(PanelControlDef def) => def.role switch
+        /// <summary>Wide buttons of V2 (skin, config).</summary>
+        protected bool IsWide => Def.role == ControlRole.Skin || Def.role == ControlRole.Config;
+        protected const float WideWidth = 116f;
+
+        protected virtual string LabelText => Def.role switch
         {
-            ControlRole.Mute => def.module.ToString(),
-            ControlRole.Help => "?",
+            ControlRole.Mute => Def.module.ToString(),
+            ControlRole.Help => "!",
             ControlRole.Skin => "C",
+            ControlRole.Config => "CONFIG",
             _ => "",
         };
+
+        protected virtual Vector2 LabelCentre => Def.position;
 
         protected bool Lit => Value > 0.5f;
 
@@ -224,13 +243,37 @@ namespace Stokos.UI
         {
             var frames = Def.frames;
             SetSprite(_image, frames != null && frames.Length == 2 ? frames[value > 0.5f ? 1 : 0] : Def.sprite);
-            _label.style.color = value > 0.5f ? T.Slot : T.Dim;
+            StyleLabel(_label, value > 0.5f);
+        }
+
+        protected override void OnSkinChanged() => StyleLabel(_label, Lit);
+
+        /// <summary>Colours a label for the current skin and state.</summary>
+        protected void StyleLabel(Label l, bool lit)
+        {
+            if (IsVector)
+            {
+                l.style.color = lit ? T.Slot : T.Dim;
+                l.style.unityTextOutlineWidth = 0f;
+            }
+            else
+            {
+                l.style.color = lit ? GlyphOn : GlyphOff;
+                l.style.unityTextOutlineWidth = lit ? 1.2f : 0.6f;
+                l.style.unityTextOutlineColor = GlyphOutline;
+            }
+        }
+
+        protected Rect VectorRect()
+        {
+            var c = Local(Def.position);
+            float w = IsWide ? WideWidth : 76f;
+            return new Rect(c.x - w * 0.5f, c.y - 30f, w, 60f);
         }
 
         protected override void DrawVector(Painter2D p)
         {
-            var c = Local(Def.position);
-            var r = new Rect(c.x - 38f, c.y - 30f, 76f, 60f);
+            var r = VectorRect();
             if (Lit)
             {
                 T.FillRoundRect(p, new Rect(r.x - 6f, r.y - 6f, r.width + 12f, r.height + 12f), 14f, T.WithAlpha(Accent, 0.25f));
@@ -248,9 +291,10 @@ namespace Stokos.UI
     }
 
     /// <summary>
-    /// The "C" button: chooses the panel skin. A single tap flips photo / clean photo, as the old
-    /// toggle did; a third tap in a quick burst (each tap within <see cref="MaxTapGap"/> of the
-    /// previous one) switches to the vector skin. From the vector skin a tap goes back to the photo.
+    /// The wide "C" button: chooses the panel skin. A single tap flips photo / clean photo, as the
+    /// old toggle did; the third tap of a quick burst (each tap within <see cref="MaxTapGap"/> of the
+    /// previous one) switches to the vector skin; from the vector skin a tap goes back to the photo.
+    /// Three pips show the current skin. Lit when the skin is not the plain photo.
     /// </summary>
     public sealed class SkinControl : ToggleControl
     {
@@ -259,10 +303,34 @@ namespace Stokos.UI
         /// <summary>Longest pause between taps of one burst, in seconds.</summary>
         public const float MaxTapGap = 0.5f;
 
+        const float PipSize = 10f;
+        static readonly Color PipOffPhoto = new Color32(90, 20, 20, 255);
+
+        readonly VisualElement[] _pips = new VisualElement[3];
         float _lastTap = -10f;
         int _taps;
 
-        public SkinControl(PanelState state, int index) : base(state, index) { }
+        public SkinControl(PanelState state, int index) : base(state, index)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var pip = new VisualElement();
+                pip.style.position = Position.Absolute;
+                pip.style.width = PipSize;
+                pip.style.height = PipSize;
+                float r = PipSize * 0.5f;
+                pip.style.borderTopLeftRadius = pip.style.borderTopRightRadius = r;
+                pip.style.borderBottomLeftRadius = pip.style.borderBottomRightRadius = r;
+                var c = new Vector2(Def.position.x + 6f + i * 15f, Def.position.y + 1f);
+                pip.style.left = c.x - r - Def.hitZone.x;
+                pip.style.top = c.y - r - Def.hitZone.y;
+                AddPart(pip, SkinPart.Both);
+                _pips[i] = pip;
+            }
+            Refresh(Value);
+        }
+
+        protected override Vector2 LabelCentre => new Vector2(Def.position.x - 30f, Def.position.y);
 
         protected override void OnPress(Vector2 panelPos)
         {
@@ -273,6 +341,33 @@ namespace Stokos.UI
             int current = Mathf.RoundToInt(Value);
             int next = _taps % 3 == 0 ? Vector : current == Photo ? CleanPhoto : Photo;
             SetValue(next);
+        }
+
+        public override void Refresh(float value)
+        {
+            base.Refresh(value);
+            UpdatePips();
+        }
+
+        protected override void OnSkinChanged()
+        {
+            base.OnSkinChanged();
+            UpdatePips();
+        }
+
+        void UpdatePips()
+        {
+            if (_pips[0] == null) return; // called from the base constructor
+            int skin = Mathf.RoundToInt(Value);
+            bool lit = Lit;
+            for (int i = 0; i < 3; i++)
+            {
+                bool on = i == skin;
+                Color c = IsVector
+                    ? (on ? (lit ? T.Slot : T.Cream) : (lit ? T.WithAlpha(T.Slot, 0.35f) : T.Dim))
+                    : (on ? Color.white : lit ? new Color32(150, 30, 30, 255) : PipOffPhoto);
+                _pips[i].style.backgroundColor = c;
+            }
         }
     }
 

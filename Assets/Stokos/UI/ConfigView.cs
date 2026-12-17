@@ -1,0 +1,506 @@
+using System;
+using System.Collections.Generic;
+using Stokos.Core;
+using Stokos.Panel;
+using UnityEngine;
+using UnityEngine.UIElements;
+using T = Stokos.UI.VectorTheme;
+
+namespace Stokos.UI
+{
+    /// <summary>
+    /// Configuration page (TOGGLE_007): the rear panel of the real machine with its four output
+    /// jacks, a basic speaker layout (mono, stereo, quad) and the cables from each jack to a
+    /// speaker, plus the reverb. Drag from a jack to a speaker to re-route it; tap a jack to move
+    /// it to the next speaker. Laid out in panel pixels (2670x1600) like the panel.
+    /// </summary>
+    public sealed class ConfigView : VisualElement
+    {
+        /// <summary>Raised when the user changes any output setting (to save it).</summary>
+        public event Action Changed;
+
+        // Output jacks on rearPanel.png (labelled 3 4 1 2 on the real machine), by module 1..4.
+        static readonly Vector2[] Jacks =
+        {
+            new Vector2(1259, 1127), new Vector2(1556, 1130), new Vector2(665, 1124), new Vector2(954, 1125),
+        };
+
+        static readonly Vector2 Listener = new Vector2(1110, 520);
+        static readonly Vector2[] MonoSpeakers = { new Vector2(1110, 270) };
+        static readonly Vector2[] StereoSpeakers = { new Vector2(640, 330), new Vector2(1580, 330) };
+        static readonly Vector2[] QuadSpeakers =
+        {
+            new Vector2(640, 250), new Vector2(1580, 250), new Vector2(640, 770), new Vector2(1580, 770),
+        };
+        static readonly string[] MonoNames = { "C" };
+        static readonly string[] StereoNames = { "L", "R" };
+        static readonly string[] QuadNames = { "FL", "FR", "RL", "RR" };
+
+        const float JackGrab = 85f;
+        const float SpeakerDrop = 130f;
+        static readonly Vector2 ConnectorOffset = new Vector2(0, 84);
+        static readonly Rect CardRect = new Rect(1870, 150, 610, 900);
+
+        readonly OutputSettings _out;
+        readonly List<Label> _speakerLabels = new List<Label>();
+        readonly Dictionary<OutputMode, VisualElement> _modeButtons = new Dictionary<OutputMode, VisualElement>();
+        readonly Dictionary<ReverbType, VisualElement> _reverbButtons = new Dictionary<ReverbType, VisualElement>();
+        readonly VisualElement _amountFill, _amountThumb;
+        readonly Label _amountValue, _downmixNote;
+        const float SliderWidth = 500f;
+
+        int _dragModule;      // 1..4 while dragging a cable, else 0
+        int _pointerId = -1;
+        Vector2 _downPos, _dragPos;
+        bool _moved;
+        int _hoverSpeaker = -1;
+
+        /// <summary>Channels of the audio device (to explain down-mixing); set by the app.</summary>
+        public int DeviceChannels { get; set; } = 2;
+
+        public ConfigView(PanelLayout layout, OutputSettings output)
+        {
+            _out = output;
+            name = "config-view";
+            style.position = Position.Absolute;
+            style.left = 0;
+            style.top = 0;
+            style.width = layout.size.x;
+            style.height = layout.size.y;
+            if (layout.rear != null) style.backgroundImage = new StyleBackground(layout.rear);
+            else style.backgroundColor = T.Plate;
+            pickingMode = PickingMode.Position;
+            generateVisualContent += Draw;
+
+            RegisterCallback<PointerDownEvent>(OnDown);
+            RegisterCallback<PointerMoveEvent>(OnMove);
+            RegisterCallback<PointerUpEvent>(OnUp);
+            RegisterCallback<PointerCaptureOutEvent>(e => { if (e.pointerId == _pointerId) EndDrag(apply: false); });
+
+            // ---- card ----
+            var card = new VisualElement { name = "config-card" };
+            card.style.position = Position.Absolute;
+            card.style.left = CardRect.x;
+            card.style.top = CardRect.y;
+            card.style.width = CardRect.width;
+            card.style.height = CardRect.height;
+            card.style.backgroundColor = new Color(0.07f, 0.065f, 0.06f, 0.88f);
+            SetRadius(card, 26f);
+            card.style.paddingLeft = card.style.paddingRight = 44;
+            card.style.paddingTop = 36;
+            card.RegisterCallback<PointerDownEvent>(e => e.StopPropagation());
+            Add(card);
+
+            card.Add(Title("OUTPUT"));
+            var modes = Row();
+            foreach (var m in new[] { OutputMode.Mono, OutputMode.Stereo, OutputMode.Quad })
+            {
+                var mode = m;
+                var b = MakeButton(m.ToString().ToUpperInvariant(), 160f, () => SetMode(mode));
+                _modeButtons[m] = b;
+                modes.Add(b);
+            }
+            card.Add(modes);
+            _downmixNote = Small("");
+            card.Add(_downmixNote);
+
+            card.Add(Title("REVERB"));
+            var r1 = Row();
+            var r2 = Row();
+            foreach (ReverbType t in Enum.GetValues(typeof(ReverbType)))
+            {
+                var type = t;
+                var b = MakeButton(t.ToString().ToUpperInvariant(), 250f, () => SetReverb(type));
+                _reverbButtons[t] = b;
+                ((int)t < 2 ? r1 : r2).Add(b);
+            }
+            card.Add(r1);
+            card.Add(r2);
+
+            var amountRow = Row();
+            amountRow.style.justifyContent = Justify.SpaceBetween;
+            amountRow.style.marginTop = 26;
+            amountRow.Add(Small("AMOUNT"));
+            _amountValue = Small("");
+            amountRow.Add(_amountValue);
+            card.Add(amountRow);
+
+            var track = new VisualElement { name = "amount-track" };
+            track.style.width = SliderWidth;
+            track.style.height = 70;
+            track.style.marginTop = 4;
+            var rail = new VisualElement { pickingMode = PickingMode.Ignore };
+            rail.style.position = Position.Absolute;
+            rail.style.left = 0;
+            rail.style.top = 27;
+            rail.style.width = SliderWidth;
+            rail.style.height = 16;
+            rail.style.backgroundColor = T.Slot;
+            SetRadius(rail, 8f);
+            track.Add(rail);
+            _amountFill = new VisualElement { pickingMode = PickingMode.Ignore };
+            _amountFill.style.position = Position.Absolute;
+            _amountFill.style.left = 0;
+            _amountFill.style.top = 27;
+            _amountFill.style.height = 16;
+            _amountFill.style.backgroundColor = T.Cream;
+            SetRadius(_amountFill, 8f);
+            track.Add(_amountFill);
+            _amountThumb = new VisualElement { pickingMode = PickingMode.Ignore };
+            _amountThumb.style.position = Position.Absolute;
+            _amountThumb.style.top = 13;
+            _amountThumb.style.width = 44;
+            _amountThumb.style.height = 44;
+            _amountThumb.style.backgroundColor = T.Cream;
+            SetRadius(_amountThumb, 22f);
+            track.Add(_amountThumb);
+            int sliderPointer = -1;
+            track.RegisterCallback<PointerDownEvent>(e =>
+            {
+                sliderPointer = e.pointerId;
+                track.CapturePointer(e.pointerId);
+                SetAmount(e.localPosition.x / SliderWidth);
+                e.StopPropagation();
+            });
+            track.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (e.pointerId == sliderPointer) SetAmount(e.localPosition.x / SliderWidth);
+            });
+            track.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (e.pointerId != sliderPointer) return;
+                sliderPointer = -1;
+                track.ReleasePointer(e.pointerId);
+            });
+            card.Add(track);
+
+            var hint = Small("Drag a jack to a speaker.\nTap a jack to move it to the next speaker.");
+            hint.style.marginTop = 40;
+            hint.style.whiteSpace = WhiteSpace.Normal;
+            hint.style.color = T.Dim;
+            card.Add(hint);
+
+            Refresh();
+        }
+
+        // ---------- state ----------
+
+        void SetMode(OutputMode mode)
+        {
+            _out.Mode = mode;
+            Refresh();
+            Changed?.Invoke();
+        }
+
+        void SetReverb(ReverbType type)
+        {
+            _out.Reverb = type;
+            Refresh();
+            Changed?.Invoke();
+        }
+
+        void SetAmount(float v)
+        {
+            _out.ReverbAmount = Mathf.Clamp01(v);
+            RefreshAmount();
+            Changed?.Invoke();
+        }
+
+        /// <summary>Updates every element from the output settings.</summary>
+        public void Refresh()
+        {
+            foreach (var kv in _modeButtons) Select(kv.Value, kv.Key == _out.Mode);
+            foreach (var kv in _reverbButtons) Select(kv.Value, kv.Key == _out.Reverb);
+            RefreshAmount();
+
+            bool downmix = _out.Mode == OutputMode.Quad && DeviceChannels < 4;
+            _downmixNote.text = downmix ? "This device has 2 channels: rear speakers are mixed into front." : "";
+            _downmixNote.style.display = downmix ? DisplayStyle.Flex : DisplayStyle.None;
+
+            foreach (var l in _speakerLabels) l.RemoveFromHierarchy();
+            _speakerLabels.Clear();
+            var pos = Speakers(_out.Mode);
+            var names = Names(_out.Mode);
+            for (int i = 0; i < pos.Length; i++)
+            {
+                var l = new Label(names[i]) { pickingMode = PickingMode.Ignore };
+                l.style.position = Position.Absolute;
+                l.style.width = 120;
+                l.style.left = pos[i].x - 60;
+                l.style.top = pos[i].y - 150;
+                l.style.unityTextAlign = TextAnchor.MiddleCenter;
+                l.style.fontSize = 34;
+                l.style.unityFontStyleAndWeight = FontStyle.Bold;
+                l.style.color = T.Cream;
+                l.style.unityTextOutlineWidth = 1f;
+                l.style.unityTextOutlineColor = Color.black;
+                Insert(0, l);
+                _speakerLabels.Add(l);
+            }
+            MarkDirtyRepaint();
+        }
+
+        void RefreshAmount()
+        {
+            float a = _out.ReverbAmount;
+            _amountFill.style.width = SliderWidth * a;
+            _amountThumb.style.left = SliderWidth * a - 22f;
+            _amountValue.text = Mathf.RoundToInt(a * 100f) + " %";
+        }
+
+        static Vector2[] Speakers(OutputMode mode) =>
+            mode == OutputMode.Quad ? QuadSpeakers : mode == OutputMode.Stereo ? StereoSpeakers : MonoSpeakers;
+
+        static string[] Names(OutputMode mode) =>
+            mode == OutputMode.Quad ? QuadNames : mode == OutputMode.Stereo ? StereoNames : MonoNames;
+
+        // ---------- cables ----------
+
+        void OnDown(PointerDownEvent e)
+        {
+            if (_pointerId != -1) return;
+            var p = (Vector2)e.localPosition;
+            int best = 0;
+            float bestD = JackGrab;
+            for (int m = 1; m <= 4; m++)
+            {
+                float d = Vector2.Distance(p, Jacks[m - 1]);
+                if (d < bestD) { bestD = d; best = m; }
+            }
+            if (best == 0) return;
+            _pointerId = e.pointerId;
+            this.CapturePointer(e.pointerId);
+            _dragModule = best;
+            _downPos = _dragPos = p;
+            _moved = false;
+            _hoverSpeaker = -1;
+            e.StopPropagation();
+        }
+
+        void OnMove(PointerMoveEvent e)
+        {
+            if (e.pointerId != _pointerId) return;
+            _dragPos = e.localPosition;
+            if (!_moved && Vector2.Distance(_dragPos, _downPos) > 14f) _moved = true;
+            _hoverSpeaker = NearestSpeaker(_dragPos);
+            MarkDirtyRepaint();
+        }
+
+        void OnUp(PointerUpEvent e)
+        {
+            if (e.pointerId != _pointerId) return;
+            EndDrag(apply: true);
+        }
+
+        void EndDrag(bool apply)
+        {
+            int id = _pointerId;
+            int module = _dragModule;
+            _pointerId = -1;
+            _dragModule = 0;
+            if (id != -1 && this.HasPointerCapture(id)) this.ReleasePointer(id);
+
+            if (apply && module > 0 && _out.SpeakerCount > 1)
+            {
+                if (!_moved)
+                {
+                    _out.SetRoute(module, (_out.RouteOf(module) + 1) % _out.SpeakerCount);
+                    Changed?.Invoke();
+                }
+                else if (_hoverSpeaker >= 0)
+                {
+                    _out.SetRoute(module, _hoverSpeaker);
+                    Changed?.Invoke();
+                }
+            }
+            _hoverSpeaker = -1;
+            MarkDirtyRepaint();
+        }
+
+        int NearestSpeaker(Vector2 p)
+        {
+            var pos = Speakers(_out.Mode);
+            int best = -1;
+            float bestD = SpeakerDrop;
+            for (int i = 0; i < pos.Length; i++)
+            {
+                float d = Vector2.Distance(p, pos[i]);
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
+        // ---------- drawing ----------
+
+        void Draw(MeshGenerationContext ctx)
+        {
+            var p = ctx.painter2D;
+            var size = new Vector2(resolvedStyle.width, resolvedStyle.height);
+            if (float.IsNaN(size.x)) return;
+
+            // Darken the photo a little so the drawing reads well.
+            p.fillColor = new Color(0f, 0f, 0f, 0.28f);
+            p.BeginPath();
+            p.MoveTo(Vector2.zero);
+            p.LineTo(new Vector2(size.x, 0));
+            p.LineTo(size);
+            p.LineTo(new Vector2(0, size.y));
+            p.ClosePath();
+            p.Fill();
+
+            var speakers = Speakers(_out.Mode);
+            DrawListener(p);
+            for (int i = 0; i < speakers.Length; i++) DrawSpeaker(p, speakers[i], i == _hoverSpeaker && _dragModule > 0);
+
+            // Cables: spread the plugs of the ones that share a speaker.
+            var perSpeaker = new int[speakers.Length];
+            var slot = new int[5];
+            for (int m = 1; m <= 4; m++) slot[m] = perSpeaker[_out.RouteOf(m)]++;
+            for (int m = 1; m <= 4; m++)
+            {
+                if (m == _dragModule) continue;
+                int s = _out.RouteOf(m);
+                float spread = (slot[m] - (perSpeaker[s] - 1) * 0.5f) * 20f;
+                DrawCable(p, m, speakers[s] + ConnectorOffset + new Vector2(spread, 0), toSpeaker: true);
+            }
+            if (_dragModule > 0)
+            {
+                var end = _hoverSpeaker >= 0 ? speakers[_hoverSpeaker] + ConnectorOffset : _dragPos;
+                DrawCable(p, _dragModule, end, toSpeaker: _hoverSpeaker >= 0);
+            }
+            for (int m = 1; m <= 4; m++) DrawPlug(p, m);
+        }
+
+        static void DrawCable(Painter2D p, int module, Vector2 end, bool toSpeaker)
+        {
+            var start = Jacks[module - 1];
+            var c1 = start + new Vector2(0, -260);
+            var c2 = end + new Vector2(0, toSpeaker ? 260 : 120);
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                p.strokeColor = pass == 0 ? new Color(0, 0, 0, 0.55f) : T.Accent(module);
+                p.lineWidth = pass == 0 ? 17f : 10f;
+                p.BeginPath();
+                p.MoveTo(start);
+                p.BezierCurveTo(c1, c2, end);
+                p.Stroke();
+            }
+            T.FillCircle(p, end, 10f, T.Accent(module));
+            T.StrokeCircle(p, end, 10f, new Color(0, 0, 0, 0.6f), 3f);
+        }
+
+        static void DrawPlug(Painter2D p, int module)
+        {
+            var c = Jacks[module - 1];
+            T.FillCircle(p, c, 30f, new Color(0, 0, 0, 0.5f));
+            T.FillCircle(p, c, 24f, T.Accent(module));
+            T.FillCircle(p, c, 11f, T.Slot);
+        }
+
+        static void DrawSpeaker(Painter2D p, Vector2 c, bool hover)
+        {
+            var body = new Rect(c.x - 62, c.y - 84, 124, 168);
+            T.FillRoundRect(p, new Rect(body.x + 6, body.y + 8, body.width, body.height), 16f, new Color(0, 0, 0, 0.45f));
+            T.FillRoundRect(p, body, 16f, new Color32(34, 32, 30, 255));
+            p.strokeColor = hover ? T.Cream : new Color32(96, 90, 84, 255);
+            p.lineWidth = hover ? 6f : 3f;
+            T.RoundRect(p, body, 16f);
+            p.Stroke();
+            var woofer = c + new Vector2(0, 26);
+            T.FillCircle(p, woofer, 42f, T.Slot);
+            T.StrokeCircle(p, woofer, 42f, new Color32(120, 112, 102, 255), 4f);
+            T.FillCircle(p, woofer, 15f, new Color32(72, 68, 62, 255));
+            var tweeter = c + new Vector2(0, -50);
+            T.FillCircle(p, tweeter, 16f, T.Slot);
+            T.StrokeCircle(p, tweeter, 16f, new Color32(120, 112, 102, 255), 3f);
+            T.FillCircle(p, c + ConnectorOffset, 9f, new Color32(150, 142, 130, 255));
+        }
+
+        static void DrawListener(Painter2D p)
+        {
+            var c = Listener;
+            // Head seen from above, nose to the front (up).
+            p.fillColor = new Color(0.93f, 0.89f, 0.81f, 0.9f);
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(-14, -40));
+            p.LineTo(c + new Vector2(0, -60));
+            p.LineTo(c + new Vector2(14, -40));
+            p.ClosePath();
+            p.Fill();
+            T.FillCircle(p, c, 44f, new Color(0.93f, 0.89f, 0.81f, 0.9f));
+            T.FillCircle(p, c + new Vector2(-46, 0), 11f, new Color(0.93f, 0.89f, 0.81f, 0.9f));
+            T.FillCircle(p, c + new Vector2(46, 0), 11f, new Color(0.93f, 0.89f, 0.81f, 0.9f));
+        }
+
+        // ---------- small UI helpers ----------
+
+        static void SetRadius(VisualElement e, float r)
+        {
+            e.style.borderTopLeftRadius = e.style.borderTopRightRadius = r;
+            e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = r;
+        }
+
+        static Label Title(string text)
+        {
+            var l = new Label(text);
+            l.style.fontSize = 34;
+            l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            l.style.letterSpacing = 6;
+            l.style.color = T.Cream;
+            l.style.marginTop = 22;
+            l.style.marginBottom = 12;
+            return l;
+        }
+
+        static Label Small(string text)
+        {
+            var l = new Label(text);
+            l.style.fontSize = 26;
+            l.style.color = T.Cream;
+            return l;
+        }
+
+        static VisualElement Row()
+        {
+            var r = new VisualElement();
+            r.style.flexDirection = FlexDirection.Row;
+            r.style.marginBottom = 12;
+            return r;
+        }
+
+        static VisualElement MakeButton(string text, float width, Action onClick)
+        {
+            var b = new VisualElement();
+            b.style.width = width;
+            b.style.height = 78;
+            b.style.marginRight = 12;
+            b.style.justifyContent = Justify.Center;
+            b.style.alignItems = Align.Center;
+            SetRadius(b, 14f);
+            b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = 2;
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            l.style.fontSize = 26;
+            l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            l.style.letterSpacing = 2;
+            b.Add(l);
+            b.RegisterCallback<PointerDownEvent>(e =>
+            {
+                onClick();
+                e.StopPropagation();
+            });
+            return b;
+        }
+
+        static void Select(VisualElement button, bool selected)
+        {
+            button.style.backgroundColor = selected ? T.Cream : T.Body;
+            var edge = selected ? T.Cream : T.BodyEdge;
+            button.style.borderTopColor = button.style.borderBottomColor = edge;
+            button.style.borderLeftColor = button.style.borderRightColor = edge;
+            var l = button.Q<Label>();
+            if (l != null) l.style.color = selected ? T.Slot : T.Cream;
+        }
+    }
+}

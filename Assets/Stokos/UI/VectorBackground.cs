@@ -5,7 +5,7 @@ namespace Stokos.UI
 {
     /// <summary>
     /// Plate of the vector skin, drawn once with Painter2D in panel pixels (2670x1600):
-    /// rack plate, top strip for the toggles and the "STOKOS 4" name tag.
+    /// rack plate, ears, screws and the "STOKOS 4" name tag (the top strip is <see cref="TopStrip"/>).
     /// The controls draw themselves on top.
     /// </summary>
     public sealed class VectorBackground : VisualElement
@@ -14,7 +14,6 @@ namespace Stokos.UI
         static readonly Rect PlateRect = new Rect(150, 66, 2370, 1470);
         static readonly Rect LeftEar = new Rect(40, 10, 150, 1580);
         static readonly Rect RightEar = new Rect(2480, 10, 150, 1580);
-        static readonly Rect StripRect = new Rect(770, 0, 1130, 96);
         static readonly Vector2 TagCentre = new Vector2(1320, 799);
 
         public VectorBackground(Vector2Int size)
@@ -53,12 +52,6 @@ namespace Stokos.UI
             p.strokeColor = VectorTheme.PlateEdge;
             p.lineWidth = 4f;
             VectorTheme.RoundRect(p, PlateRect, 36f);
-            p.Stroke();
-
-            VectorTheme.FillRoundRect(p, StripRect, 18f, VectorTheme.Strip);
-            p.strokeColor = VectorTheme.PlateEdge;
-            p.lineWidth = 3f;
-            VectorTheme.RoundRect(p, StripRect, 18f);
             p.Stroke();
 
             // Corner screws, as on the real rack panel.

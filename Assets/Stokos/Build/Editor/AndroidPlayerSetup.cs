@@ -26,6 +26,9 @@ namespace Stokos.Build.Editor
 
         public const string MainScene = "Assets/Scenes/STOKOS4.unity";
 
+        // Launcher icon of the old app (144x144, res/drawable-xxhdpi), copied by scripts/build_ui_art.py.
+        public const string IconPath = "Assets/Stokos/Icon/ic_launcher.png";
+
         [MenuItem("Stokos/Apply Android Player Settings")]
         public static void Apply()
         {
@@ -47,12 +50,17 @@ namespace Stokos.Build.Editor
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
+            // Default icon: Unity scales it to every Android legacy/round size.
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+            if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            else Debug.LogWarning($"[Stokos] Icon not found at {IconPath}.");
+
             // The template left SampleScene (deleted) in the build list.
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MainScene, true) };
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[Stokos] Android player settings applied: {ApplicationId} {Version} ({VersionCode}), " +
-                      $"minSdk {(int)MinSdk}, targetSdk {TargetSdk}, IL2CPP ARM64, landscape only.");
+                      $"minSdk {(int)MinSdk}, targetSdk {TargetSdk}, IL2CPP ARM64, landscape only, icon {(icon != null ? "set" : "missing")}.");
         }
     }
 }

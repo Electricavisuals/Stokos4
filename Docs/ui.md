@@ -8,7 +8,10 @@ L'escena no necessita cap configuració: `StokosApp` es crea sol en carregar la 
 - Un `ControlElement` per control, que ocupa exactament la zona tàctil del CSV. Cada element dibuixa el control en la skin activa:
   - **foto**: sprites originals (fills de l'element);
   - **vectorial**: `Painter2D` a `DrawVector` (`generateVisualContent`), amb un color per mòdul (1 ambre, 2 turquesa, 3 corall, 4 violeta).
-- `VectorBackground`: placa, orelles del rack, franja dels toggles, cargols i la placa "STOKOS 4" de la skin vectorial.
+- `VectorBackground`: placa, orelles del rack, cargols i la placa "STOKOS 4" de la skin vectorial.
+- `TopStrip`: la franja dels toggles, un 30% més llarga que a la foto (panell x 596..2069) per fer lloc als botons nous. A les skins foto és `Art/Panel/topBar.png`; a la vectorial, una franja arrodonida. Va per sobre de la pàgina Config.
+- `ConfigView`: la pàgina Config (vegeu més avall).
+- Capes, de baix a dalt: fons (foto/vectorial), controls del panell, pàgina Config, franja superior, toggles, crèdit.
 - `PanelState` (a `Stokos.Panel`) guarda el valor de cada control; la UI hi escriu i el so (`EngineBinding`) en llegeix.
 - Es redibuixa només el control que canvia (mode retingut de UI Toolkit). No hi ha redibuix continu.
 
@@ -25,10 +28,31 @@ L'escena no necessita cap configuració: `StokosApp` es crea sol en carregar la 
 
 Multitouch: cada dit captura el control que toca (pointerId → control); un segon dit sobre el mateix control s'ignora.
 
+## Art generat
+`scripts/build_ui_art.py <arrel> [<ic_launcher.png>]` genera, a partir de les fotos originals:
+- `Art/Panel/topBar.png`: la franja allargada pel centre (cantonades arrodonides intactes), sense els forats dels botons antics i amb els forats nous retallats.
+- `Art/Controls/Buttons/buttonWide.png` / `buttonWide_ON.png`: botó ample (sense lletra) apagat i encès, eixamplat pel cos sense tocar els cantells.
+- `Art/Rear/rearPanel.png`: el darrere de la màquina (DSC_9934) retallat a 2670×1600, amb les quatre sortides visibles.
+- `Icon/ic_launcher.png`: icona de l'app antiga (144×144). `Stokos > Apply Android Player Settings` l'assigna com a icona per defecte.
+
+## Botons de la franja
+- Normals (mutes 1-4, ajuda "!"): sprites originals amb la lletra inclosa.
+- Amples ("C" i "CONFIG"): sprite ample sense lletra + text amb el mateix estil (vermell apagat / rosa clar encès, contorn fosc). A la vectorial, rectangle arrodonit més ample.
+
 ## Botó "C" (TOGGLE_001): skin
 - Un toc alterna foto ↔ foto neta, com a l'app original.
 - El tercer toc d'una ràfega (cada toc a ≤ 0,5 s de l'anterior, `SkinControl.MaxTapGap`) passa a la skin vectorial.
 - Des de la vectorial, un toc torna a la foto.
-- El botó és encès quan la skin no és la foto.
+- El botó és encès quan la skin no és la foto. Tres punts al costat de la "C" marquen la skin actual (foto, neta, vectorial).
 
 L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggles, en qualsevol skin.
+
+## Botó "CONFIG" (TOGGLE_007): sortides i reverb
+Obre una pàgina amb la foto del darrere de la màquina i les seves quatre sortides (jacks marcats 3 4 1 2 d'esquerra a dreta, un per mòdul). L'ajuda i la Config s'exclouen. La franja i els toggles continuen visibles; el mateix botó la tanca.
+- **Sortida**: MONO (1 altaveu), STEREO (L, R) o QUAD (FL, FR, RL, RR). Es dibuixen els altaveus al voltant de l'oient i un cable (color del mòdul) de cada jack al seu altaveu.
+- **Ruteig**: arrossegar un jack fins a un altaveu; o tocar el jack per passar-lo a l'altaveu següent. Cada configuració guarda els seus cables. Per defecte: estèreo m1, m2 → L i m3, m4 → R; quad m1 FL, m2 RL, m3 FR, m4 RR.
+- **Reverb**: ROOM, HALL, PLATE o CATHEDRAL (Freeverb amb pre-delay, una per altaveu, sense fuites entre canals) i quantitat 0-100 %. A 0 % la cua s'apaga sola.
+- Al dispositiu: si té 4 o més canals el quad surt directe (5.1/7.1: canals 0, 1, 4, 5); amb 2 canals (mòbils) els altaveus del darrere es barregen als del davant, i la pàgina ho avisa.
+- Tot es desa a `PlayerPrefs` (`stokos.output`). Per defecte: mono i reverb al 0 %, com l'original.
+
+Nucli: `Stokos.Core.OutputSettings`, `ReverbChannel`, `StokosEngine.Process`. Tests: `Tests/Core/OutputRoutingTests.cs`.
