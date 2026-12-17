@@ -20,10 +20,11 @@ namespace Stokos.Panel.Tests
         }
 
         [Test]
-        public void Has79UniquelyNamedControls()
+        public void Has80UniquelyNamedControls()
         {
-            Assert.AreEqual(79, _layout.controls.Count);
-            Assert.AreEqual(79, _layout.controls.Select(c => c.name).Distinct().Count());
+            // 79 of the original panel + TOGGLE_007 (Config) of V2.
+            Assert.AreEqual(80, _layout.controls.Count);
+            Assert.AreEqual(80, _layout.controls.Select(c => c.name).Distinct().Count());
         }
 
         [Test]
@@ -36,7 +37,7 @@ namespace Stokos.Panel.Tests
             Assert.AreEqual(8, Count(ControlKind.Switch2));
             Assert.AreEqual(4, Count(ControlKind.Switch3));
             Assert.AreEqual(4, Count(ControlKind.Rotary));
-            Assert.AreEqual(6, Count(ControlKind.Toggle));
+            Assert.AreEqual(7, Count(ControlKind.Toggle));
         }
 
         [TestCase(1)]
@@ -89,6 +90,9 @@ namespace Stokos.Panel.Tests
             Assert.IsNotNull(_layout.background);
             Assert.IsNotNull(_layout.backgroundClean);
             Assert.IsNotNull(_layout.help);
+            Assert.IsNotNull(_layout.topBar, "topBar.png (scripts/build_ui_art.py)");
+            Assert.IsNotNull(_layout.rear, "rearPanel.png (scripts/build_ui_art.py)");
+            Assert.AreEqual(_layout.size.x, (int)_layout.rear.rect.width, "rear photo was downscaled on import");
             Assert.AreEqual(_layout.size.x, (int)_layout.background.rect.width, "panel photo was downscaled on import");
             Assert.AreEqual(_layout.size.y, (int)_layout.background.rect.height, "panel photo was downscaled on import");
 

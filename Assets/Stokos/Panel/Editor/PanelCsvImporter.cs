@@ -15,7 +15,7 @@ namespace Stokos.Panel.Editor
     /// The CSV keeps the columns of the old app plus: module, role, roleIndex, initial
     /// (see scripts/build_controls_csv.py and Docs/control-map.md).
     /// </summary>
-    [ScriptedImporter(1, new[] { "stokospanel" }, new[] { "csv" })]
+    [ScriptedImporter(2, new[] { "stokospanel" }, new[] { "csv" })]
     public sealed class PanelCsvImporter : ScriptedImporter
     {
         [Tooltip("Folder searched (recursively) for the sprites named in the CSV.")]
@@ -23,6 +23,10 @@ namespace Stokos.Panel.Editor
         public string backgroundSprite = "hardware";
         public string backgroundCleanSprite = "hardwareclean";
         public string helpSprite = "help";
+        [Tooltip("Top strip made by scripts/build_ui_art.py, and its top-left corner in panel pixels.")]
+        public string topBarSprite = "topBar";
+        public Vector2Int topBarPosition = new Vector2Int(596, 0);
+        public string rearSprite = "rearPanel";
         public Vector2Int panelSize = new Vector2Int(2670, 1600);
 
         Dictionary<string, string> _spritePaths;
@@ -37,6 +41,9 @@ namespace Stokos.Panel.Editor
             layout.background = LoadSprite(ctx, backgroundSprite);
             layout.backgroundClean = LoadSprite(ctx, backgroundCleanSprite);
             layout.help = LoadSprite(ctx, helpSprite);
+            layout.topBar = LoadSprite(ctx, topBarSprite);
+            layout.topBarPosition = topBarPosition;
+            layout.rear = LoadSprite(ctx, rearSprite);
 
             var rows = ReadCsv(File.ReadAllText(ctx.assetPath));
             if (rows.Count < 2)

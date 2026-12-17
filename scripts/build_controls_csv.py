@@ -9,6 +9,9 @@ Keeps every original column untouched (same order) and appends:
     roleIndex  band index 0 (low) .. 9 (high) for BandWeight, else empty
     initial    explicit initial value (toggles); empty = derive from the photo position
 
+V2 layout changes (top strip 30% longer, see scripts/build_ui_art.py) are applied
+on top of the original rows (V2_OVERRIDES) and new controls are appended (V2_EXTRA).
+
 Roles come from the panel layout and the annotated photos of the real Stokos-4,
 not from the Pd patch. Roles marked provisional in Docs/control-map.md
 (Waveform, NoteTime, FollowModule1, Unassigned) are pending Albert's review.
@@ -28,7 +31,21 @@ SWITCH_ROLES = {
 
 TOGGLES = {'TOGGLE_001': (0, 'Skin', '0'), 'TOGGLE_002': (1, 'Mute', '1'),
            'TOGGLE_003': (2, 'Mute', '0'), 'TOGGLE_004': (3, 'Mute', '0'),
-           'TOGGLE_005': (4, 'Mute', '0'), 'TOGGLE_006': (0, 'Help', '0')}
+           'TOGGLE_005': (4, 'Mute', '0'), 'TOGGLE_006': (0, 'Help', '0'),
+           'TOGGLE_007': (0, 'Config', '0')}
+
+# The "C" button becomes a wide skin selector.
+V2_OVERRIDES = {
+    'TOGGLE_001': {'xMinZon': '780', 'xMaxZon': '934',
+                   'spriteName': 'buttonWide.png', 'spriteRootName': 'buttonWide'},
+}
+
+# New controls of V2 (original columns only; module/role/... come from classify()).
+V2_EXTRA = [
+    {'index': '80', 'name': 'TOGGLE_007', 'xPos': '1965', 'yPos': '30',
+     'xMinZon': '1888', 'xMaxZon': '2042', 'yMinZon': '0', 'yMaxZon': '89',
+     'spriteName': 'buttonWide.png', 'spriteRootName': 'buttonWide'},
+]
 
 
 def classify(name):
@@ -66,10 +83,14 @@ def main():
         rows = list(csv.reader(f))
     header = rows[0] + ['module', 'role', 'roleIndex', 'initial']
     name_col = rows[0].index('name')
+    cols = rows[0]
     out = [header]
-    for r in rows[1:]:
-        if not r or not r[name_col]:
-            continue
+    body = [r for r in rows[1:] if r and r[name_col]]
+    for extra in V2_EXTRA:
+        body.append([extra.get(c, '') for c in cols])
+    for r in body:
+        for c, v in V2_OVERRIDES.get(r[name_col], {}).items():
+            r[cols.index(c)] = v
         mod, role, idx, init = classify(r[name_col])
         out.append(r + [str(mod), role, idx, init])
     with open(dst, 'w', newline='', encoding='utf-8') as f:

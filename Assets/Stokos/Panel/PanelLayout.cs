@@ -16,6 +16,14 @@ namespace Stokos.Panel
         public Sprite backgroundClean;
         public Sprite help;
 
+        [Tooltip("Top strip with the toggles (V2: 30% longer than in the photo), drawn over the photo.")]
+        public Sprite topBar;
+        [Tooltip("Top-left corner of the top strip, in panel pixels.")]
+        public Vector2Int topBarPosition;
+
+        [Tooltip("Rear panel of the real machine (configuration page), same size as the panel.")]
+        public Sprite rear;
+
         public List<PanelControlDef> controls = new List<PanelControlDef>();
 
         /// <summary>Panel aspect ratio (width / height).</summary>

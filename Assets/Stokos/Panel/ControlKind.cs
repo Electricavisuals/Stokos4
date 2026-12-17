@@ -50,5 +50,7 @@ namespace Stokos.Panel
         Skin,
         /// <summary>UI only: show the help overlay.</summary>
         Help,
+        /// <summary>UI only: open the configuration page (outputs, reverb).</summary>
+        Config,
     }
 }
