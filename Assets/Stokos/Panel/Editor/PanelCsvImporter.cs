@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Stokos.Panel.Editor
 {
     /// <summary>
-    /// Imports the panel definition CSV (Assets/Stokos/Data/CONTROLS.csv) as a <see cref="PanelLayout"/>.
+    /// Imports the panel definition CSV (Assets/Stokos/Data/Resources/CONTROLS.csv) as a <see cref="PanelLayout"/>.
     /// .csv is a native Unity extension (TextAsset), so this importer is registered as an
     /// override and assigned to the CSVs in Assets/Stokos/Data by <see cref="PanelAssetRules"/>.
     /// The CSV keeps the columns of the old app plus: module, role, roleIndex, initial

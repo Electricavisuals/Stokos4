@@ -1,4 +1,4 @@
-"""Build Assets/Stokos/Data/CONTROLS.csv from the original CONTROLS.csv of the old app.
+"""Build Assets/Stokos/Data/Resources/CONTROLS.csv from the original CONTROLS.csv of the old app.
 
 Usage:
     python scripts/build_controls_csv.py <original CONTROLS.csv> <output CONTROLS.csv>

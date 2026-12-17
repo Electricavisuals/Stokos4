@@ -1,0 +1,16 @@
+{
+    "name": "Stokos.Audio",
+    "rootNamespace": "Stokos.Audio",
+    "references": [
+        "Stokos.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

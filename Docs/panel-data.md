@@ -5,7 +5,7 @@
 |---|---|
 | Fotos del panell (2670×1600) | `Assets/Stokos/Art/Panel/` — `hardware.png`, `hardwareclean.png`, `help.png` |
 | Sprites dels controls | `Assets/Stokos/Art/Controls/{Faders,Knobs,RotarySwitches,Switches,Toggles,Bang}/` |
-| Definició dels 79 controls | `Assets/Stokos/Data/CONTROLS.csv` (font de veritat) |
+| Definició dels 79 controls | `Assets/Stokos/Data/Resources/CONTROLS.csv` (font de veritat) |
 | Tipus de dades (runtime) | `Assets/Stokos/Panel/` — assembly `Stokos.Panel`: `PanelLayout`, `PanelControlDef`, `ControlKind`, `ControlRole` |
 | Importador i regles (editor) | `Assets/Stokos/Panel/Editor/` — `PanelCsvImporter`, `PanelAssetRules` |
 | Tests (Edit Mode) | `Assets/Stokos/Tests/Editor/PanelLayoutImportTests.cs` |
@@ -18,7 +18,7 @@ Els PNG són una còpia de l'app V2.0 (dins `Stokos4_V2.0.rar`) i no s'han modif
   - `role`: funció física (vegeu `ControlRole` i `control-map.md` §1);
   - `roleIndex`: banda 0..9 dels faders de pes;
   - `initial`: valor inicial explícit (de moment només els toggles: TOGGLE_002 = 1).
-- Es regenera des de l'original amb `python scripts/build_controls_csv.py <CONTROLS.csv original> Assets/Stokos/Data/CONTROLS.csv`. Si es canvia un rol a mà, cal canviar-lo també a l'script, o deixar de regenerar.
+- Es regenera des de l'original amb `python scripts/build_controls_csv.py <CONTROLS.csv original> Assets/Stokos/Data/Resources/CONTROLS.csv`. Si es canvia un rol a mà, cal canviar-lo també a l'script, o deixar de regenerar.
 - Els rols `Waveform`, `NoteTime`, `FollowModule1` i `Unassigned` són **provisionals** (surten de les fotos i no del patch): pendents de l'Albert.
 
 ## Importació

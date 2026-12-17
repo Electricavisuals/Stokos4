@@ -1,0 +1,19 @@
+{
+    "name": "Stokos.App",
+    "rootNamespace": "Stokos.App",
+    "references": [
+        "Stokos.Core",
+        "Stokos.Panel",
+        "Stokos.UI",
+        "Stokos.Audio"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,130 @@
+using System;
+using Stokos.Core;
+using Stokos.Panel;
+
+namespace Stokos.App
+{
+    /// <summary>
+    /// Maps panel control values (<see cref="PanelState"/>) to engine parameters by role.
+    /// This is the only place that decides what each control does to the sound
+    /// (see Docs/control-map.md; provisional choices are marked PROVISIONAL).
+    /// Main thread only.
+    /// </summary>
+    public sealed class EngineBinding : IDisposable
+    {
+        /// <summary>Clock knob range: fully left = slowest, fully right = fastest (log). PROVISIONAL (control-map §7.7).</summary>
+        public const double ClockSlowest = 50.0, ClockFastest = 0.01;
+
+        readonly PanelState _state;
+        readonly StokosEngine _engine;
+        readonly Random _random = new Random();
+        bool _movingKnob;
+
+        public EngineBinding(PanelState state, StokosEngine engine)
+        {
+            _state = state;
+            _engine = engine;
+
+            // Initial state = what the panel shows (control-map §7.2 a).
+            // Presets first (they also set the clock), then every control; the clock knob wins.
+            for (int i = 0; i < state.Count; i++)
+                if (state.Layout.controls[i].role == ControlRole.TimePreset)
+                    ApplyPreset(state.Layout.controls[i].module, state[i], moveKnob: false);
+            for (int i = 0; i < state.Count; i++)
+                Apply(i, state[i]);
+
+            state.Changed += Apply;
+            state.Banged += OnBang;
+        }
+
+        public void Dispose()
+        {
+            _state.Changed -= Apply;
+            _state.Banged -= OnBang;
+        }
+
+        public static double KnobToClock(float v) => ClockSlowest * Math.Pow(ClockFastest / ClockSlowest, v);
+
+        public static float ClockToKnob(double clock)
+        {
+            if (clock <= 0) return 1f;
+            double v = Math.Log(clock / ClockSlowest) / Math.Log(ClockFastest / ClockSlowest);
+            return (float)(v < 0 ? 0 : v > 1 ? 1 : v);
+        }
+
+        void Apply(int index, float value)
+        {
+            var def = _state.Layout.controls[index];
+            if (def.module < 1 || def.module > StokosEngine.ModuleCount) return;
+            var m = _engine.Module(def.module);
+
+            switch (def.role)
+            {
+                case ControlRole.BandWeight:
+                    if (def.roleIndex >= 0 && def.roleIndex < StokosModule.BandCount) m.Weights[def.roleIndex] = value;
+                    break;
+                case ControlRole.RangeCenter:
+                    m.Center = value;
+                    break;
+                case ControlRole.RangeWidth:
+                    m.Width = value;
+                    break;
+                case ControlRole.ClockSpeed:
+                    if (!_movingKnob) m.Clock = (float)KnobToClock(value);
+                    break;
+                case ControlRole.TimePreset:
+                    ApplyPreset(def.module, value, moveKnob: true);
+                    break;
+                case ControlRole.ClockMultiplier:
+                    // Right = slow (÷1), left = fast (÷10 on module 1, ÷20 on 2-4), as in the patch.
+                    m.Divider = value >= 0.5f ? 1f : def.module == 1 ? 10f : 20f;
+                    break;
+                case ControlRole.Waveform:
+                    // PROVISIONAL (control-map §7.4): left = sine, centre = triangle, right = square.
+                    m.Shape = (int)Math.Round(value);
+                    break;
+                case ControlRole.FollowModule1:
+                    // PROVISIONAL (control-map §7.3): left = follow module 1, right = own clock.
+                    m.FollowLeader = def.module != 1 && value < 0.5f;
+                    break;
+                case ControlRole.Mute:
+                    m.Enabled = value > 0.5f;
+                    break;
+                // NoteTime (odd knobs) and Unassigned: not connected yet (control-map §7.5).
+            }
+        }
+
+        /// <summary>The rotary sets the time values and the clock; the clock knob turns to show it.</summary>
+        void ApplyPreset(int module, float position, bool moveKnob)
+        {
+            var preset = TimePresets.Get(module, (int)Math.Round(position));
+            var m = _engine.Module(module);
+            m.SetPreset(preset);
+            m.Clock = (float)preset.Clock;
+
+            if (!moveKnob) return;
+            int knob = _state.IndexOf(module, ControlRole.ClockSpeed);
+            if (knob < 0) return;
+            _movingKnob = true;
+            try { _state.Set(knob, ClockToKnob(preset.Clock)); }
+            finally { _movingKnob = false; }
+        }
+
+        /// <summary>
+        /// BANG ("reset de seqüència"): as the patch, new random range centre (0..0.49) and width
+        /// (0..0.99) for every module (the faders move to show them), and every sequence restarts
+        /// with a new seed.
+        /// </summary>
+        void OnBang(int index)
+        {
+            for (int module = 1; module <= StokosEngine.ModuleCount; module++)
+            {
+                int c = _state.IndexOf(module, ControlRole.RangeCenter);
+                int w = _state.IndexOf(module, ControlRole.RangeWidth);
+                if (c >= 0) _state.Set(c, _random.Next(50) / 100f);
+                if (w >= 0) _state.Set(w, _random.Next(100) / 100f);
+            }
+            _engine.RequestReset((uint)_random.Next());
+        }
+    }
+}

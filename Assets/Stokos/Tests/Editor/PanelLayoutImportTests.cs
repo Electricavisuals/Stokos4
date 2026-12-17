@@ -6,10 +6,10 @@ using UnityEngine;
 
 namespace Stokos.Panel.Tests
 {
-    /// <summary>Checks the PanelLayout imported from Assets/Stokos/Data/CONTROLS.csv.</summary>
+    /// <summary>Checks the PanelLayout imported from Assets/Stokos/Data/Resources/CONTROLS.csv.</summary>
     public sealed class PanelLayoutImportTests
     {
-        const string CsvPath = "Assets/Stokos/Data/CONTROLS.csv";
+        const string CsvPath = "Assets/Stokos/Data/Resources/CONTROLS.csv";
         PanelLayout _layout;
 
         [OneTimeSetUp]

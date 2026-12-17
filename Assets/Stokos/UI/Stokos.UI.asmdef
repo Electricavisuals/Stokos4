@@ -1,0 +1,16 @@
+{
+    "name": "Stokos.UI",
+    "rootNamespace": "Stokos.UI",
+    "references": [
+        "Stokos.Panel"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
