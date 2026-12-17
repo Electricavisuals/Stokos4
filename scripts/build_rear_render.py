@@ -94,9 +94,9 @@ def edge_normal(sd, bevel, slope=1.0):
     return gx / g * t, gy / g * t, np.ones_like(sd)
 
 
-def contact_shadow(img, win, sd, spread=3.0, strength=0.45, off=(1.0, 1.6)):
+def contact_shadow(img, win, sd, spread=3.0, strength=0.45):
     """Short soft shadow hugging a part: sd is the part's signed distance, already offset."""
-    s = np.exp(-np.maximum(sd, 0) / spread) * (sd > -1e9)
+    s = np.exp(-np.maximum(sd, 0) / spread)
     img[win] *= (1 - strength * s)[..., None]
 
 
@@ -227,8 +227,7 @@ def screw(img, cx, cy, r, finish, angle):
     slot = sd_box(rx, ry, r * 1.2, r * 0.10)
     slot = np.maximum(slot, d - r + 0.5)
     inside = cov(slot)[..., None]
-    lit_wall = np.clip((ry * np.cos(angle) + rx * 0.0) / (r * 0.10), 0, 1)
-    lit_wall = ((np.cos(angle) * ry + np.sin(angle) * 0) > 0)
+    lit_wall = np.cos(angle) * ry > 0                       # the slot wall facing the light
     wall = np.where(lit_wall[..., None], 0.55, 0.25)
     col = col * (1 - inside) + col * wall * inside
     put(img, win, col, cov(d - r))
@@ -256,7 +255,7 @@ def jack(img, cx, cy):
     base = BAKELITE * (1 + noise(*d.shape, 6, 2)[..., None] * 0.25)
     put(img, win, shade(base, nx, ny, nz, spec=0.05, power=14, amb=0.6), cov(d - R_WASHER))
     # hex nut, corners chamfered (intersected with a circle)
-    rx, ry = rot(dx, dy, 0.0)
+    rx, ry = dx, dy
     shadow = np.maximum(sd_hex(*rot(dx - 1.5, dy - 2.2, 0.0), NUT), np.hypot(dx - 1.5, dy - 2.2) - NUT * 1.12)
     contact_shadow(img, win, shadow, 2.0, 0.5)
     hx = np.maximum(sd_hex(rx, ry, NUT), d - NUT * 1.12)
@@ -335,7 +334,6 @@ def grommet_and_cable(img, cx, cy):
     # shadow of the cable on the plate, a little below and to the right
     img[win] *= (1 - 0.45 * np.exp(-np.maximum(best - r - 2.5, 0) / 4.0) * (oy > cy + 10))[..., None]
     u = np.clip(side / r, -1, 1)
-    tx = np.gradient(oy, axis=0)  # unused, keeps shapes clear
     nz = np.sqrt(np.clip(1 - u * u, 0, 1)) + 0.05
     col = shade(np.array([0.84, 0.82, 0.76], np.float32), -u * 0.85, u * 0.35, nz, 0.05, 10, 0.5)
     put(img, win, col, cov(best - r) * (oy > cy).astype(np.float32))
