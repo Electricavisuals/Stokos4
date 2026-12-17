@@ -31,18 +31,17 @@ namespace Stokos.Build.Editor
 
         // Launcher icon of the old app (144x144, res/drawable-xxhdpi), copied by scripts/build_ui_art.py.
         public const string IconPath = "Assets/Stokos/Icon/ic_launcher.png";
-        // Adaptive icon layers (Android 8+), made from it by scripts/build_icon.py.
-        public const string AdaptiveBackPath = "Assets/Stokos/Icon/icon_adaptive_back.png";
-        public const string AdaptiveForePath = "Assets/Stokos/Icon/icon_adaptive_fore.png";
+        // Adaptive icon layers (Android 8+), one set per size, made from it by scripts/build_icon.py:
+        // Adaptive/{back,fore,mono}_<size>.png (background, foreground, monochrome for themed icons).
+        public const string AdaptiveFolder = "Assets/Stokos/Icon/Adaptive";
+        static readonly string[] AdaptiveLayers = { "back", "fore", "mono" };
 
         static AndroidPlayerSetup()
         {
-            // Once, after the first compile: fill the icons if the project has none.
+            // After a compile: fill the icons if the project has none (default or adaptive).
             EditorApplication.delayCall += () =>
             {
-                if (Application.isBatchMode) return;
-                var current = PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any);
-                if (current.Length > 0 && current[0] != null) return;
+                if (Application.isBatchMode || IconsComplete()) return;
                 if (ApplyIcons()) AssetDatabase.SaveAssets();
             };
         }
@@ -79,8 +78,9 @@ namespace Stokos.Build.Editor
         }
 
         /// <summary>
-        /// Sets the default icon and the Android adaptive icon (cream ground + the icon inside the
-        /// safe zone; Unity 6.7 only has adaptive icons on Android, minSdk 26). Returns false if the icon is missing.
+        /// Sets the default icon and the Android adaptive icon, each size with its own layers (cream
+        /// ground, the icon inside the safe zone, monochrome; Unity 6.7 only has adaptive icons on
+        /// Android, minSdk 26). Returns false if the icon is missing.
         /// </summary>
         public static bool ApplyIcons()
         {
@@ -92,20 +92,40 @@ namespace Stokos.Build.Editor
             }
             PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
 
-            var back = LoadIcon(AdaptiveBackPath);
-            var fore = LoadIcon(AdaptiveForePath);
-            if (back != null && fore != null) SetAndroidIcons(AndroidPlatformIconKind.Adaptive, back, fore);
-            else Debug.LogWarning("[Stokos] Adaptive icon layers missing: run scripts/build_icon.py.");
-            Debug.Log("[Stokos] App icon set.");
+            var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive);
+            int set = 0;
+            foreach (var i in icons)
+            {
+                // The icon asks for a fixed number of layers (background, foreground, monochrome).
+                var layers = new Texture2D[i.maxLayerCount];
+                bool ok = true;
+                for (int l = 0; l < layers.Length; l++)
+                {
+                    layers[l] = l < AdaptiveLayers.Length ? LoadIcon($"{AdaptiveFolder}/{AdaptiveLayers[l]}_{i.width}.png") : null;
+                    ok &= l >= i.minLayerCount || layers[l] != null;
+                }
+                if (!ok) continue;
+                i.SetTextures(layers);
+                set++;
+            }
+            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive, icons);
+            if (set < icons.Length)
+                Debug.LogWarning($"[Stokos] Adaptive icon layers missing for {icons.Length - set} of {icons.Length} sizes: run scripts/build_icon.py.");
+            Debug.Log($"[Stokos] App icon set (adaptive {set}/{icons.Length}).");
             return true;
         }
 
-        /// <summary>Same textures for every size of an Android icon kind (layers: background, foreground).</summary>
-        static void SetAndroidIcons(PlatformIconKind kind, params Texture2D[] layers)
+        /// <summary>True when the default icon and every adaptive size have their layers.</summary>
+        static bool IconsComplete()
         {
-            var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
-            foreach (var i in icons) i.SetTextures(layers);
-            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+            var current = PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any);
+            if (current.Length == 0 || current[0] == null) return false;
+            foreach (var i in PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive))
+            {
+                var t = i.GetTextures();
+                if (t.Length < 2 || t[0] == null || t[1] == null) return false;
+            }
+            return true;
         }
 
         /// <summary>Loads an icon texture; the project imports images as sprites, an icon must be a plain texture.</summary>

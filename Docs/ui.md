@@ -35,8 +35,12 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 - `Art/Controls/Buttons/buttonWide.png` / `buttonWide_ON.png`: botó ample (sense lletra) apagat i encès, eixamplat pel cos sense tocar els cantells.
 - `Art/Rear/rearPanel.png`: el darrere de la màquina renderitzat amb l'estètica del frontal (`scripts/build_rear_render.py`, 2670×1600): perfils blancs mats, placa de xapa zincada bicromatada i envellida (tornassolat a baix, oxidació, ratllades), cargols de cap pla, les quatre sortides amb els números 3 4 1 2 traçats a mà amb retolador, DIN, passacables i interruptor, amb posicions i mides preses de la foto DSC_9934. Els centres dels jacks han de coincidir amb `ConfigView.Jacks`.
 - `Icon/ic_launcher.png`: icona de l'app antiga (144×144, `drawable-xxhdpi`). La de 512 px de l'original és a `KeyStore\` i no es copia (regla del projecte).
-- `Icon/icon_adaptive_back.png` / `icon_adaptive_fore.png` (432×432): icona adaptativa d'Android, feta per `scripts/build_icon.py`. El fons és el crema del panell amb gra raspallat. El primer pla és la icona a 58 dp, dins la zona segura, perquè cap màscara (cercle, squircle) talli els faders ni l'"R2". A Unity 6.7 les icones legacy i round d'Android són obsoletes: només hi ha l'adaptativa.
-- `Stokos > Apply Android Player Settings` assigna la icona per defecte i l'adaptativa (`AndroidPlayerSetup.ApplyIcons`). Si el projecte no té icona, també s'assigna sola en obrir l'editor.
+- `Icon/Adaptive/{back,fore,mono}_<mida>.png`: icona adaptativa d'Android, una per mida (432, 324, 216, 162, 108, 81 px = 108 dp a cada densitat), feta per `scripts/build_icon.py` a partir de `ic_launcher.png`, que és la més gran que tenim. Les mides de l'app antiga (48-144) són icones legacy i no serveixen per a l'adaptativa. Hi ha tres capes, i Unity 6.7 les demana totes tres:
+  - fons: el crema del panell amb gra raspallat;
+  - primer pla: la icona a 58 dp, dins la zona segura, amb la vora esvaïda perquè es fongui amb el fons; cap màscara (cercle, squircle) talla els faders ni l'"R2";
+  - monocrom: silueta blanca de tot el que és més fosc que el panell, per a les icones temàtiques d'Android 13+.
+  A Unity 6.7 les icones legacy i round d'Android són obsoletes; només hi ha l'adaptativa.
+- `Stokos > Apply Android Player Settings` assigna la icona per defecte i l'adaptativa (`AndroidPlayerSetup.ApplyIcons`). Si en falta alguna, també s'assigna sola en compilar a l'editor.
 
 ## Botons de la franja
 - Normals (mutes 1-4, ajuda "!"): sprites originals amb la lletra inclosa.

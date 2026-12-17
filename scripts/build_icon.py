@@ -3,19 +3,24 @@
 Usage: python scripts/build_icon.py [<project root>]
 
 Input:  Assets/Stokos/Icon/ic_launcher.png (144x144, res/drawable-xxhdpi of the old app; full-bleed
-        cream panel with rounded transparent corners).
-Output (432x432 = 108 dp at xxxhdpi):
-  Assets/Stokos/Icon/icon_adaptive_back.png  cream ground, the panel's colour with a faint brushed grain
-  Assets/Stokos/Icon/icon_adaptive_fore.png  the icon (58 dp), centred inside the 66 dp safe zone, so that no
-                                             launcher mask (circle, squircle, rounded square) cuts it
-The icon has no border, so its rounded edge melts into the ground of the same colour.
+        cream panel with rounded transparent corners, no border).
+Output: Assets/Stokos/Icon/Adaptive/{back,fore,mono}_<size>.png for every adaptive icon size Unity asks
+        for (108 dp at xxxhdpi 432, xxhdpi 324, xhdpi 216, hdpi 162, mdpi 108, ldpi 81):
+  back  cream ground, the panel's colour with a faint brushed grain
+  fore  the icon (58 dp), centred inside the 66 dp safe zone, so that no launcher mask
+        (circle, squircle, rounded square) cuts it; its feathered edge melts into the ground of the same colour
+  mono  monochrome layer (Android 13 themed icons): white, alpha = how much darker than the cream panel
+        each pixel is (faders, switches, knob rim, writing)
+Each size is resampled from a 432 master (Lanczos), so the small ones stay sharp.
 """
+import os
 import sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
-SIZE = 432          # 108 dp at xxxhdpi
-ICON = 232          # 58 dp: inside the 66 dp safe zone, so a circle mask keeps the corners (R2, fader tops)
+MASTER = 432        # 108 dp at xxxhdpi
+ICON_DP = 58        # inside the 66 dp safe zone, so a circle mask keeps the corners (R2, fader tops)
+SIZES = [432, 324, 216, 162, 108, 81]
 
 
 def main(root):
@@ -27,23 +32,40 @@ def main(root):
     edge = edge[edge[:, 3] > 250][:, :3]
     ground = np.median(edge, axis=0)
 
-    # Faint horizontal brushing, like the panel in the icon.
+    # Background: ground colour with a faint horizontal brushing, like the panel in the icon.
     rng = np.random.default_rng(7)
-    rows = rng.normal(0.0, 1.0, (SIZE, 1))
-    grain = rng.normal(0.0, 1.0, (SIZE, SIZE))
-    # Smear the per-pixel noise along x (brushed metal look).
+    rows = rng.normal(0.0, 1.0, (MASTER, 1))
+    grain = rng.normal(0.0, 1.0, (MASTER, MASTER))
     k = np.ones(25) / 25.0
     grain = np.apply_along_axis(lambda r: np.convolve(np.pad(r, 12, mode="wrap"), k, mode="valid"), 1, grain)
     shade = rows * 1.2 + grain * 4.0
-    back = np.clip(ground[None, None, :] + shade[..., None], 0, 255).astype(np.uint8)
-    Image.fromarray(back, "RGB").save(f"{root}/Assets/Stokos/Icon/icon_adaptive_back.png")
+    back = Image.fromarray(np.clip(ground[None, None, :] + shade[..., None], 0, 255).astype(np.uint8), "RGB")
 
-    fore = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    big = icon.resize((ICON, ICON), Image.LANCZOS)
-    off = (SIZE - ICON) // 2
-    fore.alpha_composite(big, (off, off))
-    fore.save(f"{root}/Assets/Stokos/Icon/icon_adaptive_fore.png")
-    print("ground", ground.round().astype(int).tolist(), "->", f"{root}/Assets/Stokos/Icon/icon_adaptive_*.png")
+    # Foreground: the icon centred.
+    side = MASTER * ICON_DP // 108
+    off = (MASTER - side) // 2
+    fore = Image.new("RGBA", (MASTER, MASTER), (0, 0, 0, 0))
+    fore.alpha_composite(icon.resize((side, side), Image.LANCZOS), (off, off))
+    # Feather the icon's rounded edge (its rim is a touch lighter than the panel) so it melts into the ground.
+    alpha = fore.getchannel("A").filter(ImageFilter.MinFilter(9)).filter(ImageFilter.GaussianBlur(4))
+    fore.putalpha(Image.fromarray((np.asarray(fore.getchannel("A"), np.float32) * np.asarray(alpha, np.float32) / 255.0).astype(np.uint8)))
+
+    # Monochrome: white, opaque where the icon is darker than the panel (the launcher tints it).
+    f = np.asarray(fore).astype(np.float32)
+    lum = f[..., :3] @ np.array([0.299, 0.587, 0.114])
+    ground_lum = float(ground @ np.array([0.299, 0.587, 0.114]))
+    dark = np.clip((ground_lum - 18.0 - lum) / 70.0, 0.0, 1.0) * (f[..., 3] / 255.0)
+    mono = np.zeros((MASTER, MASTER, 4), np.uint8)
+    mono[..., :3] = 255
+    mono[..., 3] = (dark * 255).astype(np.uint8)
+    mono = Image.fromarray(mono, "RGBA")
+
+    out = f"{root}/Assets/Stokos/Icon/Adaptive"
+    os.makedirs(out, exist_ok=True)
+    for size in SIZES:
+        for name, img in (("back", back), ("fore", fore), ("mono", mono)):
+            (img if size == MASTER else img.resize((size, size), Image.LANCZOS)).save(f"{out}/{name}_{size}.png")
+    print("ground", ground.round().astype(int).tolist(), "->", out, len(SIZES) * 3, "files")
 
 
 if __name__ == "__main__":
