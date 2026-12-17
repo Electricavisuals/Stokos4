@@ -5,9 +5,9 @@ using UnityEngine.UIElements;
 namespace Stokos.UI
 {
     /// <summary>
-    /// The photo skin of the panel: fills the screen, keeps the panel at 2670:1600 (letterbox),
-    /// draws the photo and the 79 controls, and handles the UI-only toggles
-    /// (clean background, help) and the sliding start-up credit.
+    /// The panel: fills the screen, keeps it at 2670:1600 (letterbox), draws the background and
+    /// the 79 controls in the current skin (photo, clean photo or vector, chosen with the "C"
+    /// button), handles the help toggle and the sliding start-up credit.
     /// Children are laid out in panel pixels; the whole panel is scaled to the screen.
     /// </summary>
     public sealed class PanelView : VisualElement
@@ -20,9 +20,10 @@ namespace Stokos.UI
 
         readonly PanelState _state;
         readonly VisualElement _panel;
+        readonly VectorBackground _vectorBackground;
         readonly ControlElement[] _controls;
         readonly Label _credit;
-        readonly int _cleanIndex, _helpIndex;
+        readonly int _skinIndex, _helpIndex;
         IVisualElementScheduledItem _creditTask;
         float _creditStart;
 
@@ -46,6 +47,9 @@ namespace Stokos.UI
             _panel.style.transformOrigin = new TransformOrigin(0, 0);
             Add(_panel);
 
+            _vectorBackground = new VectorBackground(layout.size);
+            _panel.Add(_vectorBackground);
+
             _controls = new ControlElement[layout.controls.Count];
             for (int i = 0; i < layout.controls.Count; i++)
             {
@@ -54,7 +58,7 @@ namespace Stokos.UI
                 _panel.Add(c);
             }
 
-            _cleanIndex = state.IndexOf(0, ControlRole.CleanBackground);
+            _skinIndex = state.IndexOf(0, ControlRole.Skin);
             _helpIndex = state.IndexOf(0, ControlRole.Help);
 
             _credit = new Label(Credit) { pickingMode = PickingMode.Ignore };
@@ -71,12 +75,14 @@ namespace Stokos.UI
             RegisterCallback<AttachToPanelEvent>(_ => StartCredit());
             RegisterCallback<DetachFromPanelEvent>(_ => _state.Changed -= OnChanged);
 
-            UpdateBackground();
+            UpdateSkin();
         }
 
         static ControlElement Create(PanelState state, int i)
         {
-            switch (state.Layout.controls[i].kind)
+            var def = state.Layout.controls[i];
+            if (def.role == ControlRole.Skin) return new SkinControl(state, i);
+            switch (def.kind)
             {
                 case ControlKind.Fader: return new FaderControl(state, i);
                 case ControlKind.Knob: return new KnobControl(state, i);
@@ -90,22 +96,38 @@ namespace Stokos.UI
 
         void OnChanged(int index, float value)
         {
-            _controls[index].Refresh(value);
-            if (index == _cleanIndex || index == _helpIndex) UpdateBackground();
+            var c = _controls[index];
+            c.Refresh(value);
+            if (c.IsVector) c.MarkDirtyRepaint();
+            if (index == _skinIndex || index == _helpIndex) UpdateSkin();
         }
 
-        bool IsOn(int index) => index >= 0 && _state[index] > 0.5f;
+        /// <summary>Current skin: <see cref="SkinControl.Photo"/>, CleanPhoto or Vector.</summary>
+        public int Skin => _skinIndex >= 0 ? Mathf.RoundToInt(_state[_skinIndex]) : SkinControl.Photo;
 
-        void UpdateBackground()
+        bool HelpOn => _helpIndex >= 0 && _state[_helpIndex] > 0.5f;
+
+        void UpdateSkin()
         {
             var layout = _state.Layout;
-            bool help = IsOn(_helpIndex);
-            var bg = help ? layout.help : IsOn(_cleanIndex) ? layout.backgroundClean : layout.background;
-            _panel.style.backgroundImage = bg != null ? new StyleBackground(bg) : new StyleBackground(StyleKeyword.None);
+            bool help = HelpOn;
+            // The help sheet is a photo, so help is always shown in the photo skin.
+            bool vector = Skin == SkinControl.Vector && !help;
 
-            // In help mode only the toggles are shown (and usable), as in the old app.
+            Sprite bg = help ? layout.help
+                : vector ? null
+                : Skin == SkinControl.CleanPhoto ? layout.backgroundClean
+                : layout.background;
+            _panel.style.backgroundImage = bg != null ? new StyleBackground(bg) : new StyleBackground(StyleKeyword.None);
+            _vectorBackground.style.display = vector ? DisplayStyle.Flex : DisplayStyle.None;
+            style.backgroundColor = vector ? VectorTheme.Backdrop : Backdrop;
+
             foreach (var c in _controls)
+            {
+                c.SetVector(vector);
+                // In help mode only the toggles are shown (and usable), as in the old app.
                 c.style.display = !help || c.Def.kind == ControlKind.Toggle ? DisplayStyle.Flex : DisplayStyle.None;
+            }
         }
 
         void FitPanel()

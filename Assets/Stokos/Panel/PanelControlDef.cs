@@ -48,7 +48,7 @@ namespace Stokos.Panel
         public float maxAngleDegrees = 120f;
 
         [Header("Initial value")]
-        [Tooltip("Fader/knob: 0..1. Switch: position index (0, 1 = right for Switch2; 0, 1 = centre, 2 = right for Switch3). Rotary: 0..11. Toggle: 0/1.")]
+        [Tooltip("Fader/knob: 0..1. Switch: position index (0, 1 = right for Switch2; 0, 1 = centre, 2 = right for Switch3). Rotary: 0..11. Toggle: 0/1 (Skin toggle: 0..2).")]
         public float initialValue;
 
         [Header("Sprites")]
@@ -67,7 +67,7 @@ namespace Stokos.Panel
             ControlKind.Switch2 => 2,
             ControlKind.Switch3 => 3,
             ControlKind.Rotary => 12,
-            ControlKind.Toggle => 2,
+            ControlKind.Toggle => role == ControlRole.Skin ? 3 : 2,
             _ => 0,
         };
     }

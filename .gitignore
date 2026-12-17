@@ -63,3 +63,6 @@ desktop.ini
 # Python
 __pycache__/
 *.pyc
+
+# Unity build intermediates
+/.utmp/

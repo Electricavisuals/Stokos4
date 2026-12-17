@@ -53,7 +53,7 @@ clockInternal global, controls sense connectar: FADER_023/024, KNOB_001/003/005/
 **Preguntar a l'Albert** quins bugs del patch es corregeixen i què han de fer els controls no connectats.
 
 Comportaments especials que sí cal conservar:
-- TOGGLE_001 (índex 74): canvia el fons entre `hardware.png` i `hardwareclean.png`.
+- TOGGLE_001 (índex 74, botó "C"): tria la skin. Un toc alterna `hardware.png` / `hardwareclean.png` (com l'original); el tercer toc d'una ràfega ràpida (≤ 0,5 s entre tocs) passa a la skin vectorial; des de la vectorial, un toc torna a la foto. Decidit per l'Albert el 2026-12-17.
 - TOGGLE_006 (índex 79): mostra `help.png` (només es veuen els toggles).
 - TOGGLE_002 (índex 75): mòdul 1 encès en arrencar.
 - Crèdit inicial lliscant: "Stokos 4 synth, by Lluís Callejo (1974), Virtual release by Albert Callejo Amat".

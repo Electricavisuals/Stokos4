@@ -31,7 +31,7 @@ Els mòduls 1–2 són a l'esquerra i els 3–4 a la dreta (en mirall). Cada mò
 | Switch: rellotge *slave* del mòdul 1 | SWITCH_001 (?) | SWITCH_004 | SWITCH_007 | SWITCH_010 | **només Diccionari** (a la foto "Indicacions" hi posa "?") |
 | Mute | TOGGLE_002 | TOGGLE_003 | TOGGLE_004 | TOGGLE_005 | patch |
 
-Globals: BANG = "reset de seqüència"; TOGGLE_001 = fons net; TOGGLE_006 = ajuda.
+Globals: BANG = "reset de seqüència"; TOGGLE_001 = skin (foto / foto neta / vectorial, vegeu `Docs/ui.md`); TOGGLE_006 = ajuda.
 
 Notes:
 - A m3 i m4 la numeració dels faders va de fora cap endins (FADER_025 és a x=2379, a l'extrem dret). El patch els connecta en ordre invers i el resultat és coherent: als quatre mòduls, l'esquerra de la pantalla és greu.
@@ -146,7 +146,7 @@ Els dos valors inicials **no coincideixen**: l'app antiga mostrava la foto però
 | 71 | KNOB_006 | knob | m3 | Rellotge del mòdul (velocitat de seqüència) → `Reloj` | 0.001..50 (slider del patch) | -30° (0.38) | val1 del preset | OK (l'app antiga enviava ≈0,5..2 per la Y absoluta) |
 | 72 | KNOB_007 | knob | m4 | Doc.: temps d'envolupant / llargada de les notes | ? | -45° (0.31) | — | **No connectat** |
 | 73 | KNOB_008 | knob | m4 | Rellotge del mòdul (velocitat de seqüència) → `Reloj` | 0.001..50 (slider del patch) | -120° (0.00) | val1 del preset | OK (l'app antiga enviava ≈0,5..2 per la Y absoluta) |
-| 74 | TOGGLE_001 | toggle | UI | Fons net (`hardwareclean.png`) | 0/1 | 0 | — | Només UI |
+| 74 | TOGGLE_001 | toggle (3 estats) | UI | Skin: 0 foto, 1 foto neta (`hardwareclean.png`), 2 vectorial. Ràfega de tocs (vegeu `Docs/ui.md`) | 0/1/2 | 0 | — | Només UI |
 | 75 | TOGGLE_002 | toggle | m1 | Mute mòdul 1 (rampa 10 ms) | 0/1 | 1 (encès) | 0 → l'app l'encén | OK |
 | 76 | TOGGLE_003 | toggle | m2 | Mute mòdul 2 | 0/1 | 0 | 0 | OK |
 | 77 | TOGGLE_004 | toggle | m3 | Mute mòdul 3 | 0/1 | 0 | 0 | OK |

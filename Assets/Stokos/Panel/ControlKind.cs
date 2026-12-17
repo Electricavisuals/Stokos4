@@ -46,8 +46,8 @@ namespace Stokos.Panel
         FollowModule1,
         /// <summary>Module on/off (top strip).</summary>
         Mute,
-        /// <summary>UI only: swap the panel photo for the clean one.</summary>
-        CleanBackground,
+        /// <summary>UI only: panel skin, 0 = photo, 1 = clean photo, 2 = vector (multi-tap cycle).</summary>
+        Skin,
         /// <summary>UI only: show the help overlay.</summary>
         Help,
     }

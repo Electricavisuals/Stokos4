@@ -1,6 +1,7 @@
 using Stokos.Panel;
 using UnityEngine;
 using UnityEngine.UIElements;
+using T = Stokos.UI.VectorTheme;
 
 namespace Stokos.UI
 {
@@ -16,13 +17,27 @@ namespace Stokos.UI
         }
 
         float Travel => Mathf.Max(1f, Def.faderBottomY - Def.faderTopY);
+        float CapY(float value) => Mathf.Lerp(Def.faderBottomY, Def.faderTopY, value);
 
         protected override void OnDrag(Vector2 panelPos, Vector2 delta) => SetValue(Value - delta.y / Travel);
 
-        public override void Refresh(float value)
+        public override void Refresh(float value) => PlaceSprite(_cap, new Vector2(Def.position.x, CapY(value)));
+
+        protected override void DrawVector(Painter2D p)
         {
-            float y = Mathf.Lerp(Def.faderBottomY, Def.faderTopY, value);
-            PlaceSprite(_cap, new Vector2(Def.position.x, y));
+            const float capH = 30f;
+            float x = Def.position.x;
+            float capY = CapY(Value);
+            var top = Local(x, Def.faderTopY - capH * 0.5f);
+            var bottom = Local(x, Def.faderBottomY + capH * 0.5f);
+            T.Line(p, top, bottom, T.Slot, 10f);
+            T.Line(p, Local(x, capY), bottom, T.WithAlpha(Accent, 0.85f), 10f);
+
+            float capW = Mathf.Min(Def.hitZone.width - 6f, 58f);
+            var c = Local(x, capY);
+            var cap = new Rect(c.x - capW * 0.5f, c.y - capH * 0.5f, capW, capH);
+            T.FillRoundRect(p, cap, 6f, T.Cream);
+            T.Line(p, new Vector2(cap.xMin + 7f, c.y), new Vector2(cap.xMax - 7f, c.y), Accent, 4f);
         }
     }
 
@@ -46,14 +61,25 @@ namespace Stokos.UI
         }
 
         float Range => Mathf.Max(1f, Def.maxAngleDegrees - Def.minAngleDegrees);
+        float AngleOf(float value) => Mathf.Lerp(Def.minAngleDegrees, Def.maxAngleDegrees, value);
 
         protected override void OnDrag(Vector2 panelPos, Vector2 delta) =>
             SetValue(Value + (-delta.y + delta.x * 0.5f) * DegreesPerPixel / Range);
 
-        public override void Refresh(float value)
+        public override void Refresh(float value) =>
+            _line.style.rotate = new Rotate(new Angle(AngleOf(value), AngleUnit.Degree));
+
+        protected override void DrawVector(Painter2D p)
         {
-            float angle = Mathf.Lerp(Def.minAngleDegrees, Def.maxAngleDegrees, value);
-            _line.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+            var c = Local(Def.position);
+            float r = Mathf.Min(Def.hitZone.width, Def.hitZone.height) * 0.5f - 10f;
+            float angle = AngleOf(Value);
+            T.ArcStroke(p, c, r, Def.minAngleDegrees, Def.maxAngleDegrees, T.Slot, 9f);
+            T.ArcStroke(p, c, r, Def.minAngleDegrees, angle, Accent, 9f);
+            T.FillCircle(p, c, r * 0.68f, T.Body);
+            T.StrokeCircle(p, c, r * 0.68f, T.BodyEdge, 2f);
+            var d = T.Direction(angle);
+            T.Line(p, c + d * (r * 0.18f), c + d * (r * 0.6f), T.Cream, 7f);
         }
     }
 
@@ -99,9 +125,21 @@ namespace Stokos.UI
             else SetValue(Nearest(panelPos.x));
         }
 
-        public override void Refresh(float value)
-        {
+        public override void Refresh(float value) =>
             PlaceSprite(_lever, new Vector2(XOf(Mathf.RoundToInt(value)), Def.position.y));
+
+        protected override void DrawVector(Painter2D p)
+        {
+            const float h = 34f, lever = 15f;
+            float y = Def.position.y;
+            var a = Local(XOf(0) - 22f, y);
+            var b = Local(XOf(Positions - 1) + 22f, y);
+            T.FillRoundRect(p, new Rect(a.x, a.y - h * 0.5f, b.x - a.x, h), h * 0.5f, T.Slot);
+            for (int i = 0; i < Positions; i++)
+                T.FillCircle(p, Local(XOf(i), y), 4f, T.Dim);
+            var c = Local(XOf(Mathf.RoundToInt(Value)), y);
+            T.FillCircle(p, c, lever, T.Cream);
+            T.StrokeCircle(p, c, lever, Accent, 4f);
         }
     }
 
@@ -137,25 +175,104 @@ namespace Stokos.UI
         }
 
         public override void Refresh(float value) => SetSprite(_image, FrameOf(Mathf.RoundToInt(value) % 12));
+
+        protected override void DrawVector(Painter2D p)
+        {
+            var c = Local(Def.position);
+            float r = Mathf.Min(Def.hitZone.width, Def.hitZone.height) * 0.5f - 8f;
+            int current = Mathf.RoundToInt(Value) % 12;
+            for (int k = 0; k < 12; k++)
+            {
+                var d = T.Direction(k * 30f);
+                bool on = k == current;
+                T.Line(p, c + d * (r * (on ? 0.7f : 0.8f)), c + d * r, on ? Accent : T.Dim, on ? 7f : 4f);
+            }
+            T.FillCircle(p, c, r * 0.58f, T.Body);
+            T.StrokeCircle(p, c, r * 0.58f, T.BodyEdge, 2f);
+            var dir = T.Direction(current * 30f);
+            T.Line(p, c, c + dir * (r * 0.5f), T.Cream, 7f);
+            T.FillCircle(p, c, 6f, T.Cream);
+        }
     }
 
     /// <summary>On/off button: toggles on press.</summary>
-    public sealed class ToggleControl : ControlElement
+    public class ToggleControl : ControlElement
     {
         readonly VisualElement _image;
+        readonly Label _label;
 
         public ToggleControl(PanelState state, int index) : base(state, index)
         {
             _image = AddSprite(Def.sprite, Def.position);
+            _label = AddVectorLabel(LabelOf(Def), Def.position, new Vector2(76, 60), 34);
             Refresh(Value);
         }
 
-        protected override void OnPress(Vector2 panelPos) => SetValue(Value > 0.5f ? 0 : 1);
+        static string LabelOf(PanelControlDef def) => def.role switch
+        {
+            ControlRole.Mute => def.module.ToString(),
+            ControlRole.Help => "?",
+            ControlRole.Skin => "C",
+            _ => "",
+        };
+
+        protected bool Lit => Value > 0.5f;
+
+        protected override void OnPress(Vector2 panelPos) => SetValue(Lit ? 0 : 1);
 
         public override void Refresh(float value)
         {
             var frames = Def.frames;
             SetSprite(_image, frames != null && frames.Length == 2 ? frames[value > 0.5f ? 1 : 0] : Def.sprite);
+            _label.style.color = value > 0.5f ? T.Slot : T.Dim;
+        }
+
+        protected override void DrawVector(Painter2D p)
+        {
+            var c = Local(Def.position);
+            var r = new Rect(c.x - 38f, c.y - 30f, 76f, 60f);
+            if (Lit)
+            {
+                T.FillRoundRect(p, new Rect(r.x - 6f, r.y - 6f, r.width + 12f, r.height + 12f), 14f, T.WithAlpha(Accent, 0.25f));
+                T.FillRoundRect(p, r, 10f, Accent);
+            }
+            else
+            {
+                T.FillRoundRect(p, r, 10f, T.Body);
+                p.strokeColor = T.BodyEdge;
+                p.lineWidth = 2f;
+                T.RoundRect(p, r, 10f);
+                p.Stroke();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The "C" button: chooses the panel skin. A single tap flips photo / clean photo, as the old
+    /// toggle did; a third tap in a quick burst (each tap within <see cref="MaxTapGap"/> of the
+    /// previous one) switches to the vector skin. From the vector skin a tap goes back to the photo.
+    /// </summary>
+    public sealed class SkinControl : ToggleControl
+    {
+        public const int Photo = 0, CleanPhoto = 1, Vector = 2;
+
+        /// <summary>Longest pause between taps of one burst, in seconds.</summary>
+        public const float MaxTapGap = 0.5f;
+
+        float _lastTap = -10f;
+        int _taps;
+
+        public SkinControl(PanelState state, int index) : base(state, index) { }
+
+        protected override void OnPress(Vector2 panelPos)
+        {
+            float now = Time.realtimeSinceStartup;
+            _taps = now - _lastTap <= MaxTapGap ? _taps + 1 : 1;
+            _lastTap = now;
+
+            int current = Mathf.RoundToInt(Value);
+            int next = _taps % 3 == 0 ? Vector : current == Photo ? CleanPhoto : Photo;
+            SetValue(next);
         }
     }
 
@@ -166,6 +283,7 @@ namespace Stokos.UI
 
         readonly VisualElement _image;
         float _pressedAt;
+        bool _lit;
         IVisualElementScheduledItem _off;
 
         public BangControl(PanelState state, int index) : base(state, index)
@@ -176,8 +294,10 @@ namespace Stokos.UI
 
         void Light(bool on)
         {
+            _lit = on;
             var frames = Def.frames;
             SetSprite(_image, frames != null && frames.Length == 2 ? frames[on ? 1 : 0] : Def.sprite);
+            MarkDirtyRepaint();
         }
 
         protected override void OnPress(Vector2 panelPos)
@@ -196,5 +316,20 @@ namespace Stokos.UI
         }
 
         public override void Refresh(float value) { }
+
+        protected override void DrawVector(Painter2D p)
+        {
+            var c = Local(Def.position);
+            if (_lit)
+            {
+                T.FillCircle(p, c, 34f, T.WithAlpha(T.Cream, 0.25f));
+                T.FillCircle(p, c, 22f, T.Cream);
+            }
+            else
+            {
+                T.FillCircle(p, c, 22f, T.Body);
+            }
+            T.StrokeCircle(p, c, 22f, T.Cream, 3f);
+        }
     }
 }

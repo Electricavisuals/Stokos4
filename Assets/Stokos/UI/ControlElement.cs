@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Stokos.Panel;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -5,8 +6,9 @@ using UnityEngine.UIElements;
 namespace Stokos.UI
 {
     /// <summary>
-    /// Base of the photo-skin controls. The element covers the control's touch zone (panel pixels)
-    /// and owns the sprites drawn for it. Each control captures one pointer (finger) at a time, so
+    /// Base of the panel controls. The element covers the control's touch zone (panel pixels)
+    /// and draws the control in one of two skins: photo (sprite children) or vector
+    /// (Painter2D in <see cref="DrawVector"/>), switchable at run time. Each control captures one pointer (finger) at a time, so
     /// several fingers can move several controls at once (pointerId -> control).
     /// Visuals are only touched when the value changes (retained mode, no per-frame redraw).
     /// </summary>
@@ -18,6 +20,12 @@ namespace Stokos.UI
         public PanelControlDef Def { get; }
         public int Index { get; }
         protected PanelState State { get; }
+
+        readonly List<VisualElement> _photoParts = new List<VisualElement>();
+        readonly List<VisualElement> _vectorParts = new List<VisualElement>();
+
+        /// <summary>True when drawn with the vector skin.</summary>
+        public bool IsVector { get; private set; }
 
         int _pointerId = -1;
         Vector2 _downPos;
@@ -39,6 +47,11 @@ namespace Stokos.UI
             style.height = z.height;
             pickingMode = PickingMode.Position;
 
+            generateVisualContent += ctx =>
+            {
+                if (IsVector) DrawVector(ctx.painter2D);
+            };
+
             RegisterCallback<PointerDownEvent>(OnPointerDown);
             RegisterCallback<PointerMoveEvent>(OnPointerMove);
             RegisterCallback<PointerUpEvent>(OnPointerUp);
@@ -48,6 +61,46 @@ namespace Stokos.UI
 
         /// <summary>Updates the sprites for a value (see <see cref="PanelState"/> conventions).</summary>
         public abstract void Refresh(float value);
+
+        /// <summary>Draws the control for the vector skin, in local coordinates (see <see cref="Local"/>).</summary>
+        protected abstract void DrawVector(Painter2D p);
+
+        /// <summary>Switches between the photo and the vector skin.</summary>
+        public void SetVector(bool vector)
+        {
+            if (IsVector == vector) return;
+            IsVector = vector;
+            foreach (var e in _photoParts) e.style.display = vector ? DisplayStyle.None : DisplayStyle.Flex;
+            foreach (var e in _vectorParts) e.style.display = vector ? DisplayStyle.Flex : DisplayStyle.None;
+            MarkDirtyRepaint();
+        }
+
+        /// <summary>Panel pixels to this element's local coordinates.</summary>
+        protected Vector2 Local(Vector2 panel) => new Vector2(panel.x - Def.hitZone.x, panel.y - Def.hitZone.y);
+        protected Vector2 Local(float x, float y) => new Vector2(x - Def.hitZone.x, y - Def.hitZone.y);
+
+        /// <summary>Accent colour of the control's module in the vector skin.</summary>
+        protected Color Accent => VectorTheme.Accent(Def.module);
+
+        /// <summary>Text shown only in the vector skin, centred on a panel position.</summary>
+        protected Label AddVectorLabel(string text, Vector2 centre, Vector2 size, float fontSize)
+        {
+            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            l.style.position = Position.Absolute;
+            l.style.width = size.x;
+            l.style.height = size.y;
+            l.style.left = centre.x - size.x * 0.5f - Def.hitZone.x;
+            l.style.top = centre.y - size.y * 0.5f - Def.hitZone.y;
+            l.style.unityTextAlign = TextAnchor.MiddleCenter;
+            l.style.fontSize = fontSize;
+            l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            l.style.marginLeft = l.style.marginRight = l.style.marginTop = l.style.marginBottom = 0;
+            l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0;
+            l.style.display = IsVector ? DisplayStyle.Flex : DisplayStyle.None;
+            _vectorParts.Add(l);
+            Add(l);
+            return l;
+        }
 
         protected float Value => State[Index];
         protected void SetValue(float v) => State.Set(Index, v);
@@ -70,6 +123,8 @@ namespace Stokos.UI
                 e.style.width = sprite.rect.width;
                 e.style.height = sprite.rect.height;
             }
+            e.style.display = IsVector ? DisplayStyle.None : DisplayStyle.Flex;
+            _photoParts.Add(e);
             Add(e);
             PlaceSprite(e, centre);
             return e;

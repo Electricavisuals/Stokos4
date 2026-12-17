@@ -26,7 +26,7 @@ SWITCH_ROLES = {
     4: ('FollowModule1', 'ClockMultiplier', 'Waveform'),   # SWITCH_010..012
 }
 
-TOGGLES = {'TOGGLE_001': (0, 'CleanBackground', '0'), 'TOGGLE_002': (1, 'Mute', '1'),
+TOGGLES = {'TOGGLE_001': (0, 'Skin', '0'), 'TOGGLE_002': (1, 'Mute', '1'),
            'TOGGLE_003': (2, 'Mute', '0'), 'TOGGLE_004': (3, 'Mute', '0'),
            'TOGGLE_005': (4, 'Mute', '0'), 'TOGGLE_006': (0, 'Help', '0')}
 
