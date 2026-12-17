@@ -573,7 +573,10 @@ def din_socket(img, cx, cy):
 def cable_path(cx, cy):
     ts = np.linspace(0, 1, 48)
     p0, p1, p2 = np.array([cx, cy]), np.array([cx + 25, cy + 85]), np.array([cx + 175, H + 15])
-    return np.array([(1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2 for t in ts])
+    curve = np.array([(1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2 for t in ts])
+    # continue straight back up into the hole so the cable has no visible end
+    back = (p0 - p1) / np.linalg.norm(p0 - p1)
+    return np.vstack([[p0 + back * 30, p0 + back * 15], curve])
 
 
 def grommet_and_cable(img, cx, cy):
@@ -608,7 +611,8 @@ def grommet_and_cable(img, cx, cy):
     # figure-8 zip cord: two round conductors side by side, a groove between them
     r = 9.0                       # half width
     lobe = r / 2
-    img[win] *= (1 - 0.45 * np.exp(-np.maximum(best - r - 2.5, 0) / 4.0) * (oy > cy + 10))[..., None]
+    shadow_on = np.clip((oy - cy - 6) / 20, 0, 1)
+    img[win] *= (1 - 0.45 * np.exp(-np.maximum(best - r - 2.5, 0) / 4.0) * shadow_on)[..., None]
     sd_ = np.clip(side, -r, r)
     uu = np.where(sd_ >= 0, (sd_ - lobe) / lobe, (sd_ + lobe) / lobe)            # -1..1 across each lobe
     uu = np.clip(uu, -1, 1)
@@ -616,7 +620,14 @@ def grommet_and_cable(img, cx, cy):
     col = shade(np.array([0.84, 0.82, 0.76], np.float32), -uu * 0.85, uu * 0.35, nz, 0.05, 10, 0.5)
     groove = np.exp(-(side / 1.0) ** 2)[..., None]
     col *= 1 - 0.22 * groove
-    put(img, win, col, cov(best - r) * (oy > cy).astype(np.float32))
+    # it comes out of the grommet's hole: above the hole centre only what lies inside the hole
+    # shows, darker the deeper it goes
+    hole_d = np.hypot(ox - cx, oy - cy)
+    inside = cov(hole_d - 16.0)
+    above = oy < cy
+    col *= np.where(above, np.clip(0.25 + 0.75 * (oy - (cy - 16)) / 16, 0.25, 1), 1.0)[..., None]
+    vis = np.where(above, inside, 1.0)
+    put(img, win, col, cov(best - r) * vis)
 
 
 def power_switch(img, cx, cy):
@@ -703,7 +714,7 @@ def marker_numbers(img):
             c, s_ = np.cos(tilt), np.sin(tilt)
             pts = np.stack([pts[:, 0] * c - pts[:, 1] * s_, pts[:, 0] * s_ + pts[:, 1] * c], 1) * scale
             # pressure: lands heavy, lifts at the end, uneven in between
-            width = 2.9 + 1.2 * np.sin(np.pi * np.clip(t * 1.3, 0, 1)) - 1.2 * t ** 3
+            width = 3.9 + 1.4 * np.sin(np.pi * np.clip(t * 1.3, 0, 1)) - 1.2 * t ** 3
             width += np.convolve(RNG.normal(0, 0.6, n), np.ones(7) / 7, "same")
             for (px, py), wdt in zip(pts, width):
                 r = max(wdt, 1.2) * S
@@ -713,13 +724,13 @@ def marker_numbers(img):
     a = np.asarray(lay, np.float32) / 255
     core = np.asarray(lay.filter(ImageFilter.MinFilter(3)), np.float32) / 255
     rim = np.clip(a - core, 0, 1)                         # dried edge: more pigment
-    dens = 0.55 + 0.25 * noise(H, W, 6, 1.5) * 2 + 0.15 * noise(H, W, 30, 8) * 2
+    dens = 0.66 + 0.25 * noise(H, W, 6, 1.5) * 2 + 0.15 * noise(H, W, 30, 8) * 2
     dens *= np.clip(1 - 1.6 * SCRATCHES, 0, 1)            # ink rubbed off along the scratches
     dens *= np.clip(0.75 + 0.25 * RNG.random((H, W)), 0, 1)
     a = np.clip(a * dens + rim * 0.25, 0, 0.92)[..., None]
     # translucent ink: tints what is underneath, so the metal's sheen and marks show through
     luma = img.mean(-1, keepdims=True)
-    ink = MARKER * (0.55 + 0.6 * luma)
+    ink = MARKER * (0.40 + 0.5 * luma)
     img[:] = img * (1 - a) + ink * a
     # whitish rubbing around the numbers (earlier marks cleaned off), faint
     halo = Image.new("L", (W, H), 0)
