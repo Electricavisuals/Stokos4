@@ -61,12 +61,19 @@ namespace Stokos.UI
             _panel.Add(_vectorBackground);
 
             _controls = new ControlElement[layout.controls.Count];
+            var sweep = new FaderSweep();
             for (int i = 0; i < layout.controls.Count; i++)
             {
                 var c = Create(state, i);
                 _controls[i] = c;
+                if (c is FaderControl fader)
+                {
+                    fader.Sweep = sweep;
+                    sweep.Add(fader);
+                }
                 if (c.Def.kind != ControlKind.Toggle) _panel.Add(c);
             }
+            sweep.AttachTo(_panel);
 
             _config = new ConfigView(layout, output);
             _config.Changed += () => OutputChanged?.Invoke();

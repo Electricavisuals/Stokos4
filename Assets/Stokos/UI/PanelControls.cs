@@ -5,10 +5,17 @@ using T = Stokos.UI.VectorTheme;
 
 namespace Stokos.UI
 {
-    /// <summary>Vertical fader. Relative drag: the cap follows the finger from where it was grabbed (no jump).</summary>
+    /// <summary>
+    /// Vertical fader. The cap goes to the finger; with a <see cref="FaderSweep"/> a finger sliding
+    /// sideways or diagonally sets every fader it passes (draw a curve over the group).
+    /// Without one it falls back to a relative drag.
+    /// </summary>
     public sealed class FaderControl : ControlElement
     {
         readonly VisualElement _cap;
+
+        /// <summary>Shared stroke gesture of all the faders (set by the panel).</summary>
+        public FaderSweep Sweep { get; set; }
 
         public FaderControl(PanelState state, int index) : base(state, index)
         {
@@ -19,7 +26,16 @@ namespace Stokos.UI
         float Travel => Mathf.Max(1f, Def.faderBottomY - Def.faderTopY);
         float CapY(float value) => Mathf.Lerp(Def.faderBottomY, Def.faderTopY, value);
 
-        protected override void OnDrag(Vector2 panelPos, Vector2 delta) => SetValue(Value - delta.y / Travel);
+        /// <summary>Puts the cap at a panel height (clamped to the travel).</summary>
+        public void SetFromY(float y) => SetValue(Mathf.InverseLerp(Def.faderBottomY, Def.faderTopY, y));
+
+        protected override void OnPress(Vector2 panelPos) => Sweep?.Stroke(panelPos, panelPos);
+
+        protected override void OnDrag(Vector2 panelPos, Vector2 delta)
+        {
+            if (Sweep != null) Sweep.Stroke(panelPos - delta, panelPos);
+            else SetValue(Value - delta.y / Travel);
+        }
 
         public override void Refresh(float value) => PlaceSprite(_cap, new Vector2(Def.position.x, CapY(value)));
 
@@ -301,7 +317,7 @@ namespace Stokos.UI
         public const int Photo = 0, CleanPhoto = 1, Vector = 2;
 
         /// <summary>Longest pause between taps of one burst, in seconds.</summary>
-        public const float MaxTapGap = 0.5f;
+        public const float MaxTapGap = 0.7f;
 
         const float PipSize = 10f;
         static readonly Color PipOffPhoto = new Color32(90, 20, 20, 255);

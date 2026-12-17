@@ -18,7 +18,7 @@ L'escena no necessita cap configuració: `StokosApp` es crea sol en carregar la 
 ## Gestos
 | Control | Gest |
 |---|---|
-| Fader | arrossegar en vertical; relatiu, el cursor no salta on es toca |
+| Fader | el cursor va on toca el dit; lliscant el dit de costat o en diagonal, cada fader per on passa es posa a l'altura del dit (es dibuixa una corba sobre el grup, també començant entre dos faders; cada dit el seu traç) — `FaderSweep` |
 | Knob | arrossegar amunt (o a la dreta) = sentit horari; el valor surt de l'angle |
 | Switch 2 pos. | toc = canvia; arrossegar = posició més propera |
 | Switch 3 pos. | toc o arrossegar = posició més propera al dit (el centre funciona) |
@@ -41,7 +41,7 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 
 ## Botó "C" (TOGGLE_001): skin
 - Un toc alterna foto ↔ foto neta, com a l'app original.
-- El tercer toc d'una ràfega (cada toc a ≤ 0,5 s de l'anterior, `SkinControl.MaxTapGap`) passa a la skin vectorial.
+- El tercer toc d'una ràfega (cada toc a ≤ 0,7 s de l'anterior, `SkinControl.MaxTapGap`) passa a la skin vectorial.
 - Des de la vectorial, un toc torna a la foto.
 - El botó és encès quan la skin no és la foto. Tres punts al costat de la "C" marquen la skin actual (foto, neta, vectorial).
 
