@@ -67,7 +67,7 @@ namespace Stokos.Panel
             ControlKind.Switch2 => 2,
             ControlKind.Switch3 => 3,
             ControlKind.Rotary => 12,
-            ControlKind.Toggle => role == ControlRole.Skin ? 3 : 2,
+            ControlKind.Toggle => role == ControlRole.Skin ? 4 : 2,
             _ => 0,
         };
     }

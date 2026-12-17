@@ -13,7 +13,7 @@ namespace Stokos.UI
     public sealed class TopStrip : VisualElement
     {
         readonly Sprite _sprite;
-        bool _vector;
+        bool _vector, _line;
 
         public TopStrip(PanelLayout layout)
         {
@@ -37,16 +37,18 @@ namespace Stokos.UI
             SetVector(false);
         }
 
-        public void SetVector(bool vector)
+        /// <summary>Photo strip, vector strip, or none in the line skin (the buttons stand on the black ground).</summary>
+        public void SetVector(bool vector, bool line = false)
         {
             _vector = vector;
+            _line = line && vector;
             style.backgroundImage = !vector && _sprite != null ? new StyleBackground(_sprite) : new StyleBackground(StyleKeyword.None);
             MarkDirtyRepaint();
         }
 
         void Draw(MeshGenerationContext ctx)
         {
-            if (!_vector) return;
+            if (!_vector || _line) return;
             var p = ctx.painter2D;
             var r = new Rect(0, 0, resolvedStyle.width, resolvedStyle.height + 32f);
             if (float.IsNaN(r.width)) return;

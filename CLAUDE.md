@@ -53,7 +53,7 @@ clockInternal global, controls sense connectar: FADER_023/024, KNOB_001/003/005/
 **Preguntar a l'Albert** quins bugs del patch es corregeixen i què han de fer els controls no connectats.
 
 Comportaments especials que sí cal conservar:
-- TOGGLE_001 (índex 74, botó "C"): tria la skin. Un toc alterna `hardware.png` / `hardwareclean.png` (com l'original); el tercer toc d'una ràfega ràpida (≤ 0,7 s entre tocs; ampliat de 0,5 s per al mòbil) passa a la skin vectorial; des de la vectorial, un toc torna a la foto. Decidit per l'Albert el 2026-12-17.
+- TOGGLE_001 (índex 74, botó "C"): tria la skin. Un toc alterna `hardware.png` / `hardwareclean.png` (com l'original); en una ràfega (≤ 1 s entre tocs), el tercer toc passa a la skin vectorial i el quart a la skin "línia" (negre, rectangles arrodonits i barres en crema i vermell); des d'una vectorial, un toc torna a la foto. Decidit per l'Albert el 2026-12-17.
 - TOGGLE_006 (índex 79): mostra `help.png` (només es veuen els toggles).
 - TOGGLE_007 (índex 80, nou a la V2): botó ample "CONFIG", pàgina de sortides (mono/estèreo/quad, ruteig per cables) i reverb. Franja superior un 30% més llarga (`scripts/build_ui_art.py`). Vegeu `Docs/ui.md`.
 - TOGGLE_002 (índex 75): mòdul 1 encès en arrencar.

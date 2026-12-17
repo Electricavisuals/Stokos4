@@ -57,7 +57,7 @@ namespace Stokos.UI
             _panel.style.transformOrigin = new TransformOrigin(0, 0);
             Add(_panel);
 
-            _vectorBackground = new VectorBackground(layout.size);
+            _vectorBackground = new VectorBackground(layout);
             _panel.Add(_vectorBackground);
 
             _controls = new ControlElement[layout.controls.Count];
@@ -142,7 +142,7 @@ namespace Stokos.UI
         /// <summary>Re-reads the output settings (after loading them).</summary>
         public void RefreshOutput() => _config.Refresh();
 
-        /// <summary>Current skin: <see cref="SkinControl.Photo"/>, CleanPhoto or Vector.</summary>
+        /// <summary>Current skin: <see cref="SkinControl.Photo"/>, CleanPhoto, Vector or Line.</summary>
         public int Skin => _skinIndex >= 0 ? Mathf.RoundToInt(_state[_skinIndex]) : SkinControl.Photo;
 
         bool HelpOn => _helpIndex >= 0 && _state[_helpIndex] > 0.5f;
@@ -153,7 +153,8 @@ namespace Stokos.UI
             var layout = _state.Layout;
             bool help = HelpOn;
             // The help sheet is a photo, so help is always shown in the photo skin.
-            bool vector = Skin == SkinControl.Vector && !help;
+            bool line = Skin == SkinControl.Line && !help;
+            bool vector = (Skin == SkinControl.Vector || line) && !help;
 
             Sprite bg = help ? layout.help
                 : vector ? null
@@ -161,15 +162,20 @@ namespace Stokos.UI
                 : layout.background;
             _panel.style.backgroundImage = bg != null ? new StyleBackground(bg) : new StyleBackground(StyleKeyword.None);
             _vectorBackground.style.display = vector ? DisplayStyle.Flex : DisplayStyle.None;
-            style.backgroundColor = vector ? VectorTheme.Backdrop : Backdrop;
-            _topStrip.SetVector(vector);
-            _config.SetVector(Skin == SkinControl.Vector);
+            _vectorBackground.SetLine(line);
+            style.backgroundColor = line ? LineTheme.Backdrop : vector ? VectorTheme.Backdrop : Backdrop;
+            // The line skin is lettered in OCR-A, like the help sheet.
+            _panel.style.unityFontDefinition = line && ConfigView.OcrFont != null
+                ? new StyleFontDefinition(FontDefinition.FromFont(ConfigView.OcrFont))
+                : new StyleFontDefinition(StyleKeyword.Null);
+            _topStrip.SetVector(vector, line);
+            _config.SetVector(Skin == SkinControl.Vector || Skin == SkinControl.Line);
             _config.style.display = ConfigOn ? DisplayStyle.Flex : DisplayStyle.None;
             if (ConfigOn) _config.Refresh();
 
             foreach (var c in _controls)
             {
-                c.SetVector(vector);
+                c.SetVector(vector, line);
                 // In help mode only the toggles are shown (and usable), as in the old app;
                 // under the configuration page the panel controls are hidden too.
                 bool page = help || ConfigOn;

@@ -1,6 +1,7 @@
 using Stokos.Panel;
 using UnityEngine;
 using UnityEngine.UIElements;
+using L = Stokos.UI.LineTheme;
 using T = Stokos.UI.VectorTheme;
 
 namespace Stokos.UI
@@ -55,6 +56,22 @@ namespace Stokos.UI
             T.FillRoundRect(p, cap, 6f, T.Cream);
             T.Line(p, new Vector2(cap.xMin + 7f, c.y), new Vector2(cap.xMax - 7f, c.y), Accent, 4f);
         }
+
+        /// <summary>Line skin: an outlined slot filled from the bottom up to the value (band faders red, range faders cream).</summary>
+        protected override void DrawLine(Painter2D p)
+        {
+            const float w = 30f, pad = 16f;
+            float x = Def.position.x;
+            var top = Local(x - w * 0.5f, Def.faderTopY - pad);
+            var slot = new Rect(top.x, top.y, w, Def.faderBottomY - Def.faderTopY + 2f * pad);
+            L.Stroke(p, slot, 9f, L.Faint, 2f);
+            float capY = Local(x, CapY(Value)).y;
+            float bottom = Local(x, Def.faderBottomY).y;
+            var fill = Rect.MinMaxRect(slot.xMin + 5f, capY, slot.xMax - 5f, bottom);
+            Color c = Def.role == ControlRole.BandWeight ? L.Red : L.Cream;
+            if (fill.height > 1f) L.Fill(p, fill, 4f, T.WithAlpha(c, 0.8f));
+            L.GlowLine(p, new Vector2(slot.xMin - 5f, capY), new Vector2(slot.xMax + 5f, capY), L.Cream, 5f);
+        }
     }
 
     /// <summary>
@@ -79,8 +96,9 @@ namespace Stokos.UI
         float Range => Mathf.Max(1f, Def.maxAngleDegrees - Def.minAngleDegrees);
         float AngleOf(float value) => Mathf.Lerp(Def.minAngleDegrees, Def.maxAngleDegrees, value);
 
+        // The line skin draws a horizontal bar, so a sideways drag counts fully there.
         protected override void OnDrag(Vector2 panelPos, Vector2 delta) =>
-            SetValue(Value + (-delta.y + delta.x * 0.5f) * DegreesPerPixel / Range);
+            SetValue(Value + (-delta.y + delta.x * (IsLine ? 1f : 0.5f)) * DegreesPerPixel / Range);
 
         public override void Refresh(float value) =>
             _line.style.rotate = new Rotate(new Angle(AngleOf(value), AngleUnit.Degree));
@@ -96,6 +114,22 @@ namespace Stokos.UI
             T.StrokeCircle(p, c, r * 0.68f, T.BodyEdge, 2f);
             var d = T.Direction(angle);
             T.Line(p, c + d * (r * 0.18f), c + d * (r * 0.6f), T.Cream, 7f);
+        }
+
+        /// <summary>Line skin: a horizontal bar in ten steps, filled left to right.</summary>
+        protected override void DrawLine(Painter2D p)
+        {
+            var c = Local(Def.position);
+            var box = new Rect(c.x - 60f, c.y - 22f, 120f, 44f);
+            L.Stroke(p, box, 11f, L.Faint, 2f);
+            var inner = new Rect(box.x + 6f, box.y + 6f, box.width - 12f, box.height - 12f);
+            float fw = inner.width * Value;
+            if (fw > 1f) L.GlowFill(p, new Rect(inner.x, inner.y, fw, inner.height), 5f, L.Red);
+            for (int i = 1; i < 10; i++)
+            {
+                float x = inner.x + inner.width * i / 10f;
+                T.Line(p, new Vector2(x, inner.y + 2f), new Vector2(x, inner.yMax - 2f), L.Backdrop, 3f);
+            }
         }
     }
 
@@ -120,13 +154,21 @@ namespace Stokos.UI
             ? (position == 0 ? Def.switchLeftX : Def.switchRightX)
             : (position == 0 ? Def.switchLeftX : position == 1 ? Def.switchCenterX : Def.switchRightX);
 
+        /// <summary>Line skin: equal cells of <see cref="LineCell"/> pixels centred in the touch zone
+        /// (the photo positions are only ~20 px apart, too small to draw as buttons).</summary>
+        const float LineCell = 36f;
+        float LineX(int position) => Def.hitZone.center.x + (position - (Positions - 1) * 0.5f) * LineCell;
+
+        /// <summary>Position centre used for touch: where the current skin draws it.</summary>
+        float HitX(int position) => IsLine ? LineX(position) : XOf(position);
+
         int Nearest(float x)
         {
             int best = 0;
             float bestD = float.MaxValue;
             for (int p = 0; p < Positions; p++)
             {
-                float d = Mathf.Abs(x - XOf(p));
+                float d = Mathf.Abs(x - HitX(p));
                 if (d < bestD) { bestD = d; best = p; }
             }
             return best;
@@ -156,6 +198,26 @@ namespace Stokos.UI
             var c = Local(XOf(Mathf.RoundToInt(Value)), y);
             T.FillCircle(p, c, lever, T.Cream);
             T.StrokeCircle(p, c, lever, Accent, 4f);
+        }
+
+        /// <summary>Line skin: a segmented button, one cell per position.</summary>
+        protected override void DrawLine(Painter2D p)
+        {
+            const float h = 38f;
+            int n = Positions, on = Mathf.RoundToInt(Value);
+            float y = Def.position.y;
+            float Edge(int i) => LineX(i) - LineCell * 0.5f;
+            var a = Local(Edge(0), y - h * 0.5f);
+            var b = Local(Edge(n), y + h * 0.5f);
+            var outer = Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+            L.Stroke(p, outer, 9f, L.Faint, 2f);
+            for (int i = 1; i < n; i++)
+            {
+                float x = Local(Edge(i), y).x;
+                T.Line(p, new Vector2(x, outer.yMin + 8f), new Vector2(x, outer.yMax - 8f), L.Faint, 2f);
+            }
+            float x0 = Local(Edge(on), y).x, x1 = Local(Edge(on + 1), y).x;
+            L.GlowFill(p, Rect.MinMaxRect(x0 + 4f, outer.yMin + 4f, x1 - 4f, outer.yMax - 4f), 6f, L.Red);
         }
     }
 
@@ -208,6 +270,22 @@ namespace Stokos.UI
             var dir = T.Direction(current * 30f);
             T.Line(p, c, c + dir * (r * 0.5f), T.Cream, 7f);
             T.FillCircle(p, c, 6f, T.Cream);
+        }
+
+        /// <summary>Line skin: twelve cells (4 x 3, reading order), the current one lit.</summary>
+        protected override void DrawLine(Painter2D p)
+        {
+            const float cw = 25f, ch = 30f, gap = 5f;
+            var c = Local(Def.position);
+            float w = 4f * cw + 3f * gap, h = 3f * ch + 2f * gap;
+            L.Stroke(p, new Rect(c.x - w * 0.5f - 7f, c.y - h * 0.5f - 7f, w + 14f, h + 14f), 12f, L.Faint, 2f);
+            int current = Mathf.RoundToInt(Value) % 12;
+            for (int k = 0; k < 12; k++)
+            {
+                var r = new Rect(c.x - w * 0.5f + (k % 4) * (cw + gap), c.y - h * 0.5f + (k / 4) * (ch + gap), cw, ch);
+                if (k == current) L.GlowFill(p, r, 5f, L.Red);
+                else L.Stroke(p, new Rect(r.x + 1f, r.y + 1f, r.width - 2f, r.height - 2f), 5f, L.Frame, 2f);
+            }
         }
     }
 
@@ -267,7 +345,12 @@ namespace Stokos.UI
         /// <summary>Colours a label for the current skin and state.</summary>
         protected void StyleLabel(Label l, bool lit)
         {
-            if (IsVector)
+            if (IsLine)
+            {
+                l.style.color = lit ? L.Cream : T.WithAlpha(L.Cream, 0.8f);
+                l.style.unityTextOutlineWidth = 0f;
+            }
+            else if (IsVector)
             {
                 l.style.color = lit ? T.Slot : T.Dim;
                 l.style.unityTextOutlineWidth = 0f;
@@ -304,31 +387,40 @@ namespace Stokos.UI
                 p.Stroke();
             }
         }
+
+        /// <summary>Line skin: outlined when off, filled red when lit.</summary>
+        protected override void DrawLine(Painter2D p)
+        {
+            var r = VectorRect();
+            if (Lit) L.GlowFill(p, r, 12f, L.Red);
+            else L.Stroke(p, new Rect(r.x + 1f, r.y + 1f, r.width - 2f, r.height - 2f), 12f, T.WithAlpha(L.Cream, 0.6f), 2.5f);
+        }
     }
 
     /// <summary>
     /// The wide "C" button: chooses the panel skin. A single tap flips photo / clean photo, as the
-    /// old toggle did; the third tap of a quick burst (each tap within <see cref="MaxTapGap"/> of the
-    /// previous one) switches to the vector skin; from the vector skin a tap goes back to the photo.
-    /// Three pips show the current skin. Lit when the skin is not the plain photo.
+    /// old toggle did; in a quick burst (each tap within <see cref="MaxTapGap"/> of the previous one)
+    /// the third tap switches to the vector skin and the fourth to the line skin; from a vector
+    /// skin a tap goes back to the photo. Four pips show the current skin. Lit when the skin is
+    /// not the plain photo.
     /// </summary>
     public sealed class SkinControl : ToggleControl
     {
-        public const int Photo = 0, CleanPhoto = 1, Vector = 2;
+        public const int Photo = 0, CleanPhoto = 1, Vector = 2, Line = 3, Count = 4;
 
         /// <summary>Longest pause between taps of one burst, in seconds.</summary>
-        public const float MaxTapGap = 0.7f;
+        public const float MaxTapGap = 1f;
 
         const float PipSize = 10f;
         static readonly Color PipOffPhoto = new Color32(90, 20, 20, 255);
 
-        readonly VisualElement[] _pips = new VisualElement[3];
+        readonly VisualElement[] _pips = new VisualElement[Count];
         float _lastTap = -10f;
         int _taps;
 
         public SkinControl(PanelState state, int index) : base(state, index)
         {
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < Count; i++)
             {
                 var pip = new VisualElement();
                 pip.style.position = Position.Absolute;
@@ -337,7 +429,7 @@ namespace Stokos.UI
                 float r = PipSize * 0.5f;
                 pip.style.borderTopLeftRadius = pip.style.borderTopRightRadius = r;
                 pip.style.borderBottomLeftRadius = pip.style.borderBottomRightRadius = r;
-                var c = new Vector2(Def.position.x + 6f + i * 15f, Def.position.y + 1f);
+                var c = new Vector2(Def.position.x + 4f + i * 14f, Def.position.y + 1f);
                 pip.style.left = c.x - r - Def.hitZone.x;
                 pip.style.top = c.y - r - Def.hitZone.y;
                 AddPart(pip, SkinPart.Both);
@@ -355,8 +447,10 @@ namespace Stokos.UI
             _lastTap = now;
 
             int current = Mathf.RoundToInt(Value);
-            int next = _taps % 3 == 0 ? Vector : current == Photo ? CleanPhoto : Photo;
-            SetValue(next);
+            if (_taps == 3) SetValue(Vector);
+            else if (_taps == 4) SetValue(Line);
+            else if (_taps < 3) SetValue(current == Photo ? CleanPhoto : Photo);
+            // Further taps of the same burst keep the line skin.
         }
 
         public override void Refresh(float value)
@@ -376,10 +470,12 @@ namespace Stokos.UI
             if (_pips[0] == null) return; // called from the base constructor
             int skin = Mathf.RoundToInt(Value);
             bool lit = Lit;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < Count; i++)
             {
                 bool on = i == skin;
-                Color c = IsVector
+                Color c = IsLine
+                    ? (on ? L.Cream : T.WithAlpha(L.Cream, 0.35f))
+                    : IsVector
                     ? (on ? (lit ? T.Slot : T.Cream) : (lit ? T.WithAlpha(T.Slot, 0.35f) : T.Dim))
                     : (on ? Color.white : lit ? new Color32(150, 30, 30, 255) : PipOffPhoto);
                 _pips[i].style.backgroundColor = c;
@@ -441,6 +537,23 @@ namespace Stokos.UI
                 T.FillCircle(p, c, 22f, T.Body);
             }
             T.StrokeCircle(p, c, 22f, T.Cream, 3f);
+        }
+
+        /// <summary>Line skin: a square key with a red dot that fills when pressed.</summary>
+        protected override void DrawLine(Painter2D p)
+        {
+            var c = Local(Def.position);
+            var r = new Rect(c.x - 23f, c.y - 23f, 46f, 46f);
+            if (_lit)
+            {
+                L.GlowFill(p, r, 10f, L.Red);
+                T.FillCircle(p, c, 9f, L.Cream);
+            }
+            else
+            {
+                L.Stroke(p, r, 10f, T.WithAlpha(L.Cream, 0.6f), 2.5f);
+                T.FillCircle(p, c, 9f, L.Red);
+            }
         }
     }
 }

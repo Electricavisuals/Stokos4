@@ -8,7 +8,8 @@ L'escena no necessita cap configuració: `StokosApp` es crea sol en carregar la 
 - Un `ControlElement` per control, que ocupa exactament la zona tàctil del CSV. Cada element dibuixa el control en la skin activa:
   - **foto**: sprites originals (fills de l'element);
   - **vectorial**: `Painter2D` a `DrawVector` (`generateVisualContent`), amb un color per mòdul (1 ambre, 2 turquesa, 3 corall, 4 violeta).
-- `VectorBackground`: placa, orelles del rack, cargols i la placa "STOKOS 4" de la skin vectorial.
+  - **línia**: `Painter2D` a `DrawLine` (`LineTheme`): fons negre, rectangles arrodonits amb contorn i barres plenes, en crema i vermell amb un halo suau, lletra OCR-A. Fader: ranura plena de baix fins al valor (bandes en vermell, rang en crema). Knob: barra horitzontal de 10 passos (s'arrossega també de costat). Switch: botó segmentat, una cel·la per posició (cel·les de 36 px centrades a la zona; el toc va a la cel·la). Galeta: 12 cel·les 4 × 3. Bang: tecla quadrada amb punt vermell. Toggles: contorn apagats, plens de vermell encesos, sense franja al darrere.
+- `VectorBackground`: placa, orelles del rack, cargols i la placa "STOKOS 4" de la skin vectorial; a la de línia, un marc arrodonit per mòdul (unió de les zones dels seus controls, amb 24 px entre els mòduls de dalt i de baix), el número del mòdul en vermell a la cantonada i "STOKOS 4" sota, al centre.
 - `TopStrip`: la franja dels toggles, un 30% més llarga que a la foto (panell x 596..2069) per fer lloc als botons nous. A les skins foto és `Art/Panel/topBar.png`; a la vectorial, una franja arrodonida. Va per sobre de la pàgina Config.
 - `ConfigView`: la pàgina Config (vegeu més avall).
 - Capes, de baix a dalt: fons (foto/vectorial), controls del panell, pàgina Config, franja superior, toggles, crèdit.
@@ -41,9 +42,9 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 
 ## Botó "C" (TOGGLE_001): skin
 - Un toc alterna foto ↔ foto neta, com a l'app original.
-- El tercer toc d'una ràfega (cada toc a ≤ 0,7 s de l'anterior, `SkinControl.MaxTapGap`) passa a la skin vectorial.
-- Des de la vectorial, un toc torna a la foto.
-- El botó és encès quan la skin no és la foto. Tres punts al costat de la "C" marquen la skin actual (foto, neta, vectorial).
+- En una ràfega (cada toc a ≤ 1 s de l'anterior, `SkinControl.MaxTapGap`), el tercer toc passa a la skin vectorial i el quart a la de línia; més tocs la mantenen.
+- Des d'una skin vectorial, un toc torna a la foto.
+- El botó és encès quan la skin no és la foto. Quatre punts al costat de la "C" marquen la skin actual (foto, neta, vectorial, línia).
 
 L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggles, en qualsevol skin.
 

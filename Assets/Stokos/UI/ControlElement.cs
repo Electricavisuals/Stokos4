@@ -24,8 +24,11 @@ namespace Stokos.UI
         readonly List<VisualElement> _photoParts = new List<VisualElement>();
         readonly List<VisualElement> _vectorParts = new List<VisualElement>();
 
-        /// <summary>True when drawn with the vector skin.</summary>
+        /// <summary>True when drawn with a vector skin (Painter2D).</summary>
         public bool IsVector { get; private set; }
+
+        /// <summary>True for the "line" vector skin (outlined rectangles and bars, see <see cref="LineTheme"/>).</summary>
+        public bool IsLine { get; private set; }
 
         int _pointerId = -1;
         Vector2 _downPos;
@@ -49,7 +52,9 @@ namespace Stokos.UI
 
             generateVisualContent += ctx =>
             {
-                if (IsVector) DrawVector(ctx.painter2D);
+                if (!IsVector) return;
+                if (IsLine) DrawLine(ctx.painter2D);
+                else DrawVector(ctx.painter2D);
             };
 
             RegisterCallback<PointerDownEvent>(OnPointerDown);
@@ -65,11 +70,16 @@ namespace Stokos.UI
         /// <summary>Draws the control for the vector skin, in local coordinates (see <see cref="Local"/>).</summary>
         protected abstract void DrawVector(Painter2D p);
 
-        /// <summary>Switches between the photo and the vector skin.</summary>
-        public void SetVector(bool vector)
+        /// <summary>Draws the control for the line skin; defaults to the vector drawing.</summary>
+        protected virtual void DrawLine(Painter2D p) => DrawVector(p);
+
+        /// <summary>Switches between the photo skin and the vector skins (<paramref name="line"/>: the line skin).</summary>
+        public void SetVector(bool vector, bool line = false)
         {
-            if (IsVector == vector) return;
+            line &= vector;
+            if (IsVector == vector && IsLine == line) return;
             IsVector = vector;
+            IsLine = line;
             foreach (var e in _photoParts) e.style.display = vector ? DisplayStyle.None : DisplayStyle.Flex;
             foreach (var e in _vectorParts) e.style.display = vector ? DisplayStyle.Flex : DisplayStyle.None;
             OnSkinChanged();
