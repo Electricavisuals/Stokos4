@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><title>Esquema del patch Stokos-4</title>
+<style>
+body{font-family:system-ui,Segoe UI,sans-serif;max-width:900px;margin:30px auto;padding:0 20px;color:#222;line-height:1.55;background:#fafafa}
+h1{font-weight:500;font-size:24px}h2{font-weight:500;font-size:19px;margin-top:36px}
+svg{width:100%;height:auto;background:#fff;border:1px solid #ddd;border-radius:10px}
+.n{font-size:14px;font-weight:600}.s{font-size:12px;fill:#555}
+dl{background:#fff;border:1px solid #ddd;border-radius:10px;padding:14px 20px}
+dt{font-weight:600;margin-top:10px}dd{margin:2px 0 0 0;color:#333}
+.bug{color:#a32d2d}
+</style></head><body>
+<h1>Patch stokos4.pd — esquema</h1>
+<p>Autor del patch: Andrés Pérez López (2015). 4 mòduls de veu iguals; aquí s'explica un mòdul.</p>
+
+<h2>1. Visió general</h2>
+<svg viewBox="0 0 680 370">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666"/></marker></defs>
+<g stroke-width="1"><rect x="40" y="20" width="600" height="44" rx="8" fill="#efefef" stroke="#888"/></g>
+<text class="n" x="340" y="47" text-anchor="middle">BANG / arrencada → b (reinici) + TimeSeed (llavor)</text>
+<g fill="#eeedfe" stroke="#534ab7"><rect x="40" y="100" width="130" height="56" rx="8"/><rect x="196" y="100" width="130" height="56" rx="8"/><rect x="352" y="100" width="130" height="56" rx="8"/><rect x="508" y="100" width="132" height="56" rx="8"/></g>
+<text class="n" x="105" y="124" text-anchor="middle">Mòdul 1</text><text class="s" x="105" y="143" text-anchor="middle">Mestre de ritme</text>
+<text class="n" x="261" y="124" text-anchor="middle">Mòdul 2</text><text class="s" x="261" y="143" text-anchor="middle">Intern o segueix m1</text>
+<text class="n" x="417" y="124" text-anchor="middle">Mòdul 3</text><text class="s" x="417" y="143" text-anchor="middle">Intern o segueix m1</text>
+<text class="n" x="574" y="124" text-anchor="middle">Mòdul 4</text><text class="s" x="574" y="143" text-anchor="middle">Intern o segueix m1</text>
+<g stroke="#666" marker-end="url(#a)"><line x1="105" y1="156" x2="105" y2="196"/><line x1="261" y1="156" x2="261" y2="196"/><line x1="417" y1="156" x2="417" y2="196"/><line x1="574" y1="156" x2="574" y2="196"/></g>
+<rect x="40" y="200" width="600" height="44" rx="8" fill="#e1f5ee" stroke="#0f6e56"/>
+<text class="n" x="340" y="227" text-anchor="middle">Mute per mòdul (TOGGLE_002-005, rampa 10 ms)</text>
+<line x1="340" y1="244" x2="340" y2="276" stroke="#666" marker-end="url(#a)"/>
+<rect x="200" y="280" width="280" height="56" rx="8" fill="#e1f5ee" stroke="#0f6e56"/>
+<text class="n" x="340" y="304" text-anchor="middle">Suma + dac~</text><text class="s" x="340" y="323" text-anchor="middle">Mono als dos canals</text>
+</svg>
+
+<h2>2. Dins d'un mòdul</h2>
+<svg viewBox="0 0 680 500">
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666"/></marker></defs>
+<rect x="190" y="20" width="300" height="56" rx="8" fill="#efefef" stroke="#888"/>
+<text class="n" x="340" y="44" text-anchor="middle">① Rellotge x</text><text class="s" x="340" y="63" text-anchor="middle">KNOB ÷ 1 o 10 (SWITCH)</text>
+<g fill="none" stroke="#666" marker-end="url(#b)"><path d="M260 76V90H150V116"/><path d="M420 76V90H540V116"/></g>
+<g fill="#eeedfe" stroke="#534ab7"><rect x="40" y="120" width="220" height="56" rx="8"/><rect x="40" y="210" width="220" height="56" rx="8"/><rect x="40" y="300" width="220" height="56" rx="8"/></g>
+<text class="n" x="150" y="144" text-anchor="middle">② Metro de to</text><text class="s" x="150" y="163" text-anchor="middle">Període random(100·x)</text>
+<text class="n" x="150" y="234" text-anchor="middle">③ newFreq</text><text class="s" x="150" y="253" text-anchor="middle">10 faders = probabilitats</text>
+<text class="n" x="150" y="324" text-anchor="middle">⑤ Oscil·lador</text><text class="s" x="150" y="343" text-anchor="middle">Sinus (tri/quadrada sense ús)</text>
+<g stroke="#666" marker-end="url(#b)"><line x1="150" y1="176" x2="150" y2="206"/><line x1="150" y1="266" x2="150" y2="296"/></g>
+<rect x="290" y="210" width="130" height="56" rx="8" fill="#faece7" stroke="#993c1d"/>
+<text class="n" x="355" y="234" text-anchor="middle">④ freqRanges</text><text class="s" x="355" y="253" text-anchor="middle">fmin/fmax mòdul</text>
+<line x1="290" y1="238" x2="264" y2="238" stroke="#666" marker-end="url(#b)"/>
+<g fill="#e1f5ee" stroke="#0f6e56"><rect x="440" y="120" width="200" height="56" rx="8"/><rect x="440" y="210" width="200" height="56" rx="8"/><rect x="440" y="300" width="200" height="56" rx="8"/></g>
+<text class="n" x="540" y="144" text-anchor="middle">⑥ Bucle silenci / nota</text><text class="s" x="540" y="163" text-anchor="middle">mínim + atzar, · x</text>
+<text class="n" x="540" y="234" text-anchor="middle">⑦ Envolupant</text><text class="s" x="540" y="253" text-anchor="middle">Porta 0/1, rampa 1 ms</text>
+<text class="n" x="540" y="324" text-anchor="middle">⑨ Presets Galletas</text><text class="s" x="540" y="343" text-anchor="middle">R_SWITCH, 12 posicions</text>
+<line x1="540" y1="176" x2="540" y2="206" stroke="#666" marker-end="url(#b)"/>
+<g fill="none" stroke="#666" marker-end="url(#b)"><path d="M150 356V400H266"/><path d="M540 266V286H630V400H414"/></g>
+<rect x="270" y="374" width="140" height="56" rx="8" fill="#efefef" stroke="#888"/>
+<text class="n" x="340" y="398" text-anchor="middle">⑧ VCA × volum</text><text class="s" x="340" y="417" text-anchor="middle">Volum fix 15/127</text>
+<line x1="340" y1="430" x2="340" y2="460" stroke="#666" marker-end="url(#b)"/>
+<text class="s" x="340" y="478" text-anchor="middle">Sortida del mòdul → mute</text>
+</svg>
+
+<h2>3. Què fa cada node</h2>
+<dl>
+<dt>b (reinici global)</dt><dd>BANG i l'arrencada envien <code>b</code>: posa el volum, sorteja posicions inicials del rang i recalcula la llavor.</dd>
+<dt>TimeSeed</dt><dd>Mes + dia + hora + minut + segon, dividit per 118. Fa que cada arrencada comenci diferent. Usa <code>date</code>/<code>time</code>, que no són de Pd vanilla.</dd>
+<dt>Mute</dt><dd>TOGGLE_002-005, rampa de 10 ms per no fer clic. En arrencar tot està mut; l'app encenia el mòdul 1.</dd>
+<dt>Suma + dac~</dt><dd>Suma els 4 mòduls i treu el so mono pels dos canals.</dd>
+<dt>① Rellotge x</dt><dd>Valor del knob (0,001–50, "lento/rápido") dividit per 1 o 10 segons el switch. Multiplica tots els temps del mòdul: més gran = més lent.</dd>
+<dt>② Metro de to</dt><dd>A cada tic tria una nota nova i sorteja quant trigarà el següent tic (entre 0 i 100·x ms). El to canvia pel seu compte, fins i tot dins d'una nota.</dd>
+<dt>③ newFreq — el cor del Stokos</dt><dd>Divideix el rang en 10 bandes logarítmiques (de greus a aguts). Cada fader és la probabilitat d'aquella banda. Sorteja una banda segons els pesos (<code>weightRandom10</code>) i, dins la banda, una freqüència a l'atzar (<code>10bandEq</code>, <code>root10</code>). És un "equalitzador de probabilitat".</dd>
+<dt>④ freqRanges</dt><dd>Rang global 45–5000 Hz. Calcula fmin/fmax del mòdul a partir d'una freqüència central i una amplada. <span class="bug">Error: el fader d'amplada està mal connectat i l'amplada queda sempre al màxim.</span></dd>
+<dt>⑤ Oscil·lador</dt><dd>Hi ha sinus (<code>osc~</code>), triangle i quadrada (fets amb <code>phasor~</code>), però el selector no té control: sempre sona sinus.</dd>
+<dt>⑥ Bucle silenci / nota</dt><dd>Dos temporitzadors s'alternen. Silenci = (mínim + atzar(mínim × variabilitat)) × x. Nota = igual, amb els seus valors.</dd>
+<dt>⑦ Envolupant</dt><dd>Porta 0/1 amb rampa d'1 ms, sense atac ni release: dona el caràcter "puntillista". També envia l'estat perquè els altres mòduls el puguin seguir.</dd>
+<dt>⑧ VCA × volum</dt><dd>So × porta × volum fix (15/127).</dd>
+<dt>⑨ Presets Galletas</dt><dd>El selector rotatiu (12 posicions) carrega 6 valors: rellotge, (un sense ús), durada mínima de silenci i de nota, i les dues variabilitats.</dd>
+<dt>Sincronia mòduls 2–4</dt><dd>SWITCH_006/009/012: 0 = segueixen el ritme (notes i porta) del mòdul 1 i només canvien el to; 1 = rellotge propi.</dd>
+</dl>
+
+<h2>4. Errors de l'autor</h2>
+<ul class="bug">
+<li>El mòdul 1 usa l'envolupant i les bandes del mòdul 2.</li>
+<li>El mòdul 2 llegeix els faders de rang del mòdul 1 (FADER_011/012); els seus (023/024) no fan res.</li>
+<li>El switch de sincronia és un únic valor compartit pels mòduls 2–4.</li>
+<li>Controls sense connectar: FADER_023/024, KNOB_001/003/005/007, SWITCH_001/003/004/007/010.</li>
+</ul>
+</body></html>

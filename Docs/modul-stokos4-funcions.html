@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8"><title>Stokos-4 — un mòdul per dins</title>
+<style>
+body{font-family:system-ui,Segoe UI,sans-serif;max-width:980px;margin:28px auto;padding:0 20px;color:#222;line-height:1.55;background:#f7f7f5}
+h1{font-weight:500;font-size:26px;margin-bottom:4px}
+.sub{color:#666;margin-top:0}
+.n{border:1px solid #ccc;border-radius:10px;padding:12px 16px;margin:12px 0;background:#fff}
+.n .n{margin-left:18px}
+.l1{border-left:6px solid #534ab7}.l2{border-left:6px solid #1d9e75}.l3{border-left:6px solid #d85a30}.l4{border-left:6px solid #ba7517}
+h2{font-size:19px;font-weight:600;margin:0 0 6px}h3{font-size:16px;font-weight:600;margin:0 0 6px}h4{font-size:15px;font-weight:600;margin:0 0 6px}
+.k{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;margin-right:6px}
+.que{background:#e6f1fb;color:#0c447c}.perque{background:#eaf3de;color:#27500a}.ctl{background:#faeeda;color:#633806}.bug{background:#fcebeb;color:#791f1f}
+p{margin:6px 0}
+code{background:#eee;padding:0 4px;border-radius:3px;font-size:13px}
+.flow{background:#fff;border:1px solid #ccc;border-radius:10px;padding:14px 18px;font-size:15px}
+.flow b{color:#534ab7}
+.note{font-size:13px;color:#666}
+</style></head><body>
+
+<h1>Stokos-4 — com funciona un mòdul</h1>
+<p class="sub">Mòdul 1 del patch <code>stokos4.pd</code>. Els mòduls 2, 3 i 4 són iguals. Explicat de fora cap a dins: què fa cada peça i per què hi és.</p>
+
+<div class="flow">
+<p><b>La idea en una frase:</b> cada mòdul és una veu que toca notes soles i a l'atzar, però un atzar dirigit. Tu no tries les notes: tries <i>en quina zona de greus o aguts és més probable</i> que caiguin, i <i>com de llargues i separades</i> tendeixen a ser.</p>
+<p>Té dues cadenes independents que es troben al final:</p>
+<p>① <b>QUIN so</b> → triar una freqüència → oscil·lador<br>
+② <b>QUAN sona</b> → alternar nota / silenci → porta<br>
+③ El <b>VCA</b> les junta: el so només passa quan la porta és oberta.</p>
+<p class="note">Les explicacions de "per què" són la intenció de disseny que es dedueix del patch i de l'aparell original. On són interpretació meva, ho indico.</p>
+</div>
+
+<!-- ============ MÒDUL ============ -->
+<div class="n l1">
+<h2>MÒDUL (pd m1)</h2>
+<p><span class="k que">Què fa</span>Genera una veu monofònica: una seqüència de notes sinusoïdals amb tons i durades aleatoris.</p>
+<p><span class="k perque">Per què</span>El Stokos original és un sintetitzador <i>estocàstic</i> (d'aquí el nom: <i>stochos</i>, atzar). No és un instrument per tocar melodies, sinó per <i>esculpir probabilitats</i>. Tenir quatre veus iguals però independents permet crear textures: cada veu viu la seva vida dins els límits que li marques.</p>
+
+  <!-- RELLOTGE -->
+  <div class="n l2">
+  <h3>0 · Rellotge del mòdul (x)</h3>
+  <p><span class="k que">Què fa</span>Calcula un número <code>x</code> = valor del knob ÷ 1 o ÷ 10. Tots els temps del mòdul (velocitat de canvi de to i durades de notes i silencis) es multipliquen per <code>x</code>.</p>
+  <p><span class="k perque">Per què</span>Amb un sol control canvies el tempo general de la veu sense alterar-ne el caràcter. Les proporcions entre notes, silencis i canvis de to es mantenen, i tot va més ràpid o més lent alhora, com el "tempo" d'un seqüenciador. El switch ÷1 / ÷10 dona dues escales (lent / ràpid) perquè un sol knob no tindria prou resolució per a tot el recorregut.</p>
+  <p><span class="k ctl">Control</span>KNOB_002 (rellotge), SWITCH_002 (escala). També el canvia el preset.</p>
+  </div>
+
+  <!-- CADENA DE TO -->
+  <div class="n l2">
+  <h3>① Cadena del TO — quin so</h3>
+
+    <div class="n l3">
+    <h4>1a · Metro de canvi de to</h4>
+    <p><span class="k que">Què fa</span>Fa "tic" de manera irregular: a cada tic sorteja quant trigarà el següent (entre 0 i 100·x ms). Cada tic demana una freqüència nova.</p>
+    <p><span class="k perque">Per què</span>Si el to canviés a ritme fix sonaria mecànic. Amb un interval aleatori, el to "salta" de manera orgànica. A més, és independent de les notes: el to pot canviar <i>dins</i> d'una nota. Això fa glissandos trencats i gargots tímbrics, molt característics del Stokos. <span class="note">(interpretació)</span></p>
+    </div>
+
+    <div class="n l3">
+    <h4>1b · freqRanges — la finestra de freqüències</h4>
+    <p><span class="k que">Què fa</span>Defineix entre quines freqüències pot sonar el mòdul (fmin–fmax del mòdul) dins del rang global de 45–5000 Hz, a partir d'una <i>freqüència central</i> i una <i>amplada</i>.</p>
+    <p><span class="k perque">Per què</span>Perquè cada veu pugui ocupar el seu registre: una als greus, una altra als aguts, o totes superposades. És el primer nivell de control: "on" viu la veu.</p>
+    <p><span class="k ctl">Control</span>FADER_012 = central, FADER_011 = amplada (pensat així).</p>
+    <p><span class="k bug">Error</span>L'amplada està mal cablejada i sempre queda al màxim. Per tant, la finestra és sempre tot el rang i el fader de central no té efecte real.</p>
+    </div>
+
+    <div class="n l3">
+    <h4>1c · newFreq — triar la nota (el cor del Stokos)</h4>
+    <p><span class="k que">Què fa</span>Divideix la finestra de freqüències en 10 bandes i en tria una a l'atzar, però amb probabilitats que marquen els 10 faders. Després tria una freqüència qualsevol dins d'aquella banda.</p>
+    <p><span class="k perque">Per què</span>És un <b>equalitzador gràfic de probabilitat</b>: en lloc de pujar el volum dels greus, puges la <i>probabilitat</i> que les notes caiguin als greus. Si dibuixes una corba amb els faders, dibuixes la "forma" estadística de la melodia. Per això els faders tenen més sentit en grup que un per un.</p>
+    <p><span class="k ctl">Control</span>FADER_001…010 (de greus a aguts).</p>
+
+      <div class="n l4">
+      <h4>10bandEq — on comença i acaba cada banda</h4>
+      <p><span class="k que">Què fa</span>Calcula les 10 vores repartint el rang en escala <b>logarítmica</b>: cada banda cobreix la mateixa proporció de freqüència (com les bandes d'un EQ gràfic o les octaves d'un piano), no els mateixos Hz.</p>
+      <p><span class="k perque">Per què</span>L'oïda percep les alçades en proporció, no en Hz. Si les bandes fossin iguals en Hz, 9 de les 10 serien aguts i els greus quedarien amuntegats en una sola banda. Amb l'escala logarítmica cada fader controla un "tros" musicalment igual.</p>
+        <div class="n l4"><h4>root10 (subpeça)</h4><p><span class="k que">Què fa</span>Arrel desena d'un número. <span class="k perque">Per què</span>És l'eina matemàtica per partir el rang en 10 passos proporcionals: vora<sub>k</sub> = fmin × (fmax/fmin)<sup>k/10</sup>.</p></div>
+      <p><span class="k bug">Error</span>Al mòdul 1 calcula les bandes amb el rang del mòdul 2, i hi ha un desplaçament d'una banda (la primera no comença a fmin i l'última gairebé no té amplada).</p>
+      </div>
+
+      <div class="n l4">
+      <h4>weightRandom10 — el sorteig amb pesos</h4>
+      <p><span class="k que">Què fa</span>Converteix els 10 faders en percentatges que sumen 100 %, i llança una "ruleta" on cada banda té una porció proporcional al seu fader.</p>
+      <p><span class="k perque">Per què</span>És la manera de fer que l'atzar obeeixi: un fader al doble que un altre fa que aquella zona soni el doble de sovint. No importa el valor absolut dels faders, només la relació entre ells. Si en baixes nou a zero, la veu queda tancada en una sola banda.</p>
+        <div class="n l4"><h4>totalSum (subpeça)</h4><p><span class="k que">Què fa</span>Suma els 10 faders. <span class="k perque">Per què</span>Per normalitzar: cada fader ÷ total = la seva probabilitat. Es recalcula cada cop que mous un fader.</p></div>
+      </div>
+
+      <div class="n l4">
+      <h4>Freqüència dins la banda</h4>
+      <p><span class="k que">Què fa</span>Un cop triada la banda, sorteja una freqüència qualsevol entre les seves vores (en Hz enters).</p>
+      <p><span class="k perque">Per què</span>Les notes <i>no</i> són de cap escala musical: són freqüències contínues. És un so microtonal, "electrònic de laboratori", propi dels anys 70.</p>
+      </div>
+    </div>
+
+    <div class="n l3">
+    <h4>1d · Oscil·lador</h4>
+    <p><span class="k que">Què fa</span>Converteix la freqüència en so. N'hi ha tres: sinus, triangle i quadrada, i un selector per triar-ne un.</p>
+    <p><span class="k perque">Per què</span>El sinus és el so pur i net que deixa sentir sobretot les alçades i el ritme. El triangle i la quadrada (més brillants) hi són, segurament, per acostar-se al timbre de l'aparell real. <span class="note">(interpretació)</span></p>
+    <p><span class="k bug">Error</span>El selector no té cap control a l'app: sempre sona el sinus.</p>
+    <p class="note">Detall: el triangle i la quadrada es fabriquen combinant dues dents de serra (una pujant i una baixant). És un truc clàssic de Pd.</p>
+    </div>
+  </div>
+
+  <!-- CADENA DE RITME -->
+  <div class="n l2">
+  <h3>② Cadena del RITME — quan sona</h3>
+
+    <div class="n l3">
+    <h4>2a · Bucle nota / silenci</h4>
+    <p><span class="k que">Què fa</span>Dos temporitzadors que es passen el torn: un compta un silenci, l'altre una nota, i així indefinidament. Cada durada és <i>mínim + un extra aleatori</i>, tot multiplicat pel rellotge <code>x</code>.</p>
+    <p><span class="k perque">Per què</span>Separa dues coses que en música són diferents: <i>quant sona</i> i <i>quant calla</i>. Amb el mínim fixes el caràcter (notes curtes o llargues, silencis curts o llargs). Amb la variabilitat (0–1000 %) decideixes si el ritme és regular (0 %) o caòtic (molt %). Així pots anar de "pols constant" fins a "gotes de pluja".</p>
+    <p><span class="k ctl">Control</span>Només a través dels presets (val3–val6). No hi ha knobs directes per a aquests quatre valors.</p>
+    </div>
+
+    <div class="n l3">
+    <h4>2b · Envolupant (porta)</h4>
+    <p><span class="k que">Què fa</span>Obre (1) o tanca (0) el so amb una rampa d'1 ms.</p>
+    <p><span class="k perque">Per què</span>Sense atac ni caiguda: les notes comencen i acaben de cop, cosa que dona el so "puntillista" del Stokos. La rampa d'1 ms existeix només per evitar el clic digital. Envia també el seu estat perquè els mòduls 2–4 puguin seguir aquest ritme.</p>
+    <p><span class="k bug">Error</span>El mòdul 1 fa servir l'envolupant del mòdul 2 en lloc de la seva.</p>
+    </div>
+
+    <div class="n l3">
+    <h4>2c · Presets "Galletas"</h4>
+    <p><span class="k que">Què fa</span>Un selector de 12 posicions que carrega de cop 6 valors: rellotge, (un valor sense ús), durada mínima de silenci, durada mínima de nota, variabilitat de silencis i variabilitat de notes.</p>
+    <p><span class="k perque">Per què</span>Són "receptes de ritme" preparades. El panell té pocs controls de temps, i amb un sol gest canvies tot el comportament rítmic de la veu: de notes llarguíssimes i espaiades a ràfegues curtes. <span class="note">El nom "galletas" (galetes) és de l'autor del patch.</span></p>
+    <p><span class="k ctl">Control</span>R_SWITCH_001 (rotatiu de 12 posicions).</p>
+    </div>
+  </div>
+
+  <!-- SORTIDA -->
+  <div class="n l2">
+  <h3>③ Sortida — VCA i volum</h3>
+  <p><span class="k que">Què fa</span>Multiplica el so per la porta (so sí / so no) i per un volum fix (~12 %).</p>
+  <p><span class="k perque">Per què</span>El VCA és on les dues cadenes es troben: el to va canviant tota l'estona, però només se sent mentre la porta és oberta. El volum baix i fix evita la saturació quan sonen les quatre veus alhora.</p>
+  </div>
+
+  <!-- SYNC -->
+  <div class="n l2">
+  <h3>Només als mòduls 2–4 · Sincronia</h3>
+  <p><span class="k que">Què fa</span>Un switch tria si el mòdul fa servir el seu propi ritme o <i>copia el del mòdul 1</i>: les mateixes notes i silencis, però amb tons propis.</p>
+  <p><span class="k perque">Per què</span>Per fer "acords" o textures que respiren juntes: diverses veus que s'encenen i s'apaguen al mateix moment, però cadascuna en la seva zona de freqüències.</p>
+  <p><span class="k bug">Error</span>Els tres switches comparteixen un sol valor: l'últim que mous mana sobre tots tres.</p>
+  </div>
+</div>
+
+<div class="n l1">
+<h2>Fora dels mòduls (global)</h2>
+<p><b>Mute</b> per veu (rampa de 10 ms per evitar clics) · <b>Mescla</b> de les 4 veus en mono · <b>BANG</b> = reiniciar tot · <b>TimeSeed</b> = llavor a partir de la data i l'hora, perquè cada vegada que obres l'app comenci diferent.</p>
+</div>
+
+</body></html>
