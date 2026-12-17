@@ -148,6 +148,36 @@ def draw_frame(img):
         tint = 1 + RNG.uniform(-0.012, 0.012)
         col = shade(FRAME_COL * tint * (1 + peel), nx, ny, nz, spec=0.03, power=8, amb=0.55)
         put(img, win, col, cov(sd))
+    age_frame(img)
+
+
+def age_frame(img):
+    """Dirt in the corner against the plate, uneven grime, a few chips of paint."""
+    x0, y0, x1, y1 = PLATE
+    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    outside = (xs < x0) | (xs >= x1) | (ys < y0) | (ys >= y1)
+    dist = np.minimum.reduce([np.abs(xs - x0), np.abs(xs - x1), np.abs(ys - y0), np.abs(ys - y1)])
+    grime = np.exp(-dist / 10) * 0.16 + np.clip(noise(H, W, 120, 40) * 2.0 + 0.3, 0, 1) * 0.035
+    grime *= np.clip(0.8 + noise(H, W, 6, 1.5) * 1.0, 0, 1.2)
+    img *= (1 - grime * outside)[..., None] * (1 - outside[..., None] * np.array([0, 0.01, 0.03], np.float32) * grime[..., None] * 8)
+    chips = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(chips)
+    for _ in range(12):
+        side = RNG.integers(0, 4)
+        if side == 0:
+            x, y = x0 - RNG.uniform(0, 3), RNG.uniform(20, H - 20)          # chips sit on the edges
+        elif side == 1:
+            x, y = x1 + RNG.uniform(0, 3), RNG.uniform(20, H - 20)
+        elif side == 2:
+            x, y = RNG.uniform(x0, x1), y0 - RNG.uniform(0, 3)
+        else:
+            x, y = RNG.uniform(x0, x1), y1 + RNG.uniform(0, 3)
+        pts = [(x + np.cos(t) * RNG.uniform(1, 4), y + np.sin(t) * RNG.uniform(1, 3.5)) for t in np.linspace(0, 2 * np.pi, 9)[:-1]]
+        d.polygon(pts, fill=255)
+    c = np.asarray(chips.filter(ImageFilter.GaussianBlur(0.6)), np.float32)[..., None] / 255
+    bare = np.array([0.62, 0.62, 0.60], np.float32)          # aluminium under the paint, a dark rim
+    rim = np.asarray(chips.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.0)), np.float32)[..., None] / 255
+    img[:] = img * (1 - 0.35 * np.clip(rim - c, 0, 1)) * (1 - c) + bare * c
 
 
 def draw_plate(img):
@@ -178,6 +208,10 @@ def draw_plate(img):
     # diffuse reflection of a window: a soft bright zone on the satin metal
     refl = reflection_zone(h, w)
     col = col * (1 + 0.16 * refl[..., None]) + 0.05 * refl[..., None]
+    # the dark room reflected in the middle of the plate: a wide, irregular, very soft
+    # darkening, slightly cool, with the edges and the top left staying bright
+    dark = dark_reflection(h, w)
+    col *= (1 - 0.20 * dark)[..., None] * (1 + dark[..., None] * np.array([-0.02, -0.005, 0.03], np.float32))
     # fingerprints: grease scatters the light, dulling the reflection and hazing the dark parts
     prints = fingerprints(h, w)
     col = col * (1 - 0.25 * prints[..., None]) + 0.25 * prints[..., None] * 0.66
@@ -185,12 +219,17 @@ def draw_plate(img):
     img[y0:y1, x0:x1] = np.clip(col, 0, 1)
     SCRATCHES = scratch_mask()
     a = SCRATCHES[y0:y1, x0:x1, None]
-    img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - 0.30 * a) + 0.90 * 0.30 * a       # fine scratches catch the light
+    vis = (0.22 + 0.30 * dark)[..., None]                    # scratches stand out on the dark reflection
+    img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - vis * a) + 0.90 * vis * a       # fine scratches catch the light
     deep = deep_scratches()
     SCRATCHES = np.maximum(SCRATCHES, deep[0])
     groove, lit = deep[1][y0:y1, x0:x1, None], deep[2][y0:y1, x0:x1, None]
     img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - 0.7 * lit) + 0.95 * 0.7 * lit
     img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - 0.45 * groove)
+    imperfections(img, dark)
+    # dust and cloth wipes: a whitish film, seen mostly against the dark reflection
+    wipe = wipe_film(h, w) * (0.35 + 0.65 * dark)
+    img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - wipe[..., None]) + 0.80 * wipe[..., None]
     # the plate sits below the frame: dark seam, shadow under the top and left strips
     m = Image.new("L", (W, H), 255)
     ImageDraw.Draw(m).rectangle((x0 + 3, y0 + 4, x1 + 6, y1 + 6), fill=0)
@@ -219,6 +258,88 @@ def reflection_zone(h, w):
     r = np.asarray(small.resize((w, h), Image.BICUBIC), np.float32) / 255
     r *= np.clip(1 + noise(h, w, 140, 45) * 1.2, 0, 1.4)         # uneven where the finish is worn
     return np.clip(r, 0, 1)
+
+
+def dark_reflection(h, w):
+    """Where the plate mirrors the dark room: a big soft blob over the middle, its outline
+    torn by noise so it never reads as a shape. 0..1 in plate coordinates."""
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    u, v = xs / w, ys / h
+    e = np.sqrt(((u - 0.50) / 0.36) ** 2 + ((v - 0.42) / 0.30) ** 2)
+    e += noise(h, w, 300, 100) * 1.1 + noise(h, w, 120, 40) * 0.35
+    d = np.clip((1.15 - e) / 0.9, 0, 1)
+    d = d * d * (3 - 2 * d)
+    small = Image.fromarray((d * 255).astype(np.uint8)).resize((w // 8, h // 8), Image.BILINEAR)
+    small = small.filter(ImageFilter.GaussianBlur(6))
+    return np.asarray(small.resize((w, h), Image.BICUBIC), np.float32) / 255
+
+
+def wipe_film(h, w):
+    """Dust left by cloth wipes: overlapping arcs, smeared, plus a cloudy layer."""
+    lay = Image.new("L", (w // 2, h // 2), 0)
+    d = ImageDraw.Draw(lay)
+    for _ in range(40):
+        cx, cy = RNG.uniform(0, w / 2), RNG.uniform(0, h / 2)
+        r = RNG.uniform(60, 220)
+        a0 = RNG.uniform(0, 360)
+        for k in range(int(RNG.uniform(6, 16))):        # the fibres of one stroke of the cloth
+            rr = r + k * RNG.uniform(1.5, 3.5)
+            d.arc((cx - rr, cy - rr, cx + rr, cy + rr), a0, a0 + RNG.uniform(40, 110), fill=int(RNG.uniform(30, 90)), width=1)
+    film = np.asarray(lay.filter(ImageFilter.GaussianBlur(2.0)).resize((w, h), Image.BICUBIC), np.float32) / 255
+    cloud = np.clip(noise(h, w, 50, 18) * 3.0 + 0.2, 0, 1)
+    return np.clip(film * 0.22 + cloud * 0.07, 0, 0.25)
+
+
+def imperfections(img, dark):
+    """Small things that make it old: dents, corrosion pits, white oxide specks, dust,
+    water-spot rings. Drawn on the plate, under the parts."""
+    x0, y0, x1, y1 = PLATE
+    h, w = y1 - y0, x1 - x0
+    plate = img[y0:y1, x0:x1]
+    # dents: tiny dips in the sheet, lit on the side away from the light
+    for _ in range(28):
+        cx, cy = RNG.uniform(10, w - 10), RNG.uniform(10, h - 10)
+        r = RNG.uniform(3, 10)
+        el, ang = RNG.uniform(1, 1.6), RNG.uniform(0, np.pi)
+        R = int(r * el * 3)
+        X0, Y0, X1, Y1 = int(max(cx - R, 0)), int(max(cy - R, 0)), int(min(cx + R, w)), int(min(cy + R, h))
+        ys, xs = np.mgrid[Y0:Y1, X0:X1].astype(np.float32)
+        dx, dy = rot(xs - cx, ys - cy, ang)
+        dy = dy * el
+        g = np.exp(-(dx * dx + dy * dy) / (r * r))
+        gx, gy = -2 * dx / (r * r) * g, -2 * dy / (r * r) * g
+        gx, gy = rot(gx, gy, -ang)
+        # a dip: its slope facing the light is lit
+        delta = (gx * LIGHT[0] + gy * LIGHT[1]) * r * 0.20
+        plate[Y0:Y1, X0:X1] *= (1 + delta)[..., None]
+    # corrosion pits and specks, denser low down and near the edges
+    lay_d = Image.new("L", (w, h), 0)
+    lay_w = Image.new("L", (w, h), 0)
+    dd, dw = ImageDraw.Draw(lay_d), ImageDraw.Draw(lay_w)
+    for _ in range(1400):
+        x, y = RNG.uniform(0, w), RNG.uniform(0, h) ** 1.0
+        edge = min(x, y, w - x, h - y)
+        if RNG.random() > 0.35 + 0.65 * (y / h) ** 2 + 0.6 * np.exp(-edge / 120):
+            continue
+        r = RNG.uniform(0.4, 1.4)
+        if RNG.random() < 0.40:
+            dd.ellipse((x - r, y - r, x + r, y + r), fill=int(RNG.uniform(60, 150)))
+            if RNG.random() < 0.3:                       # white bloom around a pit
+                rr = r * RNG.uniform(2, 4)
+                dw.ellipse((x - rr, y - rr, x + rr, y + rr), fill=int(RNG.uniform(30, 70)))
+        else:
+            dw.ellipse((x - r, y - r, x + r, y + r), fill=int(RNG.uniform(60, 160)))
+    for _ in range(10):                                  # dried water spots: faint broken rings
+        x, y, r = RNG.uniform(100, w - 100), RNG.uniform(100, h - 100), RNG.uniform(14, 40)
+        a0 = RNG.uniform(0, 360)
+        for k in range(3):
+            a = a0 + k * 120 + RNG.uniform(0, 40)
+            dd.arc((x - r, y - r * RNG.uniform(0.8, 1.0), x + r, y + r), a, a + RNG.uniform(40, 100), fill=int(RNG.uniform(14, 30)), width=2)
+    pits = np.asarray(lay_d.filter(ImageFilter.GaussianBlur(0.5)), np.float32)[..., None] / 255
+    white = np.asarray(lay_w.filter(ImageFilter.GaussianBlur(0.7)), np.float32)[..., None] / 255
+    plate *= 1 - 0.55 * pits
+    plate[:] = plate * (1 - 0.5 * white) + 0.86 * 0.5 * white
+    img[y0:y1, x0:x1] = np.clip(plate, 0, 1)
 
 
 def fingerprints(h, w):
