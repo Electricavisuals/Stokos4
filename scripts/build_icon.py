@@ -1,9 +1,10 @@
-"""Builds the Android adaptive icon layers from the old app's launcher icon.
+r"""Builds the Android adaptive icon layers from the old app's launcher icon.
 
 Usage: python scripts/build_icon.py [<project root>]
 
-Input:  Assets/Stokos/Icon/ic_launcher.png (144x144, res/drawable-xxhdpi of the old app; full-bleed
-        cream panel with rounded transparent corners, no border).
+Input:  Assets/Stokos/Icon/icon-1024.png (1024x1024, the old app's icon master, copied from
+        E:\FEINES\Stokos-4_Virtual\RENDER\ICONS\; full-bleed cream panel with rounded transparent
+        corners, no border).
 Output: Assets/Stokos/Icon/Adaptive/{back,fore,mono}_<size>.png for every adaptive icon size Unity asks
         for (108 dp at xxxhdpi 432, xxhdpi 324, xhdpi 216, hdpi 162, mdpi 108, ldpi 81):
   back  cream ground, the panel's colour with a faint brushed grain
@@ -24,11 +25,13 @@ SIZES = [432, 324, 216, 162, 108, 81]
 
 
 def main(root):
-    icon = Image.open(f"{root}/Assets/Stokos/Icon/ic_launcher.png").convert("RGBA")
+    icon = Image.open(f"{root}/Assets/Stokos/Icon/icon-1024.png").convert("RGBA")
     a = np.asarray(icon).astype(np.float32)
 
     # Ground colour: the opaque pixels along the icon's edge.
-    edge = np.concatenate([a[4:-4, :3], a[4:-4, -3:], a[:3, 4:-4], a[-3:, 4:-4]], axis=None).reshape(-1, 4)
+    n = a.shape[0]
+    e, w = n // 30, max(3, n // 48)
+    edge = np.concatenate([a[e:-e, :w], a[e:-e, -w:], a[:w, e:-e], a[-w:, e:-e]], axis=None).reshape(-1, 4)
     edge = edge[edge[:, 3] > 250][:, :3]
     ground = np.median(edge, axis=0)
 

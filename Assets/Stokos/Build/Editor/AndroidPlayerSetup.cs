@@ -29,8 +29,8 @@ namespace Stokos.Build.Editor
 
         public const string MainScene = "Assets/Scenes/STOKOS4.unity";
 
-        // Launcher icon of the old app (144x144, res/drawable-xxhdpi), copied by scripts/build_ui_art.py.
-        public const string IconPath = "Assets/Stokos/Icon/ic_launcher.png";
+        // Icon master of the old app (1024x1024, from E:\FEINES\Stokos-4_Virtual\RENDER\ICONS\).
+        public const string IconPath = "Assets/Stokos/Icon/icon-1024.png";
         // Adaptive icon layers (Android 8+), one set per size, made from it by scripts/build_icon.py:
         // Adaptive/{back,fore,mono}_<size>.png (background, foreground, monochrome for themed icons).
         public const string AdaptiveFolder = "Assets/Stokos/Icon/Adaptive";
@@ -119,7 +119,7 @@ namespace Stokos.Build.Editor
         static bool IconsComplete()
         {
             var current = PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any);
-            if (current.Length == 0 || current[0] == null) return false;
+            if (current.Length == 0 || current[0] == null || AssetDatabase.GetAssetPath(current[0]) != IconPath) return false;
             foreach (var i in PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive))
             {
                 var t = i.GetTextures();
