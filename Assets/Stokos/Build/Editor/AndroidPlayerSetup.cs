@@ -147,7 +147,7 @@ namespace Stokos.Build.Editor
                 return;
             }
             PlayerSettings.Android.useCustomKeystore = true;
-            if (PlayerSettings.Android.keystoreName != KeystorePath) PlayerSettings.Android.keystoreName = KeystorePath;
+            if (!SamePath(PlayerSettings.Android.keystoreName, KeystorePath)) PlayerSettings.Android.keystoreName = KeystorePath;
             if (PlayerSettings.Android.keyaliasName != KeyAlias) PlayerSettings.Android.keyaliasName = KeyAlias;
         }
 
@@ -161,6 +161,10 @@ namespace Stokos.Build.Editor
             EditorUserBuildSettings.development = false;
         }
 
+        // Unity stores the keystore path with forward slashes.
+        static bool SamePath(string a, string b) =>
+            !string.IsNullOrEmpty(a) && string.Equals(a.Replace('\\', '/'), b.Replace('\\', '/'), System.StringComparison.OrdinalIgnoreCase);
+
         /// <summary>True when the project already has the settings of this file.</summary>
         static bool SettingsMatch() =>
             PlayerSettings.bundleVersion == Version &&
@@ -171,7 +175,7 @@ namespace Stokos.Build.Editor
             PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android) == ScriptingImplementation.IL2CPP &&
             PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) == ApplicationId &&
             (!System.IO.File.Exists(KeystorePath) ||
-             PlayerSettings.Android.useCustomKeystore && PlayerSettings.Android.keystoreName == KeystorePath &&
+             PlayerSettings.Android.useCustomKeystore && SamePath(PlayerSettings.Android.keystoreName, KeystorePath) &&
              PlayerSettings.Android.keyaliasName == KeyAlias) &&
             EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android &&
             EditorUserBuildSettings.buildAppBundle && !EditorUserBuildSettings.exportAsGoogleAndroidProject &&
