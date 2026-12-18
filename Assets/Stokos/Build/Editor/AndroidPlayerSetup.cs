@@ -58,7 +58,8 @@ namespace Stokos.Build.Editor
             PlayerSettings.bundleVersion = Version;
             ApplyIdentifiers();
 
-            PlayerSettings.Android.bundleVersionCode = VersionCode;
+            // Never lower it: every Google Play upload needs a higher versionCode (Stokos > Play Store > Bump Version Code).
+            PlayerSettings.Android.bundleVersionCode = System.Math.Max(PlayerSettings.Android.bundleVersionCode, VersionCode);
             PlayerSettings.Android.minSdkVersion = MinSdk;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)TargetSdk;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
