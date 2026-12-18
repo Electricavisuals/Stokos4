@@ -59,18 +59,21 @@ L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggle
 
 ## Botó "PRESET" (TOGGLE_008): presets
 - Botó ample a l'esquerra del "C" (x 706). A `topBar.png` s'hi ha obert un forat a mà, igual que els altres; `build_ui_art.py` ja el té a `SLOTS`, però no s'ha de tornar a executar perquè sobreescriuria els botons amples dibuixats per l'Albert.
-- Obre un desplegable (`PresetMenu`) sota el botó amb 4 caselles:
-  - un toc carrega el preset i tanca el menú;
-  - mantenir-la premuda 0,7 s hi desa el panell actual ("SAVED");
-  - un toc fora del menú el tanca;
-  - obrir l'ajuda o el Config també el tanca.
-- Estil segons la skin: paper de l'ajuda amb lletra OCR-A (foto), franja fosca (vectorial), negre i vermell (línia). L'últim preset carregat o desat surt destacat.
-- Un preset guarda tots els controls de so: faders, knobs, switches, galetes i encès/apagat dels mòduls. No guarda la skin, l'ajuda, el Config, el botó PRESET ni el bang (`PanelPresets.IsStored`). Format: `NOM=valor;…`, per nom de control. Es desa a `PlayerPrefs` (`stokos.preset.0..3`).
-- Presets de fàbrica (PROVISIONALS, s'han d'afinar d'oïda). Quan l'usuari desa en una casella, passa a dir-se "USER n".
-  1. ORIGINAL: el panell com a la foto.
-  2. LOW: més pes a les bandes greus, rellotges lents, sinus, mòduls 1-2.
-  3. HIGH: més pes a les bandes agudes, rellotges més ràpids, triangle, mòduls 1 i 3.
-  4. STORM: bandes alternes, rellotges ràpids, quadrada, els 4 mòduls.
+- Els presets són **per mòdul**: un preset és el so d'un sol mòdul (10 faders de banda, centre i amplada, galeta, knob de rellotge, knob de nota, rang del rellotge i forma d'ona). Es desa des de qualsevol mòdul i es carrega a qualsevol mòdul: per exemple, una melodia al 1 i una textura al 3. Es guarda per rol (`BandWeight0..9`, `ClockSpeed`…), no per nom de control (`PanelPresets.Key`).
+- Obre un desplegable (`PresetMenu`) sota el botó:
+  - a dalt, el selector de mòdul 1 2 3 4;
+  - a sota, 4 caselles compartides per tots els mòduls.
+- Gestos:
+  - un toc a una casella la carrega al mòdul triat, encén el mòdul i tanca el menú;
+  - mantenir-la premuda 0,7 s hi desa el mòdul triat ("SAVED");
+  - un toc fora del menú el tanca; obrir l'ajuda o el Config també.
+- Estil segons la skin: paper de l'ajuda amb lletra OCR-A (foto), franja fosca (vectorial), negre i vermell (línia). Queden destacats el mòdul triat i l'últim preset carregat o desat en aquell mòdul.
+- No es guarda: l'encès/apagat del mòdul (carregar l'encén), els controls sense funció (SWITCH_001), els toggles de la UI ni el bang. El selector "segueix el mòdul 1" sí que es guarda; el mòdul 1 no en té i l'ignora. Es desa a `PlayerPrefs` (`stokos.modulepreset.0..3`).
+- Presets de fàbrica (PROVISIONALS, s'han d'afinar d'oïda). La resta de controls conserven el valor de la foto d'aquell mòdul. Quan l'usuari desa en una casella, passa a dir-se "USER n".
+  1. ORIGINAL: el mòdul com a la foto.
+  2. MELODY: pes a les bandes mitjanes (3-6), rellotge moderat, sinus.
+  3. TEXTURE: totes les bandes, rellotge ràpid, triangle.
+  4. DRONE: només les bandes greus (0-2), rellotge lent, sinus.
 - Tests: `Tests/Editor/PanelPresetsTests.cs`.
 
 ## Botó "CONFIG" (TOGGLE_007): sortides i reverb

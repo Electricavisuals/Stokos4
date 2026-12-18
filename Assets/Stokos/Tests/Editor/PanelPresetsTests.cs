@@ -4,7 +4,7 @@ using UnityEditor;
 
 namespace Stokos.Panel.Tests
 {
-    /// <summary>Preset data: capture/apply round trip, what is stored, factory presets (no PlayerPrefs used).</summary>
+    /// <summary>Module presets: capture/apply, moving a sound to another module, factory presets (no PlayerPrefs used).</summary>
     public sealed class PanelPresetsTests
     {
         const string CsvPath = "Assets/Stokos/Data/Resources/CONTROLS.csv";
@@ -17,64 +17,75 @@ namespace Stokos.Panel.Tests
             Assert.IsNotNull(_layout);
         }
 
-        void AssertSameStored(PanelState a, PanelState b)
+        int Index(PanelState s, int module, ControlRole role, int roleIndex = -1) => s.IndexOf(module, role, roleIndex);
+
+        [Test]
+        public void EveryModuleHasTheSameKeys()
         {
-            for (int i = 0; i < a.Count; i++)
-                if (PanelPresets.IsStored(_layout.controls[i]))
-                    Assert.AreEqual(a[i], b[i], 1e-6f, _layout.controls[i].name);
+            string Keys(int m) => string.Join(",", _layout.controls
+                .Where(c => c.module == m && PanelPresets.IsStored(c) && c.role != ControlRole.FollowModule1)
+                .Select(PanelPresets.Key).OrderBy(k => k));
+            for (int m = 2; m <= 4; m++) Assert.AreEqual(Keys(1), Keys(m), $"module {m}");
+            Assert.AreEqual(17, _layout.controls.Count(c => c.module == 1 && PanelPresets.IsStored(c)),
+                "10 bands, centre, width, galeta, clock, note, clock range, waveform");
         }
 
         [Test]
-        public void CaptureThenApplyRestoresThePanel()
+        public void ASoundMovesToAnotherModule()
         {
-            var a = new PanelState(_layout);
-            a.Set(a.IndexOf("FADER_005"), 0.123f);
-            a.Set(a.IndexOf("KNOB_004"), 0.77f);
-            a.Set(a.IndexOf("SWITCH_003"), 2);
-            a.Set(a.IndexOf("R_SWITCH_002"), 7);
-            a.Set(a.IndexOf("TOGGLE_005"), 1);
-            string data = new PanelPresets(a).Capture();
+            var s = new PanelState(_layout);
+            var p = new PanelPresets(s);
+            s.Set(Index(s, 1, ControlRole.BandWeight, 4), 0.123f);
+            s.Set(Index(s, 1, ControlRole.ClockSpeed), 0.77f);
+            s.Set(Index(s, 1, ControlRole.Waveform), 2);
+            s.Set(Index(s, 1, ControlRole.TimePreset), 7);
+            string data = p.Capture(1);
 
-            var b = new PanelState(_layout);
-            new PanelPresets(b).Apply(data);
-            AssertSameStored(a, b);
+            float other = s[Index(s, 2, ControlRole.BandWeight, 4)];
+            p.Apply(3, data);
+            Assert.AreEqual(0.123f, s[Index(s, 3, ControlRole.BandWeight, 4)], 1e-6f);
+            Assert.AreEqual(0.77f, s[Index(s, 3, ControlRole.ClockSpeed)], 1e-6f, "the stored knob wins over the galeta");
+            Assert.AreEqual(2f, s[Index(s, 3, ControlRole.Waveform)]);
+            Assert.AreEqual(7f, s[Index(s, 3, ControlRole.TimePreset)]);
+            Assert.AreEqual(other, s[Index(s, 2, ControlRole.BandWeight, 4)], "other modules untouched");
         }
 
         [Test]
-        public void UiTogglesAndBangAreNotStored()
+        public void TogglesAndBangAreNotStored()
         {
-            string data = new PanelPresets(new PanelState(_layout)).Capture();
-            foreach (var name in new[] { "TOGGLE_001", "TOGGLE_006", "TOGGLE_007", "TOGGLE_008", "BANG" })
-                StringAssert.DoesNotContain(name + "=", data);
-            StringAssert.Contains("TOGGLE_002=", data); // module on/off is part of the sound
+            string data = new PanelPresets(new PanelState(_layout)).Capture(1);
+            StringAssert.DoesNotContain("Mute=", data);
+            StringAssert.DoesNotContain("Unassigned=", data);
+            StringAssert.Contains("BandWeight9=", data);
         }
 
         [Test]
         public void ApplyIgnoresUnknownAndMalformedEntries()
         {
             var s = new PanelState(_layout);
-            float before = s[s.IndexOf("FADER_001")];
-            new PanelPresets(s).Apply("NOPE=1;FADER_001=abc;;=3;TOGGLE_001=2");
-            Assert.AreEqual(before, s[s.IndexOf("FADER_001")]);
-            Assert.AreEqual(0f, s[s.IndexOf("TOGGLE_001")], "UI toggles are never set by a preset");
+            int f = Index(s, 2, ControlRole.BandWeight, 0);
+            float before = s[f];
+            new PanelPresets(s).Apply(2, "NOPE=1;BandWeight0=abc;;=3;Mute=0");
+            Assert.AreEqual(before, s[f]);
         }
 
         [Test]
-        public void FactoryOriginalIsThePhotoPanel()
+        public void FactoryOriginalIsTheModuleAsInThePhoto()
         {
             var s = new PanelState(_layout);
             var p = new PanelPresets(s);
-            s.Set(s.IndexOf("FADER_010"), 0.95f);
-            s.Set(s.IndexOf("SWITCH_006"), 2);
-            p.Apply(p.Factory(0));
-            AssertSameStored(new PanelState(_layout), s);
+            int f = Index(s, 4, ControlRole.BandWeight, 6);
+            float photo = s[f];
+            s.Set(f, photo > 0.5f ? 0.1f : 0.9f);
+            p.Apply(4, p.Factory(0, 4));
+            Assert.AreEqual(photo, s[f], 1e-6f);
         }
 
         [Test]
         public void FactoryPresetsAreDifferent()
         {
             var p = new PanelPresets(new PanelState(_layout));
-            var all = Enumerable.Range(0, PanelPresets.SlotCount).Select(p.Factory).ToList();
+            var all = Enumerable.Range(0, PanelPresets.SlotCount).Select(slot => p.Factory(slot, 2)).ToList();
             Assert.AreEqual(PanelPresets.SlotCount, all.Distinct().Count());
             Assert.AreEqual(PanelPresets.SlotCount, PanelPresets.FactoryNames.Length);
         }

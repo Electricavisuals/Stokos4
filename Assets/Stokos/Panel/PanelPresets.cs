@@ -7,26 +7,29 @@ using UnityEngine;
 namespace Stokos.Panel
 {
     /// <summary>
-    /// Four preset slots of the whole panel (the "PRESET" button of the top strip).
-    /// A preset holds every sound control (faders, knobs, switches, rotaries, module on/off),
-    /// not the UI toggles (skin, help, config, presets) nor the bang.
+    /// Four module preset slots (the "PRESET" button of the top strip). A preset is the sound of ONE
+    /// module (its 10 band faders, range faders, clock knob, note knob, galeta, switches), saved from
+    /// any module and loadable into any module: e.g. a melody on module 1 and a texture on module 3.
+    /// Not stored: the module's on/off toggle (loading switches the module on), unassigned controls,
+    /// the UI toggles and the bang.
     /// Each slot starts with a factory preset; saving overwrites it in PlayerPrefs
     /// (<see cref="Reset"/> brings the factory one back).
-    /// Data format: "CONTROL_NAME=value;..." (invariant culture), by name so it survives layout changes.
+    /// Data format: "ROLE=value;..." by role (band faders "BandWeight0".."BandWeight9"), invariant
+    /// culture, so a preset fits every module.
     /// </summary>
     public sealed class PanelPresets
     {
         public const int SlotCount = 4;
-        const string PrefsKey = "stokos.preset.";
+        public const int ModuleCount = 4;
+        const string PrefsKey = "stokos.modulepreset.";
 
         /// <summary>Factory presets. PROVISIONAL: the sound of 2-4 is a first guess, to be tuned by ear.</summary>
-        public static readonly string[] FactoryNames = { "ORIGINAL", "LOW", "HIGH", "STORM" };
+        public static readonly string[] FactoryNames = { "ORIGINAL", "MELODY", "TEXTURE", "DRONE" };
 
         readonly PanelState _state;
-        readonly Dictionary<string, int> _byName = new Dictionary<string, int>();
-
-        /// <summary>Last slot loaded or saved, or -1.</summary>
-        public int Current { get; private set; } = -1;
+        // Per module (1..4): role key -> control index.
+        readonly Dictionary<string, int>[] _byKey = new Dictionary<string, int>[ModuleCount + 1];
+        readonly int[] _current = { -1, -1, -1, -1, -1 };
 
         /// <summary>Raised after a slot is loaded, saved or reset.</summary>
         public event Action Changed;
@@ -34,33 +37,46 @@ namespace Stokos.Panel
         public PanelPresets(PanelState state)
         {
             _state = state ?? throw new ArgumentNullException(nameof(state));
+            for (int m = 1; m <= ModuleCount; m++) _byKey[m] = new Dictionary<string, int>();
             var list = state.Layout.controls;
-            for (int i = 0; i < list.Count; i++) _byName[list[i].name] = i;
+            for (int i = 0; i < list.Count; i++)
+                if (IsStored(list[i])) _byKey[list[i].module][Key(list[i])] = i;
         }
 
-        /// <summary>True for the controls a preset holds.</summary>
+        /// <summary>True for the controls a module preset holds.</summary>
         public static bool IsStored(PanelControlDef c) =>
-            c.kind != ControlKind.Bang &&
-            c.role != ControlRole.Skin && c.role != ControlRole.Help &&
-            c.role != ControlRole.Config && c.role != ControlRole.Presets;
+            c.module >= 1 && c.module <= ModuleCount &&
+            c.kind != ControlKind.Toggle && c.kind != ControlKind.Bang &&
+            c.role != ControlRole.Unassigned;
+
+        /// <summary>Module-independent name of a control: its role (band faders with their band).</summary>
+        public static string Key(PanelControlDef c) =>
+            c.role == ControlRole.BandWeight ? "BandWeight" + c.roleIndex.ToString(CultureInfo.InvariantCulture) : c.role.ToString();
+
+        /// <summary>Last slot loaded into or saved from a module, or -1.</summary>
+        public int Current(int module) => module >= 1 && module <= ModuleCount ? _current[module] : -1;
 
         /// <summary>True when the slot holds a preset saved by the user.</summary>
         public bool IsUser(int slot) => PlayerPrefs.HasKey(PrefsKey + slot);
 
         public string Name(int slot) => IsUser(slot) ? $"USER {slot + 1}" : FactoryNames[slot];
 
-        public void Load(int slot)
+        /// <summary>Loads a slot into a module and switches the module on.</summary>
+        public void Load(int slot, int module)
         {
-            Apply(IsUser(slot) ? PlayerPrefs.GetString(PrefsKey + slot) : Factory(slot));
-            Current = slot;
+            Apply(module, IsUser(slot) ? PlayerPrefs.GetString(PrefsKey + slot) : Factory(slot, module));
+            int mute = _state.IndexOf(module, ControlRole.Mute);
+            if (mute >= 0) _state.Set(mute, 1f);
+            _current[module] = slot;
             Changed?.Invoke();
         }
 
-        public void Save(int slot)
+        /// <summary>Saves a module's sound into a slot.</summary>
+        public void Save(int slot, int module)
         {
-            PlayerPrefs.SetString(PrefsKey + slot, Capture());
+            PlayerPrefs.SetString(PrefsKey + slot, Capture(module));
             PlayerPrefs.Save();
-            Current = slot;
+            _current[module] = slot;
             Changed?.Invoke();
         }
 
@@ -72,32 +88,30 @@ namespace Stokos.Panel
             Changed?.Invoke();
         }
 
-        /// <summary>The stored controls of the current panel state.</summary>
-        public string Capture()
+        /// <summary>The stored controls of a module, by role.</summary>
+        public string Capture(int module)
         {
             var sb = new StringBuilder();
             var list = _state.Layout.controls;
             for (int i = 0; i < list.Count; i++)
             {
-                if (!IsStored(list[i])) continue;
-                if (sb.Length > 0) sb.Append(';');
-                sb.Append(list[i].name).Append('=').Append(_state[i].ToString("R", CultureInfo.InvariantCulture));
+                if (list[i].module != module || !IsStored(list[i])) continue;
+                Append(sb, Key(list[i]), _state[i]);
             }
             return sb.ToString();
         }
 
-        /// <summary>Sets the panel from preset data, in layout order (rotaries before the clock knobs,
-        /// so the stored knob wins). Unknown names are skipped; controls not in the data keep their value.</summary>
-        public void Apply(string data)
+        /// <summary>Sets a module from preset data, in layout order (the galeta before the clock knob,
+        /// so the stored knob wins). Unknown keys are skipped; controls not in the data keep their value.</summary>
+        public void Apply(int module, string data)
         {
-            if (string.IsNullOrEmpty(data)) return;
+            if (string.IsNullOrEmpty(data) || module < 1 || module > ModuleCount) return;
             var values = new float?[_state.Count];
             foreach (var pair in data.Split(';'))
             {
                 int eq = pair.IndexOf('=');
                 if (eq <= 0) continue;
-                if (!_byName.TryGetValue(pair.Substring(0, eq), out int index)) continue;
-                if (!IsStored(_state.Layout.controls[index])) continue;
+                if (!_byKey[module].TryGetValue(pair.Substring(0, eq), out int index)) continue;
                 if (float.TryParse(pair.Substring(eq + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out float v))
                     values[index] = v;
             }
@@ -106,45 +120,48 @@ namespace Stokos.Panel
         }
 
         /// <summary>
-        /// Factory preset of a slot: the panel as in the photo (initial values), and three variations
-        /// of it. 1 ORIGINAL: the photo. 2 LOW: weight on the low bands, slow clocks, sine, modules 1-2.
-        /// 3 HIGH: weight on the high bands, quicker clocks, triangle, modules 1 and 3.
-        /// 4 STORM: alternating bands, fast clocks, square, all four modules.
+        /// Factory preset of a slot for a module. 1 ORIGINAL: the module as in the photo.
+        /// 2 MELODY: weight on the middle bands, moderate clock, sine.
+        /// 3 TEXTURE: every band, fast clock, triangle.
+        /// 4 DRONE: the lowest bands only, slow clock, sine.
+        /// Other controls keep the module's photo values.
         /// </summary>
-        public string Factory(int slot)
+        public string Factory(int slot, int module)
         {
             var sb = new StringBuilder();
             foreach (var c in _state.Layout.controls)
             {
-                if (!IsStored(c)) continue;
-                float v = FactoryValue(slot, c);
-                if (sb.Length > 0) sb.Append(';');
-                sb.Append(c.name).Append('=').Append(v.ToString("R", CultureInfo.InvariantCulture));
+                if (c.module != module || !IsStored(c)) continue;
+                Append(sb, Key(c), FactoryValue(slot, c));
             }
             return sb.ToString();
         }
 
+        static void Append(StringBuilder sb, string key, float v)
+        {
+            if (sb.Length > 0) sb.Append(';');
+            sb.Append(key).Append('=').Append(v.ToString("R", CultureInfo.InvariantCulture));
+        }
+
         static float FactoryValue(int slot, PanelControlDef c)
         {
-            float v = c.initialValue;
-            if (slot <= 0 || slot >= SlotCount) return v;
-            float b = c.roleIndex / 9f; // band 0 (low) .. 9 (high)
+            if (slot <= 0 || slot >= SlotCount) return c.initialValue;
+            int band = c.roleIndex; // 0 (low) .. 9 (high)
             switch (c.role)
             {
                 case ControlRole.BandWeight:
-                    return slot == 1 ? 1f - 0.9f * b
-                         : slot == 2 ? 0.1f + 0.9f * b
-                         : c.roleIndex % 2 == 0 ? 0.9f : 0.3f;
+                    switch (slot)
+                    {
+                        case 1: return band >= 3 && band <= 6 ? (band == 4 || band == 5 ? 1f : 0.6f) : 0.05f;
+                        case 2: return 0.8f;
+                        default: return band <= 2 ? 1f : 0f;
+                    }
                 case ControlRole.ClockSpeed:
-                    return slot == 1 ? 0.3f : slot == 2 ? 0.62f : 0.85f;
+                    return slot == 1 ? 0.45f : slot == 2 ? 0.9f : 0.1f;
                 case ControlRole.Waveform:
-                    return slot - 1; // 0 sine, 1 triangle, 2 square
-                case ControlRole.Mute:
-                    return slot == 1 ? (c.module <= 2 ? 1f : 0f)
-                         : slot == 2 ? (c.module == 1 || c.module == 3 ? 1f : 0f)
-                         : 1f;
+                    return slot == 2 ? 1f : 0f; // 0 sine, 1 triangle
                 default:
-                    return v;
+                    return c.initialValue;
             }
         }
     }

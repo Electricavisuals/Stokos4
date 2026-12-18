@@ -56,7 +56,7 @@ Comportaments especials que sí cal conservar:
 - TOGGLE_001 (índex 74, botó "C"): tria la skin. Un toc alterna `hardware.png` / `hardwareclean.png` (com l'original); en una ràfega (≤ 1 s entre tocs), el tercer toc passa a la skin vectorial i el quart a la skin "línia" (negre, rectangles arrodonits i barres en crema i vermell); des d'una vectorial, un toc torna a la foto. Decidit per l'Albert el 2026-12-17.
 - TOGGLE_006 (índex 79): mostra `help.png` (només es veuen els toggles).
 - TOGGLE_007 (índex 80, nou a la V2): botó ample "CONFIG", pàgina de sortides (mono/estèreo/quad, ruteig per cables) i reverb. Franja superior un 30% més llarga (`scripts/build_ui_art.py`). Vegeu `Docs/ui.md`.
-- TOGGLE_008 (índex 81, nou a la V2): botó ample "PRESET" a l'esquerra del "C", desplegable amb 4 presets (toc = carregar, mantenir = desar). Vegeu `Docs/ui.md`.
+- TOGGLE_008 (índex 81, nou a la V2): botó ample "PRESET" a l'esquerra del "C", desplegable amb selector de mòdul i 4 presets **per mòdul** (un toc carrega al mòdul triat, mantenir premut desa; un so es pot passar d'un mòdul a un altre). Decidit per l'Albert el 2026-12-18. Vegeu `Docs/ui.md`.
 - TOGGLE_002 (índex 75): mòdul 1 encès en arrencar.
 - Crèdit inicial lliscant: "Stokos 4 synth, by Lluís Callejo (1974), Virtual release by Albert Callejo Amat".
 
