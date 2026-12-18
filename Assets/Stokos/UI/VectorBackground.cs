@@ -28,6 +28,7 @@ namespace Stokos.UI
         readonly Rect[] _modules = new Rect[5];
         readonly Label _tag;
         readonly Label[] _numbers = new Label[5];
+        readonly bool[] _moduleOn = { true, true, true, true, true };
         bool _line;
 
         public VectorBackground(PanelLayout layout)
@@ -97,6 +98,15 @@ namespace Stokos.UI
             Add(tag);
         }
 
+        /// <summary>Line skin: a switched-off module's frame and number fade.</summary>
+        public void SetModuleOn(int module, bool on)
+        {
+            if (module < 1 || module > 4 || _moduleOn[module] == on) return;
+            _moduleOn[module] = on;
+            if (_numbers[module] != null) _numbers[module].style.color = on ? LineTheme.Red : VectorTheme.WithAlpha(LineTheme.Red, 0.3f);
+            MarkDirtyRepaint();
+        }
+
         void SeparateVertically(int upper, int lower)
         {
             Rect a = _modules[upper], b = _modules[lower];
@@ -132,7 +142,8 @@ namespace Stokos.UI
             if (_line)
             {
                 for (int m = 1; m <= 4; m++)
-                    if (_modules[m].width > 0f) LineTheme.Stroke(p, _modules[m], 26f, LineTheme.Frame, 2f);
+                    if (_modules[m].width > 0f)
+                        LineTheme.Stroke(p, _modules[m], 26f, _moduleOn[m] ? LineTheme.Frame : VectorTheme.WithAlpha(LineTheme.Frame, 0.35f), 2f);
                 return;
             }
             VectorTheme.FillRoundRect(p, LeftEar, 28f, VectorTheme.Strip);

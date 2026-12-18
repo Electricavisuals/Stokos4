@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Stokos.Core;
 using Stokos.Panel;
 using UnityEngine;
@@ -32,6 +33,11 @@ namespace Stokos.UI
         readonly ControlElement[] _controls;
         readonly Label _credit;
         readonly int _skinIndex, _helpIndex, _configIndex, _presetsIndex;
+        /// <summary>On/off toggle of each module (1..4), or -1.</summary>
+        readonly int[] _muteIndex = new int[StokosEngine.ModuleCount + 1];
+
+        /// <summary>Opacity of a switched-off module's controls in the vector skins.</summary>
+        const float OffModuleOpacity = 0.28f;
 
         /// <summary>The four preset slots of the "PRESET" button.</summary>
         public PanelPresets Presets { get; }
@@ -92,6 +98,15 @@ namespace Stokos.UI
             _helpIndex = state.IndexOf(0, ControlRole.Help);
             _configIndex = state.IndexOf(0, ControlRole.Config);
             _presetsIndex = state.IndexOf(0, ControlRole.Presets);
+            _muteIndex[0] = -1;
+            for (int m = 1; m < _muteIndex.Length; m++) _muteIndex[m] = state.IndexOf(m, ControlRole.Mute);
+
+            // Fade, not jump, when a module is switched on or off.
+            foreach (var c in _controls)
+            {
+                c.style.transitionProperty = new List<StylePropertyName> { new StylePropertyName("opacity") };
+                c.style.transitionDuration = new List<TimeValue> { new TimeValue(0.25f, TimeUnit.Second) };
+            }
 
             // Preset drop-down, under its button, above everything but the credit.
             Presets = new PanelPresets(state);
@@ -147,6 +162,7 @@ namespace Stokos.UI
             // The preset menu closes when a page opens.
             if (value > 0.5f && (index == _helpIndex || index == _configIndex) && _presetsIndex >= 0) _state.Set(_presetsIndex, 0);
             if (index == _skinIndex || index == _helpIndex || index == _configIndex || index == _presetsIndex) UpdateSkin();
+            else if (c.Def.role == ControlRole.Mute) UpdateModuleLights();
         }
 
         /// <summary>Audio device channel count, shown on the configuration page.</summary>
@@ -190,6 +206,7 @@ namespace Stokos.UI
             _config.SetVector(Skin == SkinControl.Vector || Skin == SkinControl.Line);
             _config.style.display = ConfigOn ? DisplayStyle.Flex : DisplayStyle.None;
             _presetMenu.SetSkin(vector, line);
+            UpdateModuleLights();
             _presetMenu.style.display = PresetsOn ? DisplayStyle.Flex : DisplayStyle.None;
             if (ConfigOn) _config.Refresh();
 
@@ -201,6 +218,24 @@ namespace Stokos.UI
                 bool page = help || ConfigOn;
                 c.style.display = !page || c.Def.kind == ControlKind.Toggle ? DisplayStyle.Flex : DisplayStyle.None;
             }
+        }
+
+        bool ModuleOn(int module) =>
+            module < 1 || module >= _muteIndex.Length || _muteIndex[module] < 0 || _state[_muteIndex[module]] > 0.5f;
+
+        /// <summary>
+        /// Vector skins: a switched-off module (its top-strip toggle off) fades out, controls and frame;
+        /// it lights up again when switched on. The photo skins show the panel as it is.
+        /// </summary>
+        void UpdateModuleLights()
+        {
+            bool vector = Skin == SkinControl.Vector || Skin == SkinControl.Line;
+            foreach (var c in _controls)
+            {
+                bool dim = vector && c.Def.kind != ControlKind.Toggle && !ModuleOn(c.Def.module);
+                c.style.opacity = dim ? OffModuleOpacity : 1f;
+            }
+            for (int m = 1; m < _muteIndex.Length; m++) _vectorBackground.SetModuleOn(m, ModuleOn(m));
         }
 
         void FitPanel()
