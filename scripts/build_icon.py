@@ -13,6 +13,9 @@ Output: Assets/Stokos/Icon/Adaptive/{back,fore,mono}_<size>.png for every adapti
   mono  monochrome layer (Android 13 themed icons): white, alpha = how much darker than the cream panel
         each pixel is (faders, switches, knob rim, writing)
 Each size is resampled from a 432 master (Lanczos), so the small ones stay sharp.
+Also the Android TV adaptive banner, Adaptive/banner_{back,fore}_<width>.png (640x360 .. 160x90):
+  back  the panel photo (Art/Panel/hardware.png) cropped to 16:9
+  fore  empty (the photo already carries the name)
 """
 import os
 import sys
@@ -22,6 +25,7 @@ from PIL import Image, ImageFilter
 MASTER = 432        # 108 dp at xxxhdpi
 ICON_DP = 58        # inside the 66 dp safe zone, so a circle mask keeps the corners (R2, fader tops)
 SIZES = [432, 324, 216, 162, 108, 81]
+BANNERS = [(640, 360), (480, 270), (320, 180), (240, 135), (160, 90)]
 
 
 def main(root):
@@ -68,7 +72,15 @@ def main(root):
     for size in SIZES:
         for name, img in (("back", back), ("fore", fore), ("mono", mono)):
             (img if size == MASTER else img.resize((size, size), Image.LANCZOS)).save(f"{out}/{name}_{size}.png")
-    print("ground", ground.round().astype(int).tolist(), "->", out, len(SIZES) * 3, "files")
+
+    panel = Image.open(f"{root}/Assets/Stokos/Art/Panel/hardware.png").convert("RGB")
+    pw, ph = panel.size
+    h = pw * 9 // 16
+    panel = panel.crop((0, (ph - h) // 2, pw, (ph - h) // 2 + h))
+    for w, h in BANNERS:
+        panel.resize((w, h), Image.LANCZOS).save(f"{out}/banner_back_{w}.png")
+        Image.new("RGBA", (w, h), (0, 0, 0, 0)).save(f"{out}/banner_fore_{w}.png")
+    print("ground", ground.round().astype(int).tolist(), "->", out, len(SIZES) * 3 + len(BANNERS) * 2, "files")
 
 
 if __name__ == "__main__":

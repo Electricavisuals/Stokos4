@@ -35,14 +35,18 @@ namespace Stokos.Build.Editor
         // Adaptive/{back,fore,mono}_<size>.png (background, foreground, monochrome for themed icons).
         public const string AdaptiveFolder = "Assets/Stokos/Icon/Adaptive";
         static readonly string[] AdaptiveLayers = { "back", "fore", "mono" };
+        // Android TV banner (Adaptive/banner_{back,fore}_<width>.png): the panel photo.
+        static readonly string[] BannerLayers = { "banner_back", "banner_fore" };
 
         static AndroidPlayerSetup()
         {
             // After a compile: fill the icons if the project has none (default or adaptive).
             EditorApplication.delayCall += () =>
             {
-                if (Application.isBatchMode || IconsComplete()) return;
-                if (ApplyIcons()) AssetDatabase.SaveAssets();
+                if (Application.isBatchMode) return;
+                bool changed = ApplyIdentifiers();
+                if (!IconsComplete()) changed |= ApplyIcons();
+                if (changed) AssetDatabase.SaveAssets();
             };
         }
 
@@ -52,7 +56,7 @@ namespace Stokos.Build.Editor
             PlayerSettings.companyName = CompanyName;
             PlayerSettings.productName = ProductName;
             PlayerSettings.bundleVersion = Version;
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, ApplicationId);
+            ApplyIdentifiers();
 
             PlayerSettings.Android.bundleVersionCode = VersionCode;
             PlayerSettings.Android.minSdkVersion = MinSdk;
@@ -92,27 +96,48 @@ namespace Stokos.Build.Editor
             }
             PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
 
-            var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive);
+            string adaptive = SetLayers(AndroidPlatformIconKind.Adaptive, AdaptiveLayers);
+            string banner = SetLayers(AndroidPlatformIconKind.AdaptiveBanner, BannerLayers);
+            Debug.Log($"[Stokos] App icon set (adaptive {adaptive}, TV banner {banner}).");
+            return true;
+        }
+
+        /// <summary>Gives every size of an Android icon kind its own layer files (&lt;layer&gt;_&lt;width&gt;.png). Returns "set/total".</summary>
+        static string SetLayers(PlatformIconKind kind, string[] names)
+        {
+            var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
             int set = 0;
             foreach (var i in icons)
             {
-                // The icon asks for a fixed number of layers (background, foreground, monochrome).
+                // The icon asks for a fixed number of layers (adaptive: background, foreground, monochrome).
                 var layers = new Texture2D[i.maxLayerCount];
                 bool ok = true;
                 for (int l = 0; l < layers.Length; l++)
                 {
-                    layers[l] = l < AdaptiveLayers.Length ? LoadIcon($"{AdaptiveFolder}/{AdaptiveLayers[l]}_{i.width}.png") : null;
+                    layers[l] = l < names.Length ? LoadIcon($"{AdaptiveFolder}/{names[l]}_{i.width}.png") : null;
                     ok &= l >= i.minLayerCount || layers[l] != null;
                 }
                 if (!ok) continue;
                 i.SetTextures(layers);
                 set++;
             }
-            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive, icons);
+            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
             if (set < icons.Length)
-                Debug.LogWarning($"[Stokos] Adaptive icon layers missing for {icons.Length - set} of {icons.Length} sizes: run scripts/build_icon.py.");
-            Debug.Log($"[Stokos] App icon set (adaptive {set}/{icons.Length}).");
-            return true;
+                Debug.LogWarning($"[Stokos] {kind}: layers missing for {icons.Length - set} of {icons.Length} sizes: run scripts/build_icon.py.");
+            return $"{set}/{icons.Length}";
+        }
+
+        /// <summary>Same application identifier on every platform (Google Play: com.DimaVJ.Stokos4). Returns true if one changed.</summary>
+        public static bool ApplyIdentifiers()
+        {
+            bool changed = false;
+            foreach (var target in new[] { NamedBuildTarget.Android, NamedBuildTarget.iOS, NamedBuildTarget.Standalone })
+            {
+                if (PlayerSettings.GetApplicationIdentifier(target) == ApplicationId) continue;
+                PlayerSettings.SetApplicationIdentifier(target, ApplicationId);
+                changed = true;
+            }
+            return changed;
         }
 
         /// <summary>True when the default icon and every adaptive size have their layers.</summary>
@@ -120,11 +145,12 @@ namespace Stokos.Build.Editor
         {
             var current = PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any);
             if (current.Length == 0 || current[0] == null || AssetDatabase.GetAssetPath(current[0]) != IconPath) return false;
-            foreach (var i in PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive))
-            {
-                var t = i.GetTextures();
-                if (t.Length < 2 || t[0] == null || t[1] == null) return false;
-            }
+            foreach (var kind in new[] { AndroidPlatformIconKind.Adaptive, AndroidPlatformIconKind.AdaptiveBanner })
+                foreach (var i in PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind))
+                {
+                    var t = i.GetTextures();
+                    if (t.Length < 2 || t[0] == null || t[1] == null) return false;
+                }
             return true;
         }
 

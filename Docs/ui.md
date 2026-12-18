@@ -40,7 +40,9 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
   - primer pla: la icona a 58 dp, dins la zona segura, amb la vora esvaïda perquè es fongui amb el fons; cap màscara (cercle, squircle) talla els faders ni l'"R2";
   - monocrom: silueta blanca de tot el que és més fosc que el panell, per a les icones temàtiques d'Android 13+.
   A Unity 6.7 les icones legacy i round d'Android són obsoletes; només hi ha l'adaptativa.
-- `Stokos > Apply Android Player Settings` assigna la icona per defecte i l'adaptativa (`AndroidPlayerSetup.ApplyIcons`). Si en falta alguna, també s'assigna sola en compilar a l'editor.
+- `Icon/Adaptive/banner_{back,fore}_<amplada>.png` (640×360 … 160×90): banner adaptatiu d'Android TV, també de `build_icon.py`. El fons és la foto del panell (`hardware.png`) retallada a 16:9; el primer pla és buit. A Unity el banner està activat, encara que l'app no és per a TV (`AndroidTVCompatibility: 0`).
+- Identificador de l'app: `com.DimaVJ.Stokos4`, el mateix que a Google Play, a Android, iOS i Standalone (`AndroidPlayerSetup.ApplyIdentifiers`).
+- `Stokos > Apply Android Player Settings` assigna la icona per defecte, l'adaptativa i el banner (`AndroidPlayerSetup.ApplyIcons`). Si en falta alguna, també s'assigna sola en compilar a l'editor.
 
 ## Botons de la franja
 - Normals (mutes 1-4, ajuda "!"): sprites originals amb la lletra inclosa.
