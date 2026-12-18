@@ -182,7 +182,7 @@ PlayerSettings:
   androidMinAspectRatio: 1
   applicationIdentifier:
     Android: com.DimaVJ.Stokos4
-    Standalone: com.DefaultCompany.2D-URP
+    Standalone: com.DimaVJ.Stokos4
   buildNumber:
     Standalone: 0
     VisionOS: 0
@@ -327,31 +327,6 @@ PlayerSettings:
   m_BuildTargetPlatformIcons:
   - m_BuildTarget: Android
     m_Icons:
-    - m_Textures: []
-      m_Width: 640
-      m_Height: 360
-      m_Kind: 3
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 480
-      m_Height: 270
-      m_Kind: 3
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 320
-      m_Height: 180
-      m_Kind: 3
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 240
-      m_Height: 135
-      m_Kind: 3
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 160
-      m_Height: 90
-      m_Kind: 3
-      m_SubKind: 
     - m_Textures:
       - {fileID: 2800000, guid: dc4fe7002c5379944aaebe5d448dc174, type: 3}
       - {fileID: 2800000, guid: cebee28e19872744d9480e02a9415966, type: 3}
@@ -399,6 +374,41 @@ PlayerSettings:
       m_Width: 81
       m_Height: 81
       m_Kind: 2
+      m_SubKind: 
+    - m_Textures:
+      - {fileID: 2800000, guid: 30a77fc9d43491340b6ca8787c89a350, type: 3}
+      - {fileID: 2800000, guid: 6a205d9fcc807e0419f5c15058c6a27e, type: 3}
+      m_Width: 640
+      m_Height: 360
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures:
+      - {fileID: 2800000, guid: 197139547c896c94d8da32ffcb690b3e, type: 3}
+      - {fileID: 2800000, guid: 49c9efd0af12fff4980b278f4f89bb4d, type: 3}
+      m_Width: 480
+      m_Height: 270
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures:
+      - {fileID: 2800000, guid: 67e7183c89dfa414699b93f017b8c21a, type: 3}
+      - {fileID: 2800000, guid: 090731554c5f9294e8eea9ba07f56186, type: 3}
+      m_Width: 320
+      m_Height: 180
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures:
+      - {fileID: 2800000, guid: e37ef13caadee2547a67d5c2a2ea024d, type: 3}
+      - {fileID: 2800000, guid: 2dd86ab371074ca47b71a6691d607a30, type: 3}
+      m_Width: 240
+      m_Height: 135
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures:
+      - {fileID: 2800000, guid: bb7b830d3c2f01148b1c3e900c0b8a5d, type: 3}
+      - {fileID: 2800000, guid: 2d2cccb12c7447e40a3369d10d1efb17, type: 3}
+      m_Width: 160
+      m_Height: 90
+      m_Kind: 3
       m_SubKind: 
   m_BuildTargetBatching: []
   m_UseLegacyStaticBatchingDefault: 0
