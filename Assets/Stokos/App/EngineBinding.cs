@@ -32,6 +32,7 @@ namespace Stokos.App
                     ApplyPreset(state.Layout.controls[i].module, state[i], moveKnob: false);
             for (int i = 0; i < state.Count; i++)
                 Apply(i, state[i]);
+            ApplyStartupTiming();
 
             state.Changed += Apply;
             state.Banged += OnBang;
@@ -92,6 +93,23 @@ namespace Stokos.App
                     break;
                 // NoteTime (odd knobs) and Unassigned: not connected yet (control-map §7.5).
             }
+        }
+
+        // Start-up timing of module 1 (the only one on at start). Albert, 2026-12-18: the photo's galeta
+        // (position 1: silences of 1000 + random(5000) ms, x5 by the clock knob = 5..30 s) made the start
+        // sparse; he wants phrases of about three notes and silences of 1-3 s. With the photo's clock
+        // (x ~5): notes (100 + random(140)) x5 = 0.5..1.2 s, about 3 pitches each (pitch period
+        // random(500) ms); silences (200 + random(400)) x5 = 1..3 s. The clock knob still scales it;
+        // turning the galeta replaces it with the patch's presets.
+        const float StartSilenceMin = 200f, StartSilenceVar = 2f, StartNoteMin = 100f, StartNoteVar = 1.4f;
+
+        void ApplyStartupTiming()
+        {
+            var m = _engine.Module(1);
+            m.SilenceMin = StartSilenceMin;
+            m.SilenceVar = StartSilenceVar;
+            m.NoteMin = StartNoteMin;
+            m.NoteVar = StartNoteVar;
         }
 
         /// <summary>The rotary sets the time values and the clock; the clock knob turns to show it.</summary>

@@ -239,3 +239,10 @@ Les marcades amb ★ bloquegen la fase 4 (nucli C#).
 9. **Llavor**: data i hora en arrencar (la intenció de `TimeSeed`), amb una llavor fixa opcional per als tests. BANG torna a sortejar.
 10. **Freqüència**: Hz enters (com `random`) o contínua. Proposo contínua; la diferència és inaudible.
 11. **Mescla**: mantenir els volums 15/127 i 20/127 i afegir un limitador suau al màster (a l'Android antic hi havia queixes de distorsió).
+
+### Temps d'arrencada del mòdul 1 (decisió de l'Albert, 2026-12-18)
+Amb la galeta de la foto (posició 1: silencis de 1000 + random(5000) ms) i el knob de rellotge de la foto (×5), l'arrencada feia silencis de 5 a 30 s: "tres notes i un silenci molt llarg". En arrencar, el mòdul 1 fa servir:
+- notes de (100 + random(140)) ×5 = 0,5–1,2 s, unes 3 alçades cadascuna;
+- silencis de (200 + random(400)) ×5 = 1–3 s.
+
+El knob de rellotge ho continua escalant. En girar la galeta, tornen els presets del patch (`EngineBinding.ApplyStartupTiming`).

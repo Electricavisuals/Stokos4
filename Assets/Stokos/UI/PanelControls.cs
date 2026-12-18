@@ -399,25 +399,21 @@ namespace Stokos.UI
     }
 
     /// <summary>
-    /// The wide "C" button: chooses the panel skin. A single tap flips photo / clean photo, as the
-    /// old toggle did; in a quick burst (each tap within <see cref="MaxTapGap"/> of the previous one)
-    /// the third tap switches to the vector skin and the fourth to the line skin; from a vector
-    /// skin a tap goes back to the photo. Four pips show the current skin. Lit when the skin is
-    /// not the plain photo.
+    /// The wide "C" button: chooses the panel skin. Each tap goes to the next skin, round and round
+    /// (<see cref="Order"/>: photo, clean photo, line, vector), from the current one. Four pips, in
+    /// that order, show the current skin. Lit when the skin is not the plain photo.
     /// </summary>
     public sealed class SkinControl : ToggleControl
     {
         public const int Photo = 0, CleanPhoto = 1, Vector = 2, Line = 3, Count = 4;
 
-        /// <summary>Longest pause between taps of one burst, in seconds.</summary>
-        public const float MaxTapGap = 1f;
+        /// <summary>Cycle order of the skins (Albert, 2026-12-18: "1 2 4 3").</summary>
+        public static readonly int[] Order = { Photo, CleanPhoto, Line, Vector };
 
         const float PipSize = 10f;
         static readonly Color PipOffPhoto = new Color32(90, 20, 20, 255);
 
         readonly VisualElement[] _pips = new VisualElement[Count];
-        float _lastTap = -10f;
-        int _taps;
 
         public SkinControl(PanelState state, int index) : base(state, index)
         {
@@ -441,18 +437,13 @@ namespace Stokos.UI
 
         protected override Vector2 LabelCentre => new Vector2(Def.position.x - 30f, Def.position.y);
 
-        protected override void OnPress(Vector2 panelPos)
-        {
-            float now = Time.realtimeSinceStartup;
-            _taps = now - _lastTap <= MaxTapGap ? _taps + 1 : 1;
-            _lastTap = now;
+        /// <summary>Position of a skin in <see cref="Order"/>.</summary>
+        public static int OrderOf(int skin) => System.Math.Max(0, System.Array.IndexOf(Order, skin));
 
-            int current = Mathf.RoundToInt(Value);
-            if (_taps == 3) SetValue(Vector);
-            else if (_taps == 4) SetValue(Line);
-            else if (_taps < 3) SetValue(current == Photo ? CleanPhoto : Photo);
-            // Further taps of the same burst keep the line skin.
-        }
+        /// <summary>The skin after this one in the cycle.</summary>
+        public static int Next(int skin) => Order[(OrderOf(skin) + 1) % Order.Length];
+
+        protected override void OnPress(Vector2 panelPos) => SetValue(Next(Mathf.RoundToInt(Value)));
 
         public override void Refresh(float value)
         {
@@ -473,7 +464,7 @@ namespace Stokos.UI
             bool lit = Lit;
             for (int i = 0; i < Count; i++)
             {
-                bool on = i == skin;
+                bool on = Order[i] == skin;
                 Color c = IsLine
                     ? (on ? L.Cream : T.WithAlpha(L.Cream, 0.35f))
                     : IsVector

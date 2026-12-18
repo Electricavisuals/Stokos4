@@ -20,6 +20,7 @@ namespace Stokos.App
         public const string LayoutResource = "CONTROLS";
         public const string ThemeResource = "StokosTheme";
         const string OutputPrefsKey = "stokos.output";
+        const string SkinPrefsKey = "stokos.skin";
 
         [SerializeField] PanelLayout layout;
         [SerializeField] ThemeStyleSheet theme;
@@ -55,6 +56,18 @@ namespace Stokos.App
             if (cam != null) cam.backgroundColor = new Color32(28, 28, 28, 255);
 
             State = new PanelState(layout);
+            // The app opens in the skin it was left in.
+            int skin = State.IndexOf(0, ControlRole.Skin);
+            if (skin >= 0)
+            {
+                State.Set(skin, PlayerPrefs.GetInt(SkinPrefsKey, 0));
+                State.Changed += (i, v) =>
+                {
+                    if (i != skin) return;
+                    PlayerPrefs.SetInt(SkinPrefsKey, Mathf.RoundToInt(v));
+                    PlayerPrefs.Save();
+                };
+            }
             Engine = new StokosEngine(AudioSettings.outputSampleRate, (uint)DateTime.Now.Ticks);
             Engine.Output.Deserialize(PlayerPrefs.GetString(OutputPrefsKey, ""));
             _binding = new EngineBinding(State, Engine);

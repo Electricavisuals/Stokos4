@@ -50,10 +50,9 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 - Amples ("C" i "CONFIG"): sprite ample sense lletra + text amb el mateix estil (vermell apagat / rosa clar encès, contorn fosc). A la vectorial, rectangle arrodonit més ample.
 
 ## Botó "C" (TOGGLE_001): skin
-- Un toc alterna foto ↔ foto neta, com a l'app original.
-- En una ràfega (cada toc a ≤ 1 s de l'anterior, `SkinControl.MaxTapGap`), el tercer toc passa a la skin vectorial i el quart a la de línia; més tocs la mantenen.
-- Des d'una skin vectorial, un toc torna a la foto.
-- El botó és encès quan la skin no és la foto. Quatre punts al costat de la "C" marquen la skin actual (foto, neta, vectorial, línia).
+- Cada toc passa a la skin següent, en cercle i a partir de l'actual: foto → foto neta → línia → vectorial → foto (`SkinControl.Order`; decisió de l'Albert del 2026-12-18, "1 2 4 3").
+- L'app s'obre amb l'última skin que s'ha fet servir (`PlayerPrefs` `stokos.skin`, a `StokosApp`).
+- El botó és encès quan la skin no és la foto. Quatre punts al costat de la "C", en l'ordre del cicle, marquen la skin actual.
 
 L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggles, en qualsevol skin.
 
