@@ -33,7 +33,13 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 ## Art generat
 `scripts/build_ui_art.py <arrel> [<ic_launcher.png>]` genera, a partir de les fotos originals:
 - `Art/Panel/topBar.png`: la franja allargada pel centre (cantonades arrodonides intactes), sense els forats dels botons antics i amb els forats nous retallats.
-- `Art/Controls/Buttons/buttonWide.png` / `buttonWide_ON.png`: botó ample (sense lletra) apagat i encès, eixamplat pel cos sense tocar els cantells.
+- `Art/Controls/Buttons/buttonWide.png` / `buttonWide_ON.png`: botó ample (sense lletra) de la primera franja de la V2. Ja no es fa servir (els botons nous són quadrats), però es conserva.
+
+`scripts/build_letter_buttons.py <arrel>` (2026-12-19) genera els botons quadrats amb lletra de la V2 i adapta la franja:
+- `Art/Controls/Toggles/togglePreset.png` (P) i `toggleUi.png` (U), apagat i `_ON`. Es fan a partir del botó "C" original (`toggle001Clear`): se n'esborra la lletra (a l'apagat amb el color pla de la cara; a l'encès per difusió, de manera que es conserva la lluentor) i s'hi dibuixa la lletra nova amb el mateix estil (farciment rosa i vora vermella d'1 px apagat; blanc amb halo rosa encès).
+- Tipografia: les lletres dels botons originals (C 1 2 3 4 !) són **Impact eixamplada en horitzontal** (×2,4). Als PSD no hi ha capes de text (són rasteritzades), així que s'ha deduït comparant les màscares de les lletres amb una vintena de fonts candidates; Impact és la que hi encaixa més, i amb l'eixamplament ajustat redibuixa el "C" original amb un error mitjà de 2-4/255. A l'app només hi van els bitmaps, no la font. Cap lletra és més ampla que el "C".
+- El botó C (Config) és directament el sprite "C" original.
+- `Art/Panel/topBar.png`: tapa els tres forats amples amb franja neta i hi obre forats quadrats (còpia del forat del botó "1") a x 706, 857 i 1965 del panell. Es pot tornar a executar: sempre parteix de les columnes netes de la franja.
 - `Art/Rear/rearPanel.png`: el darrere de la màquina renderitzat amb l'estètica del frontal (`scripts/build_rear_render.py`, 2670×1600): perfils blancs mats, placa de xapa zincada bicromatada i envellida (tornassolat a baix, oxidació, ratllades), cargols de cap pla, les quatre sortides amb els números 3 4 1 2 traçats a mà amb retolador, DIN, passacables i interruptor, amb posicions i mides preses de la foto DSC_9934. Els centres dels jacks han de coincidir amb `ConfigView.Jacks`.
 - `Icon/ic_launcher.png`: icona de l'app antiga (144×144, `drawable-xxhdpi`). La de 512 px de l'original és a `KeyStore\` i no es copia (regla del projecte).
 - `Icon/Adaptive/{back,fore,mono}_<mida>.png`: icona adaptativa d'Android, una per mida (432, 324, 216, 162, 108, 81 px = 108 dp a cada densitat), feta per `scripts/build_icon.py` a partir de `Icon/icon-1024.png`, el màster de 1024 px de la icona original, copiat de `E:\FEINES\Stokos-4_Virtual\RENDER\ICONS\`, on hi ha totes les mides (36-1024) i els PSD. També és la icona per defecte. Hi ha tres capes, i Unity 6.7 les demana totes tres:
@@ -47,17 +53,18 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 
 ## Botons de la franja
 - Normals (mutes 1-4, ajuda "!"): sprites originals amb la lletra inclosa.
-- Amples ("C" i "CONFIG"): sprite ample sense lletra + text amb el mateix estil (vermell apagat / rosa clar encès, contorn fosc). A la vectorial, rectangle arrodonit més ample.
+- Tots són quadrats amb una lletra o símbol, d'esquerra a dreta: **P** (presets, x 706), **U** (UI = skin, x 857), 1-4 (mutes), ! (ajuda), **C** (config, x 1965). Decisió de l'Albert del 2026-12-19, que substitueix els botons amples "PRESET", "C" i "CONFIG".
+- Les originals (1-4, !, i el "C" que ara és Config) fan servir els seus sprites; P i U, els de `build_letter_buttons.py`. A les skins vectorials, un quadrat arrodonit de 60 px amb la lletra.
 
-## Botó "C" (TOGGLE_001): skin
+## Botó "U" (TOGGLE_001): skin (UI)
 - Cada toc passa a la skin següent, en cercle i a partir de l'actual: foto → foto neta → línia → vectorial → foto (`SkinControl.Order`; decisió de l'Albert del 2026-12-18, "1 2 4 3").
 - L'app s'obre amb l'última skin que s'ha fet servir (`PlayerPrefs` `stokos.skin`, a `StokosApp`).
-- El botó és encès quan la skin no és la foto. Quatre punts al costat de la "C", en l'ordre del cicle, marquen la skin actual.
+- El botó és encès quan la skin no és la foto. Quatre punts en columna a la dreta de la "U", de dalt a baix en l'ordre del cicle, marquen la skin actual (a la foto, vermell l'actual i gris marronós la resta).
 
 L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggles, en qualsevol skin.
 
-## Botó "PRESET" (TOGGLE_008): presets
-- Botó ample a l'esquerra del "C" (x 706). A `topBar.png` s'hi ha obert un forat a mà, igual que els altres; `build_ui_art.py` ja el té a `SLOTS`, però no s'ha de tornar a executar perquè sobreescriuria els botons amples dibuixats per l'Albert.
+## Botó "P" (TOGGLE_008): presets
+- Botó quadrat a l'esquerra de la "U" (x 706). `build_ui_art.py` no s'ha de tornar a executar: tornaria a fer la franja amb forats amples (ara la fa `build_letter_buttons.py`).
 - Els presets són **per mòdul**: un preset és el so d'un sol mòdul (10 faders de banda, centre i amplada, galeta, knob de rellotge, knob de nota, rang del rellotge i forma d'ona). Es desa des de qualsevol mòdul i es carrega a qualsevol mòdul: per exemple, una melodia al 1 i una textura al 3. Es guarda per rol (`BandWeight0..9`, `ClockSpeed`…), no per nom de control (`PanelPresets.Key`).
 - Obre un desplegable (`PresetMenu`) sota el botó:
   - a dalt, el selector de mòdul 1 2 3 4;
@@ -66,7 +73,7 @@ L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggle
   - un toc a una casella la carrega al mòdul triat, encén el mòdul i tanca el menú;
   - mantenir-la premuda 0,7 s hi desa el mòdul triat ("SAVED");
   - un toc fora del menú el tanca; obrir l'ajuda o el Config també.
-- Estil segons la skin: paper de l'ajuda amb lletra OCR-A (foto), franja fosca (vectorial), negre i vermell (línia). Queden destacats el mòdul triat i l'últim preset carregat o desat en aquell mòdul.
+- Estil segons la skin: paper crema del panell amb lletra OCR-A (foto), franja fosca (vectorial), negre i vermell (línia). Queden destacats el mòdul triat i l'últim preset carregat o desat en aquell mòdul.
 - No es guarda: l'encès/apagat del mòdul (carregar l'encén), els controls sense funció (SWITCH_001), els toggles de la UI ni el bang. El selector "segueix el mòdul 1" sí que es guarda; el mòdul 1 no en té i l'ignora. Es desa a `PlayerPrefs` (`stokos.modulepreset.0..3`).
 - Presets de fàbrica (PROVISIONALS, s'han d'afinar d'oïda). La resta de controls conserven el valor de la foto d'aquell mòdul. Quan l'usuari desa en una casella, passa a dir-se "USER n".
   1. ORIGINAL: el mòdul com a la foto.
@@ -75,13 +82,13 @@ L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggle
   4. DRONE: només les bandes greus (0-2), rellotge lent, sinus.
 - Tests: `Tests/Editor/PanelPresetsTests.cs`.
 
-## Botó "CONFIG" (TOGGLE_007): sortides i reverb
+## Botó "C" (TOGGLE_007): config, sortides i reverb
 Obre una pàgina amb la foto del darrere de la màquina i les seves quatre sortides (jacks marcats 3 4 1 2 d'esquerra a dreta, un per mòdul). L'ajuda i la Config s'exclouen. La franja i els toggles continuen visibles; el mateix botó la tanca.
 - **Sortida**: MONO (1 altaveu), STEREO (L, R) o QUAD (FL, FR, RL, RR). Es dibuixen els altaveus al voltant de l'oient i un cable de cada jack al seu altaveu (vermell a la skin foto, color del mòdul a la vectorial).
 - **Ruteig**: arrossegar un jack fins a un altaveu; o tocar el jack per passar-lo a l'altaveu següent. Cada configuració guarda els seus cables. Per defecte els cables segueixen els jacks (3 4 | 1 2) i no es creuen: estèreo m3, m4 → L i m1, m2 → R; quad (jacks interiors al davant, exteriors al darrere) m4 FL, m1 FR, m3 RL, m2 RR.
 - **Reverb**: ROOM, HALL, PLATE o CATHEDRAL (Freeverb amb pre-delay, una per altaveu, sense fuites entre canals) i quantitat 0-100 %. A 0 % la cua s'apaga sola.
 - Al dispositiu: si té 4 o més canals el quad surt directe (5.1/7.1: canals 0, 1, 4, 5); amb 2 canals (mòbils) el quad es renderitza **binaural per a auriculars** (`Stokos.Core.Binaural`): els quatre altaveus virtuals a ±30° i ±110° al voltant del cap, amb retard interaural (Woodworth), ombra del cap (filtre de Brown-Duda), una mica de tall d'aguts per als del darrere i una reflexió primerenca per altaveu perquè el so quedi fora del cap. La pàgina avisa que cal fer servir auriculars.
-- **Estètica** (skin foto): la de l'ajuda (`help.png`): requadre de paper groc pàl·lid (240, 235, 178) amb vora fosca fina i ombra suau, lletra OCR-A en negre, destacats i selecció en vermell (244, 41, 39), cables vermells com les línies de l'ajuda i etiquetes dels altaveus com petites etiquetes de paper. La skin vectorial conserva els seus colors però també fa servir OCR-A. Font: OCR-A de John Sauter, domini públic (`UI/Resources/Fonts/OCRA.ttf`, llicència a `UI/Fonts/OCRA-LICENSE.txt`).
+- **Estètica** (skin foto): la de l'ajuda (`help.png`): requadre de paper del mateix crema que el panell (221, 213, 199; mediana dels píxels clars de `hardwareclean.png`; abans era el groc de l'ajuda) amb vora fosca fina i ombra suau, lletra OCR-A en negre, destacats i selecció en vermell (244, 41, 39), cables vermells com les línies de l'ajuda i etiquetes dels altaveus com petites etiquetes de paper. La skin vectorial conserva els seus colors però també fa servir OCR-A. Font: OCR-A de John Sauter, domini públic (`UI/Resources/Fonts/OCRA.ttf`, llicència a `UI/Fonts/OCRA-LICENSE.txt`).
 - Tot es desa a `PlayerPrefs` (`stokos.output`). Per defecte: mono i reverb al 0 %, com l'original.
 
 Nucli: `Stokos.Core.OutputSettings`, `ReverbChannel`, `StokosEngine.Process`. Tests: `Tests/Core/OutputRoutingTests.cs`, `Tests/Core/BinauralTests.cs`.

@@ -37,9 +37,10 @@ namespace Stokos.UI
         static readonly string[] StereoNames = { "L", "R" };
         static readonly string[] QuadNames = { "FL", "FR", "RL", "RR" };
 
-        // Photo skin: the look of the help page (help.png): pale yellow paper labels with a thin
-        // dark edge and a soft shadow, OCR-A lettering in black, red highlights and red lines.
-        internal static readonly Color Paper = new Color32(240, 235, 178, 255);
+        // Photo skin: the look of the help page (help.png): paper labels with a thin dark edge and a
+        // soft shadow, OCR-A lettering in black, red highlights and red lines. The paper is the cream
+        // of the panel itself (median of the light pixels of hardwareclean.png), not the help's yellow.
+        internal static readonly Color Paper = new Color32(221, 213, 199, 255);
         internal static readonly Color Ink = new Color32(22, 20, 15, 255);
         internal static readonly Color InkEdge = new Color32(35, 32, 25, 255);
         internal static readonly Color HelpRed = new Color32(244, 41, 39, 255);

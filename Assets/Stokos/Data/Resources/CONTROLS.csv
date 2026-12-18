@@ -72,11 +72,11 @@ index,name,xPos,yPos,xMinZon,xMaxZon,yMinZon,yMaxZon,xMinPos,xCtrPos,xMaxPos,yMi
 71,KNOB_006,1666,667,1590,1730,611,751,,,,,,-30,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,3,ClockSpeed,,0.25
 72,KNOB_007,1669,1198,1590,1730,1124,1264,,,,,,-45,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,4,NoteTime,,
 73,KNOB_008,1664,913,1593,1733,844,984,,,,,,-120,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,4,ClockSpeed,,
-74,TOGGLE_001,857,30,780,934,0,89,,,,,,,,,,buttonWide.png,buttonWide,,,,,0,Skin,,0
+74,TOGGLE_001,857,30,780,934,0,89,,,,,,,,,,toggleUi.png,toggleUi,,,,,0,Skin,,0
 75,TOGGLE_002,1087,30,1031,1136,0,89,,,,,,,,,,toggle002Mute01.png,toggle002Mute01,,,,,1,Mute,,1
 76,TOGGLE_003,1253,30,1200,1290,0,89,,,,,,,,,,toggle003Mute02.png,toggle003Mute02,,,,,2,Mute,,0
 77,TOGGLE_004,1419,30,1373,1463,0,89,,,,,,,,,,toggle004Mute03.png,toggle004Mute03,,,,,3,Mute,,0
 78,TOGGLE_005,1583,30,1528,1635,0,89,,,,,,,,,,toggle005Mute04.png,toggle005Mute04,,,,,4,Mute,,0
 79,TOGGLE_006,1809,30,1745,1868,0,89,,,,,,,,,,toggle006Help.png,toggle006Help,,,,,0,Help,,0
-80,TOGGLE_007,1965,30,1888,2042,0,89,,,,,,,,,,buttonWide.png,buttonWide,,,,,0,Config,,0
-81,TOGGLE_008,706,30,630,779,0,89,,,,,,,,,,buttonWide.png,buttonWide,,,,,0,Presets,,0
+80,TOGGLE_007,1965,30,1888,2042,0,89,,,,,,,,,,toggle001Clear.png,toggle001Clear,,,,,0,Config,,0
+81,TOGGLE_008,706,30,630,779,0,89,,,,,,,,,,togglePreset.png,togglePreset,,,,,0,Presets,,0

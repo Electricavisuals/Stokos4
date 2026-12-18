@@ -34,17 +34,17 @@ TOGGLES = {'TOGGLE_001': (0, 'Skin', '0'), 'TOGGLE_002': (1, 'Mute', '1'),
            'TOGGLE_005': (4, 'Mute', '0'), 'TOGGLE_006': (0, 'Help', '0'),
            'TOGGLE_007': (0, 'Config', '0')}
 
-# The "C" button becomes a wide skin selector.
+# The "C" button becomes the "U" skin selector (square letter buttons: scripts/build_letter_buttons.py).
 V2_OVERRIDES = {
     'TOGGLE_001': {'xMinZon': '780', 'xMaxZon': '934',
-                   'spriteName': 'buttonWide.png', 'spriteRootName': 'buttonWide'},
+                   'spriteName': 'toggleUi.png', 'spriteRootName': 'toggleUi'},
 }
 
 # New controls of V2 (original columns only; module/role/... come from classify()).
 V2_EXTRA = [
     {'index': '80', 'name': 'TOGGLE_007', 'xPos': '1965', 'yPos': '30',
      'xMinZon': '1888', 'xMaxZon': '2042', 'yMinZon': '0', 'yMaxZon': '89',
-     'spriteName': 'buttonWide.png', 'spriteRootName': 'buttonWide'},
+     'spriteName': 'toggle001Clear.png', 'spriteRootName': 'toggle001Clear'},
 ]
 
 

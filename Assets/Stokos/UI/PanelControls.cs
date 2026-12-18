@@ -290,9 +290,9 @@ namespace Stokos.UI
     }
 
     /// <summary>
-    /// On/off button of the top strip: toggles on press. Normal buttons use the original sprites
-    /// (glyph included) in the photo skin; wide buttons (<see cref="IsWide"/>) use the glyph-less
-    /// wide sprite plus a text label, in the same style.
+    /// On/off button of the top strip: toggles on press. In the photo skins every button is a square
+    /// sprite with its glyph: the original ones (C, 1-4, !) and the letters of V2 (P, U), drawn in the
+    /// same style by scripts/build_letter_buttons.py. The label is for the vector skins only.
     /// </summary>
     public class ToggleControl : ControlElement
     {
@@ -307,28 +307,24 @@ namespace Stokos.UI
         public ToggleControl(PanelState state, int index) : base(state, index)
         {
             _image = AddSprite(Def.sprite, Def.position);
-            var size = new Vector2(IsWide ? WideWidth : 76f, 60f);
-            // Normal buttons: the photo sprite carries the glyph, the label is for the vector skin only.
-            _label = AddLabel(LabelText, LabelCentre, size, IsWide ? 24f : 34f, IsWide ? SkinPart.Both : SkinPart.Vector);
-            if (IsWide) _label.style.letterSpacing = 2f;
+            // The photo sprite carries the glyph; the label is for the vector skins only.
+            _label = AddLabel(LabelText, Def.position, new Vector2(ButtonSize, ButtonSize), 34f, SkinPart.Vector);
             Refresh(Value);
         }
 
-        /// <summary>Wide buttons of V2 (skin, config, presets).</summary>
-        protected bool IsWide => Def.role == ControlRole.Skin || Def.role == ControlRole.Config || Def.role == ControlRole.Presets;
-        protected const float WideWidth = 116f;
+        /// <summary>Side of the square button in the vector skins.</summary>
+        protected const float ButtonSize = 60f;
 
+        /// <summary>U = UI (skin), C = config, P = presets (Albert, 2026-12-19).</summary>
         protected virtual string LabelText => Def.role switch
         {
             ControlRole.Mute => Def.module.ToString(),
             ControlRole.Help => "!",
-            ControlRole.Skin => "C",
-            ControlRole.Config => "CONFIG",
-            ControlRole.Presets => "PRESET",
+            ControlRole.Skin => "U",
+            ControlRole.Config => "C",
+            ControlRole.Presets => "P",
             _ => "",
         };
-
-        protected virtual Vector2 LabelCentre => Def.position;
 
         protected bool Lit => Value > 0.5f;
 
@@ -367,8 +363,7 @@ namespace Stokos.UI
         protected Rect VectorRect()
         {
             var c = Local(Def.position);
-            float w = IsWide ? WideWidth : 76f;
-            return new Rect(c.x - w * 0.5f, c.y - 30f, w, 60f);
+            return new Rect(c.x - ButtonSize * 0.5f, c.y - ButtonSize * 0.5f, ButtonSize, ButtonSize);
         }
 
         protected override void DrawVector(Painter2D p)
@@ -399,9 +394,10 @@ namespace Stokos.UI
     }
 
     /// <summary>
-    /// The wide "C" button: chooses the panel skin. Each tap goes to the next skin, round and round
-    /// (<see cref="Order"/>: photo, clean photo, line, vector), from the current one. Four pips, in
-    /// that order, show the current skin. Lit when the skin is not the plain photo.
+    /// The "U" (UI) button: chooses the panel skin. Each tap goes to the next skin, round and round
+    /// (<see cref="Order"/>: photo, clean photo, line, vector), from the current one. Four pips in a
+    /// column at its right, top to bottom in that order, show the current skin. Lit when the skin
+    /// is not the plain photo.
     /// </summary>
     public sealed class SkinControl : ToggleControl
     {
@@ -410,8 +406,10 @@ namespace Stokos.UI
         /// <summary>Cycle order of the skins (Albert, 2026-12-18: "1 2 4 3").</summary>
         public static readonly int[] Order = { Photo, CleanPhoto, Line, Vector };
 
-        const float PipSize = 10f;
-        static readonly Color PipOffPhoto = new Color32(90, 20, 20, 255);
+        const float PipSize = 7f, PipStep = 11f, PipGap = 34f;
+        // Photo skins: the pips stand on the cream strip, like small lamps.
+        static readonly Color PipOnPhoto = new Color32(236, 40, 36, 255);
+        static readonly Color PipOffPhoto = new Color32(118, 104, 94, 255);
 
         readonly VisualElement[] _pips = new VisualElement[Count];
 
@@ -426,7 +424,7 @@ namespace Stokos.UI
                 float r = PipSize * 0.5f;
                 pip.style.borderTopLeftRadius = pip.style.borderTopRightRadius = r;
                 pip.style.borderBottomLeftRadius = pip.style.borderBottomRightRadius = r;
-                var c = new Vector2(Def.position.x + 4f + i * 14f, Def.position.y + 1f);
+                var c = new Vector2(Def.position.x + PipGap, Def.position.y + (i - 1.5f) * PipStep);
                 pip.style.left = c.x - r - Def.hitZone.x;
                 pip.style.top = c.y - r - Def.hitZone.y;
                 AddPart(pip, SkinPart.Both);
@@ -434,8 +432,6 @@ namespace Stokos.UI
             }
             Refresh(Value);
         }
-
-        protected override Vector2 LabelCentre => new Vector2(Def.position.x - 30f, Def.position.y);
 
         /// <summary>Position of a skin in <see cref="Order"/>.</summary>
         public static int OrderOf(int skin) => System.Math.Max(0, System.Array.IndexOf(Order, skin));
@@ -461,15 +457,14 @@ namespace Stokos.UI
         {
             if (_pips[0] == null) return; // called from the base constructor
             int skin = Mathf.RoundToInt(Value);
-            bool lit = Lit;
             for (int i = 0; i < Count; i++)
             {
                 bool on = Order[i] == skin;
                 Color c = IsLine
-                    ? (on ? L.Cream : T.WithAlpha(L.Cream, 0.35f))
+                    ? (on ? L.Red : T.WithAlpha(L.Cream, 0.35f))
                     : IsVector
-                    ? (on ? (lit ? T.Slot : T.Cream) : (lit ? T.WithAlpha(T.Slot, 0.35f) : T.Dim))
-                    : (on ? Color.white : lit ? new Color32(150, 30, 30, 255) : PipOffPhoto);
+                    ? (on ? T.Cream : T.Dim)
+                    : (on ? PipOnPhoto : PipOffPhoto);
                 _pips[i].style.backgroundColor = c;
             }
         }

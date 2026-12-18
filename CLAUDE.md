@@ -53,10 +53,11 @@ clockInternal global, controls sense connectar: FADER_023/024, KNOB_001/003/005/
 **Preguntar a l'Albert** quins bugs del patch es corregeixen i què han de fer els controls no connectats.
 
 Comportaments especials que sí cal conservar:
-- TOGGLE_001 (índex 74, botó "C"): tria la skin. Cada toc passa a la skin següent, en cercle i a partir de l'actual: foto (`hardware.png`) → neta (`hardwareclean.png`) → "línia" (negre, rectangles arrodonits i barres en crema i vermell) → vectorial → foto. L'app recorda l'última skin. Decidit per l'Albert el 2026-12-18 (substitueix la ràfega de tocs del 2026-12-17).
+- TOGGLE_001 (índex 74, botó "U" = UI; a l'original era el "C"): tria la skin. Cada toc passa a la skin següent, en cercle i a partir de l'actual: foto (`hardware.png`) → neta (`hardwareclean.png`) → "línia" (negre, rectangles arrodonits i barres en crema i vermell) → vectorial → foto. L'app recorda l'última skin. Decidit per l'Albert el 2026-12-18 (substitueix la ràfega de tocs del 2026-12-17).
 - TOGGLE_006 (índex 79): mostra `help.png` (només es veuen els toggles).
-- TOGGLE_007 (índex 80, nou a la V2): botó ample "CONFIG", pàgina de sortides (mono/estèreo/quad, ruteig per cables) i reverb. Franja superior un 30% més llarga (`scripts/build_ui_art.py`). Vegeu `Docs/ui.md`.
-- TOGGLE_008 (índex 81, nou a la V2): botó ample "PRESET" a l'esquerra del "C", desplegable amb selector de mòdul i 4 presets **per mòdul** (un toc carrega al mòdul triat, mantenir premut desa; un so es pot passar d'un mòdul a un altre). Decidit per l'Albert el 2026-12-18. Vegeu `Docs/ui.md`.
+- TOGGLE_007 (índex 80, nou a la V2): botó "C" (Config), pàgina de sortides (mono/estèreo/quad, ruteig per cables) i reverb. Franja superior un 30% més llarga (`scripts/build_ui_art.py`). Vegeu `Docs/ui.md`.
+- TOGGLE_008 (índex 81, nou a la V2): botó "P" (Preset) a l'esquerra de la "U", desplegable amb selector de mòdul i 4 presets **per mòdul** (un toc carrega al mòdul triat, mantenir premut desa; un so es pot passar d'un mòdul a un altre). Decidit per l'Albert el 2026-12-18. Vegeu `Docs/ui.md`.
+- Botons de la franja (2026-12-19): tots quadrats amb una lletra, P U 1 2 3 4 ! C, amb l'estil i la tipografia dels originals (Impact eixamplada ×2,4; `scripts/build_letter_buttons.py`). Els panells de Config i Presets (skin foto) són del crema del panell, no groc.
 - TOGGLE_002 (índex 75): mòdul 1 encès en arrencar.
 - Crèdit inicial lliscant: "Stokos 4 synth, by Lluís Callejo (1974), Virtual release by Albert Callejo Amat".
 
