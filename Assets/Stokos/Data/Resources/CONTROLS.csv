@@ -79,3 +79,4 @@ index,name,xPos,yPos,xMinZon,xMaxZon,yMinZon,yMaxZon,xMinPos,xCtrPos,xMaxPos,yMi
 78,TOGGLE_005,1583,30,1528,1635,0,89,,,,,,,,,,toggle005Mute04.png,toggle005Mute04,,,,,4,Mute,,0
 79,TOGGLE_006,1809,30,1745,1868,0,89,,,,,,,,,,toggle006Help.png,toggle006Help,,,,,0,Help,,0
 80,TOGGLE_007,1965,30,1888,2042,0,89,,,,,,,,,,buttonWide.png,buttonWide,,,,,0,Config,,0
+81,TOGGLE_008,706,30,630,779,0,89,,,,,,,,,,buttonWide.png,buttonWide,,,,,0,Presets,,0

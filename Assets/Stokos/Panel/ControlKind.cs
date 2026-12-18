@@ -46,11 +46,13 @@ namespace Stokos.Panel
         FollowModule1,
         /// <summary>Module on/off (top strip).</summary>
         Mute,
-        /// <summary>UI only: panel skin, 0 = photo, 1 = clean photo, 2 = vector (multi-tap cycle).</summary>
+        /// <summary>UI only: panel skin, 0 = photo, 1 = clean photo, 2 = vector, 3 = line (multi-tap cycle).</summary>
         Skin,
         /// <summary>UI only: show the help overlay.</summary>
         Help,
         /// <summary>UI only: open the configuration page (outputs, reverb).</summary>
         Config,
+        /// <summary>UI only: open the preset menu (4 slots, see PanelPresets).</summary>
+        Presets,
     }
 }

@@ -34,6 +34,7 @@ NORMAL_W = 40                       # slot width of a normal button
 WIDE_W = 106                        # slot width of a wide button
 # Slot centres (panel x) of the new layout; must match CONTROLS.csv.
 SLOTS = [
+    (706, WIDE_W),    # TOGGLE_008 "PRESET", wide
     (857, WIDE_W),    # TOGGLE_001 "C" (skin), wide
     (1087, NORMAL_W), # TOGGLE_002 mute 1
     (1253, NORMAL_W), # TOGGLE_003 mute 2

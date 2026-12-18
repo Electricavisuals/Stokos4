@@ -20,11 +20,11 @@ namespace Stokos.Panel.Tests
         }
 
         [Test]
-        public void Has80UniquelyNamedControls()
+        public void Has81UniquelyNamedControls()
         {
-            // 79 of the original panel + TOGGLE_007 (Config) of V2.
-            Assert.AreEqual(80, _layout.controls.Count);
-            Assert.AreEqual(80, _layout.controls.Select(c => c.name).Distinct().Count());
+            // 79 of the original panel + TOGGLE_007 (Config) and TOGGLE_008 (Presets) of V2.
+            Assert.AreEqual(81, _layout.controls.Count);
+            Assert.AreEqual(81, _layout.controls.Select(c => c.name).Distinct().Count());
         }
 
         [Test]
@@ -37,7 +37,7 @@ namespace Stokos.Panel.Tests
             Assert.AreEqual(8, Count(ControlKind.Switch2));
             Assert.AreEqual(4, Count(ControlKind.Switch3));
             Assert.AreEqual(4, Count(ControlKind.Rotary));
-            Assert.AreEqual(7, Count(ControlKind.Toggle));
+            Assert.AreEqual(8, Count(ControlKind.Toggle));
         }
 
         [TestCase(1)]

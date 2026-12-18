@@ -56,6 +56,22 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 
 L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggles, en qualsevol skin.
 
+## Botó "PRESET" (TOGGLE_008): presets
+- Botó ample a l'esquerra del "C" (x 706). A `topBar.png` s'hi ha obert un forat a mà, igual que els altres; `build_ui_art.py` ja el té a `SLOTS`, però no s'ha de tornar a executar perquè sobreescriuria els botons amples dibuixats per l'Albert.
+- Obre un desplegable (`PresetMenu`) sota el botó amb 4 caselles:
+  - un toc carrega el preset i tanca el menú;
+  - mantenir-la premuda 0,7 s hi desa el panell actual ("SAVED");
+  - un toc fora del menú el tanca;
+  - obrir l'ajuda o el Config també el tanca.
+- Estil segons la skin: paper de l'ajuda amb lletra OCR-A (foto), franja fosca (vectorial), negre i vermell (línia). L'últim preset carregat o desat surt destacat.
+- Un preset guarda tots els controls de so: faders, knobs, switches, galetes i encès/apagat dels mòduls. No guarda la skin, l'ajuda, el Config, el botó PRESET ni el bang (`PanelPresets.IsStored`). Format: `NOM=valor;…`, per nom de control. Es desa a `PlayerPrefs` (`stokos.preset.0..3`).
+- Presets de fàbrica (PROVISIONALS, s'han d'afinar d'oïda). Quan l'usuari desa en una casella, passa a dir-se "USER n".
+  1. ORIGINAL: el panell com a la foto.
+  2. LOW: més pes a les bandes greus, rellotges lents, sinus, mòduls 1-2.
+  3. HIGH: més pes a les bandes agudes, rellotges més ràpids, triangle, mòduls 1 i 3.
+  4. STORM: bandes alternes, rellotges ràpids, quadrada, els 4 mòduls.
+- Tests: `Tests/Editor/PanelPresetsTests.cs`.
+
 ## Botó "CONFIG" (TOGGLE_007): sortides i reverb
 Obre una pàgina amb la foto del darrere de la màquina i les seves quatre sortides (jacks marcats 3 4 1 2 d'esquerra a dreta, un per mòdul). L'ajuda i la Config s'exclouen. La franja i els toggles continuen visibles; el mateix botó la tanca.
 - **Sortida**: MONO (1 altaveu), STEREO (L, R) o QUAD (FL, FR, RL, RR). Es dibuixen els altaveus al voltant de l'oient i un cable de cada jack al seu altaveu (vermell a la skin foto, color del mòdul a la vectorial).

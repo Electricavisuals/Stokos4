@@ -39,10 +39,10 @@ namespace Stokos.UI
 
         // Photo skin: the look of the help page (help.png): pale yellow paper labels with a thin
         // dark edge and a soft shadow, OCR-A lettering in black, red highlights and red lines.
-        static readonly Color Paper = new Color32(240, 235, 178, 255);
-        static readonly Color Ink = new Color32(22, 20, 15, 255);
-        static readonly Color InkEdge = new Color32(35, 32, 25, 255);
-        static readonly Color HelpRed = new Color32(244, 41, 39, 255);
+        internal static readonly Color Paper = new Color32(240, 235, 178, 255);
+        internal static readonly Color Ink = new Color32(22, 20, 15, 255);
+        internal static readonly Color InkEdge = new Color32(35, 32, 25, 255);
+        internal static readonly Color HelpRed = new Color32(244, 41, 39, 255);
         static readonly Color LineRed = new Color32(250, 10, 8, 255);
         const string RedTag = "<color=#F42927>";
         public const string FontResource = "Fonts/OCRA";

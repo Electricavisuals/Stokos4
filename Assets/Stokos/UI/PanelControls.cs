@@ -314,8 +314,8 @@ namespace Stokos.UI
             Refresh(Value);
         }
 
-        /// <summary>Wide buttons of V2 (skin, config).</summary>
-        protected bool IsWide => Def.role == ControlRole.Skin || Def.role == ControlRole.Config;
+        /// <summary>Wide buttons of V2 (skin, config, presets).</summary>
+        protected bool IsWide => Def.role == ControlRole.Skin || Def.role == ControlRole.Config || Def.role == ControlRole.Presets;
         protected const float WideWidth = 116f;
 
         protected virtual string LabelText => Def.role switch
@@ -324,6 +324,7 @@ namespace Stokos.UI
             ControlRole.Help => "!",
             ControlRole.Skin => "C",
             ControlRole.Config => "CONFIG",
+            ControlRole.Presets => "PRESET",
             _ => "",
         };
 

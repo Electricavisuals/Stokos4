@@ -12,7 +12,7 @@ namespace Stokos.UI
     /// button), the 30% longer top strip, the help sheet, the configuration page (outputs and
     /// reverb, TOGGLE_007) and the sliding start-up credit.
     /// Layers, bottom to top: photo/vector plate, panel controls, configuration page,
-    /// top strip, top-strip toggles, credit.
+    /// top strip, top-strip toggles, preset drop-down, credit.
     /// Children are laid out in panel pixels; the whole panel is scaled to the screen.
     /// </summary>
     public sealed class PanelView : VisualElement
@@ -28,9 +28,13 @@ namespace Stokos.UI
         readonly VectorBackground _vectorBackground;
         readonly TopStrip _topStrip;
         readonly ConfigView _config;
+        readonly PresetMenu _presetMenu;
         readonly ControlElement[] _controls;
         readonly Label _credit;
-        readonly int _skinIndex, _helpIndex, _configIndex;
+        readonly int _skinIndex, _helpIndex, _configIndex, _presetsIndex;
+
+        /// <summary>The four preset slots of the "PRESET" button.</summary>
+        public PanelPresets Presets { get; }
 
         /// <summary>Raised when the user changes the output settings on the configuration page.</summary>
         public event Action OutputChanged;
@@ -87,6 +91,17 @@ namespace Stokos.UI
             _skinIndex = state.IndexOf(0, ControlRole.Skin);
             _helpIndex = state.IndexOf(0, ControlRole.Help);
             _configIndex = state.IndexOf(0, ControlRole.Config);
+            _presetsIndex = state.IndexOf(0, ControlRole.Presets);
+
+            // Preset drop-down, under its button, above everything but the credit.
+            Presets = new PanelPresets(state);
+            var presetsButton = _presetsIndex >= 0 ? layout.controls[_presetsIndex] : null;
+            var anchor = presetsButton != null
+                ? new Vector2(presetsButton.position.x, presetsButton.hitZone.yMax)
+                : new Vector2(700, 90);
+            _presetMenu = new PresetMenu(Presets, layout.size, anchor);
+            _presetMenu.CloseRequested += () => { if (_presetsIndex >= 0) _state.Set(_presetsIndex, 0); };
+            _panel.Add(_presetMenu);
 
             _credit = new Label(Credit) { pickingMode = PickingMode.Ignore };
             _credit.style.position = Position.Absolute;
@@ -129,7 +144,9 @@ namespace Stokos.UI
             // Help and configuration are exclusive pages.
             if (value > 0.5f && index == _helpIndex && _configIndex >= 0) _state.Set(_configIndex, 0);
             if (value > 0.5f && index == _configIndex && _helpIndex >= 0) _state.Set(_helpIndex, 0);
-            if (index == _skinIndex || index == _helpIndex || index == _configIndex) UpdateSkin();
+            // The preset menu closes when a page opens.
+            if (value > 0.5f && (index == _helpIndex || index == _configIndex) && _presetsIndex >= 0) _state.Set(_presetsIndex, 0);
+            if (index == _skinIndex || index == _helpIndex || index == _configIndex || index == _presetsIndex) UpdateSkin();
         }
 
         /// <summary>Audio device channel count, shown on the configuration page.</summary>
@@ -147,6 +164,7 @@ namespace Stokos.UI
 
         bool HelpOn => _helpIndex >= 0 && _state[_helpIndex] > 0.5f;
         bool ConfigOn => _configIndex >= 0 && _state[_configIndex] > 0.5f;
+        bool PresetsOn => _presetsIndex >= 0 && _state[_presetsIndex] > 0.5f;
 
         void UpdateSkin()
         {
@@ -171,6 +189,8 @@ namespace Stokos.UI
             _topStrip.SetVector(vector, line);
             _config.SetVector(Skin == SkinControl.Vector || Skin == SkinControl.Line);
             _config.style.display = ConfigOn ? DisplayStyle.Flex : DisplayStyle.None;
+            _presetMenu.SetSkin(vector, line);
+            _presetMenu.style.display = PresetsOn ? DisplayStyle.Flex : DisplayStyle.None;
             if (ConfigOn) _config.Refresh();
 
             foreach (var c in _controls)
