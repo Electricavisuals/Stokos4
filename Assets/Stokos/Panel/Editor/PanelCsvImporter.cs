@@ -146,6 +146,10 @@ namespace Stokos.Panel.Editor
                     c.frames = new[] { c.sprite, LoadSprite(ctx, rootName + "On") };
                     break;
             }
+            // An explicit "initial" overrides the photo position of a fader or knob (V2 defaults, see
+            // Docs/control-map.md: module 3 starts lower and slower than in the photo).
+            if ((c.kind == ControlKind.Fader || c.kind == ControlKind.Knob) && row.Has("initial"))
+                c.initialValue = Mathf.Clamp01(row.Float("initial"));
             return c;
         }
 

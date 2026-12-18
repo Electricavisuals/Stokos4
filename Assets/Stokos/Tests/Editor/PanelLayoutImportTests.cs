@@ -125,6 +125,10 @@ namespace Stokos.Panel.Tests
             Assert.AreEqual(2, (int)_layout.Find("SWITCH_003").initialValue, "3-position switch at the right");
             Assert.AreEqual(0, (int)_layout.Find("SWITCH_006").initialValue);
             Assert.AreEqual(0f, _layout.Find("KNOB_008").initialValue, 1e-4f, "KNOB_008 at -120 degrees");
+            // V2 defaults ("initial" column): module 3 starts low and slow instead of the photo's high texture.
+            Assert.AreEqual(0.1f, _layout.Find("FADER_036").initialValue, 1e-4f, "module 3 range centre low");
+            Assert.AreEqual(0.85f, _layout.Find("FADER_034").initialValue, 1e-4f, "module 3 lowest band heavy");
+            Assert.AreEqual(0.25f, _layout.Find("KNOB_006").initialValue, 1e-4f, "module 3 clock slower");
             foreach (var c in _layout.controls.Where(c => c.kind == ControlKind.Fader || c.kind == ControlKind.Knob))
                 Assert.That(c.initialValue, Is.InRange(0f, 1f), c.name);
         }

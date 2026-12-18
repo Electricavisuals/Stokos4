@@ -246,3 +246,15 @@ Amb la galeta de la foto (posició 1: silencis de 1000 + random(5000) ms) i el k
 - silencis de (200 + random(400)) ×5 = 1–3 s.
 
 El knob de rellotge ho continua escalant. En girar la galeta, tornen els presets del patch (`EngineBinding.ApplyStartupTiming`).
+
+### Mòdul 3 per defecte, més greu i més lent (decisió de l'Albert, 2026-12-18)
+Amb les posicions de la foto, el mòdul 3 sonava agut i estrident:
+- rang de 2000 a 4000 Hz (centre 0,6, amplada 0,41), amb el pes a la banda més aguda;
+- canvis d'alçada cada ~0,1 s (rellotge ×2).
+
+Ara els seus faders i el knob de rellotge tenen un valor inicial propi (columna `initial` del CSV, que l'importador ja accepta als faders i als knobs):
+- centre 0,1 i amplada 0,18: uns 95–990 Hz;
+- bandes de 0,85 (la més greu) a 0,06 (la més aguda);
+- knob de rellotge a 0,25 (×6): canvis d'alçada cada ~0,3 s, tres vegades més lents.
+
+El preset ORIGINAL del mòdul 3 també fa servir aquests valors.
