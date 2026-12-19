@@ -144,7 +144,7 @@ namespace Stokos.App
                 if (c >= 0) _state.Set(c, _random.Next(50) / 100f);
                 if (w >= 0) _state.Set(w, _random.Next(100) / 100f);
             }
-            _engine.RequestReset((uint)_random.Next());
+            _engine.RequestReset((uint)_random.Next() ^ (uint)DateTime.Now.Ticks);
         }
     }
 }

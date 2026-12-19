@@ -75,8 +75,9 @@ namespace Stokos.Core
 
         void ApplyReset(uint seed)
         {
+            // Every module has its own sequences, even with identical controls: Stokos = chance.
             for (int i = 0; i < ModuleCount; i++)
-                _modules[i].Reset(_sampleRate, seed * 2654435761u + (uint)(i + 1) * 40503u);
+                _modules[i].Reset(_sampleRate, StokosRandom.Mix(seed, (uint)(i + 1)));
         }
 
         void UpdateReverb()

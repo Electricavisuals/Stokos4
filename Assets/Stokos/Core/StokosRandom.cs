@@ -10,6 +10,21 @@ namespace Stokos.Core
 
         public StokosRandom(uint seed) => _state = seed == 0 ? 0x9E3779B9u : seed;
 
+        /// <summary>
+        /// Mixes two numbers into a well-spread seed (murmur3 finalizer), e.g. the session seed and
+        /// a module number: close inputs give unrelated outputs, so no two modules share a sequence.
+        /// </summary>
+        public static uint Mix(uint a, uint b)
+        {
+            uint h = a ^ (b * 0x9E3779B9u);
+            h ^= h >> 16;
+            h *= 0x85EBCA6Bu;
+            h ^= h >> 13;
+            h *= 0xC2B2AE35u;
+            h ^= h >> 16;
+            return h;
+        }
+
         public uint NextUInt()
         {
             uint x = _state;

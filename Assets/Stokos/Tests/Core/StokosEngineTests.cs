@@ -100,6 +100,35 @@ namespace Stokos.Core.Tests
         }
 
         [Test]
+        public void ModulesWithTheSameControlsDoNotSoundAlike()
+        {
+            // Same preset on two modules: each has its own sequences (seed mixed with the module number).
+            var e = new StokosEngine(SampleRate, 1234);
+            var a = e.Module(1);
+            var b = e.Module(2);
+            foreach (var m in new[] { a, b })
+            {
+                m.Clock = 1f;
+                m.TickProbability = 0.5f;
+                m.Pitch = (int)PitchModel.Machine1974;
+            }
+            int sameTicks = 0, events = 0;
+            var fa = new System.Collections.Generic.List<double>();
+            var fb = new System.Collections.Generic.List<double>();
+            for (int i = 0; i < 400 * 2400; i++)
+            {
+                a.Step(null);
+                b.Step(a); // own clock: FollowLeader is off
+                if (a.PitchTicked) { events++; fa.Add(a.Frequency); if (b.PitchTicked) sameTicks++; }
+                if (b.PitchTicked) fb.Add(b.Frequency);
+            }
+            Assert.Less(sameTicks, events * 0.8, "rhythms differ");
+            int n = Math.Min(fa.Count, fb.Count), equal = 0;
+            for (int i = 0; i < n; i++) if (fa[i] == fb[i]) equal++;
+            Assert.Less(equal, n / 10, "pitches differ");
+        }
+
+        [Test]
         public void PdRandomMatchesPdSemantics()
         {
             var r = new StokosRandom(42);
