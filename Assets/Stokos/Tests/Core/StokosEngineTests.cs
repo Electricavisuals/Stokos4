@@ -14,7 +14,7 @@ namespace Stokos.Core.Tests
             {
                 var mod = e.Module(m);
                 mod.Clock = 5f;
-                mod.TickProbability = 1f;  // a sound at every tick (250 ms)...
+                mod.Galeta = StokosModule.GaletaFirstClock + m - 1; // own clock: a sound at every tick (250 ms)...
                 mod.Singularity = 0f;
                 mod.Relaxation = 2f;       // ...that overlaps the next: always sounding
                 mod.Center = 0.3f;
@@ -113,7 +113,7 @@ namespace Stokos.Core.Tests
             foreach (var m in new[] { a, b })
             {
                 m.Clock = 1f;
-                m.TickProbability = 0.5f;
+                m.Galeta = 3; // D: half of the ticks
                 m.Pitch = (int)PitchModel.Machine1974;
             }
             int sameTicks = 0, events = 0;
@@ -145,14 +145,17 @@ namespace Stokos.Core.Tests
 
         /// <summary>Module 1 alone in 1974 timing, clock x = 1 (ticks every 50 ms = 2400 samples),
         /// memoryless (no rests or bursts) unless <paramref name="singularity"/> is given.</summary>
-        static StokosModule Machine(uint seed, float probability, float singularity = 0f)
+        const int OwnClock = StokosModule.GaletaFirstClock; // R1: module 1's own clock, a sound at every tick
+        const int Quarter = 1;                              // B: 2/8 of the ticks
+
+        static StokosModule Machine(uint seed, int galeta, float singularity = 0f)
         {
             var e = new StokosEngine(SampleRate, seed);
             var m = e.Module(1);
             m.Singularity = singularity;
             m.Clock = 1f;
             m.Divider = 1f;
-            m.TickProbability = probability;
+            m.Galeta = galeta;
             m.Relaxation = 0.2f;
             m.Enabled = true;
             return m;
@@ -163,7 +166,7 @@ namespace Stokos.Core.Tests
         [Test]
         public void Machine1974SoundsStartOnClockTicksWithTheirProbability()
         {
-            var m = Machine(11, 0.25f);
+            var m = Machine(11, Quarter);
             int ticks = 4000, events = 0;
             for (int i = 0; i < ticks * TickSamples; i++)
             {
@@ -180,7 +183,7 @@ namespace Stokos.Core.Tests
         {
             int Sounds(float clock, float divider, int samples)
             {
-                var m = Machine(15, 1f);
+                var m = Machine(15, OwnClock);
                 m.Clock = clock;
                 m.Divider = divider;
                 int n = 0;
@@ -195,23 +198,84 @@ namespace Stokos.Core.Tests
         }
 
         [Test]
-        public void Machine1974FullProbabilityIsRegularAndZeroIsSilent()
+        public void GaletaOnTheOwnClockSoundsOnEveryTick()
         {
-            var m = Machine(12, 1f);
+            var m = Machine(12, OwnClock);
             int events = 0;
             for (int i = 0; i < 100 * TickSamples; i++) { m.Step(null); if (m.PitchTicked) events++; }
             Assert.AreEqual(100, events);
+        }
 
-            m = Machine(13, 0f);
-            double peak = 0;
-            for (int i = 0; i < 20 * TickSamples; i++) { peak = Math.Max(peak, Math.Abs(m.Step(null))); Assert.IsFalse(m.PitchTicked); }
-            Assert.AreEqual(0.0, peak);
+        [Test]
+        public void GaletaLogicIsTrueOnKPlusOneOfEightPatterns()
+        {
+            for (int k = 0; k < StokosModule.GaletaDensities; k++)
+            {
+                int on = 0;
+                for (uint bits = 0; bits < 8; bits++) if (StokosModule.Density(bits, k)) on++;
+                Assert.AreEqual(k + 1, on, $"position {k}");
+            }
+        }
+
+        [Test]
+        public void GaletaDensitiesGiveKOverEightOfTheTicks()
+        {
+            for (int k = 0; k < StokosModule.GaletaDensities; k++)
+            {
+                var m = Machine((uint)(30 + k), k);
+                int ticks = 8000, events = 0;
+                for (int i = 0; i < ticks * TickSamples; i++) { m.Step(null); if (m.PitchTicked) events++; }
+                Assert.That(events / (double)ticks, Is.InRange((k + 1) / 8.0 - 0.03, (k + 1) / 8.0 + 0.03), $"position {k}");
+            }
+        }
+
+        [Test]
+        public void GaletaClockFollowsAnotherModulesClock()
+        {
+            var e = new StokosEngine(SampleRate, 16);
+            var m1 = e.Module(1);
+            var m2 = e.Module(2);
+            m1.Clock = 1f;
+            m2.Clock = 0.37f; // another speed
+            m1.Galeta = StokosModule.GaletaFirstClock + 1; // R2
+            bool m2TickedBefore = false;
+            int events = 0;
+            for (int i = 0; i < 100 * TickSamples; i++)
+            {
+                m1.Step(null);
+                m2.Step(m1);
+                Assert.AreEqual(m2TickedBefore, m1.PitchTicked, $"sample {i}"); // module 2 steps after module 1
+                m2TickedBefore = m2.ClockTicked;
+                if (m1.PitchTicked) events++;
+            }
+            Assert.That(events, Is.InRange(260, 280), "a sound on every tick of module 2 (x = 0.37)");
+        }
+
+        [Test]
+        public void GaletaNotesFollowThePreviousModule()
+        {
+            var e = new StokosEngine(SampleRate, 17);
+            var m1 = e.Module(1);
+            var m2 = e.Module(2);
+            m1.Clock = 1f;
+            m1.Galeta = Quarter;
+            m2.Clock = 3f;
+            m2.Galeta = StokosModule.GaletaNotes; // KN: module 1's sounds
+            int events = 0;
+            for (int i = 0; i < 400 * TickSamples; i++)
+            {
+                m1.Step(null);
+                m2.Step(m1);
+                Assert.AreEqual(m1.PitchTicked, m2.PitchTicked, $"sample {i}");
+                if (m2.PitchTicked) events++;
+            }
+            Assert.Greater(events, 50);
         }
 
         [Test]
         public void Machine1974SoundDecaysWithTheRelaxationTime()
         {
-            var m = Machine(14, 1f);
+            var m = Machine(14, OwnClock);
             m.Clock = 30f; // ticks every 1.5 s: one sound, then a long decay
             m.Shape = (int)Waveform.Square;
             double early = 0, late = 0;
@@ -235,7 +299,7 @@ namespace Stokos.Core.Tests
             {
                 m.Clock = 1f;
                 m.Divider = 1f;
-                m.TickProbability = 0.3f;
+                m.Galeta = 2; // C: 3/8
             }
             m2.FollowLeader = true;
             int events = 0;
@@ -277,13 +341,14 @@ namespace Stokos.Core.Tests
         [Test]
         public void Machine1974SingularityBringsBurstsAndRests()
         {
-            // A plain coin (p = 1/4) gives geometric gaps, CV ≈ 0.87. With singularity the module
-            // alternates rests, loose notes and bursts: more spread gaps, some very short, some long.
-            double plain = Cv(TickGaps(Machine(21, 0.25f, 0f), 20000));
-            var gaps = TickGaps(Machine(21, 0.25f, 1f), 20000);
+            // A coin (p = 1/4) would give geometric gaps, CV ≈ 0.87; the galeta's shift register
+            // already groups the ticks (CV > 0.95). With singularity the module also alternates rests,
+            // loose notes and bursts: still more spread gaps, some very short, some long.
+            double plain = Cv(TickGaps(Machine(21, Quarter, 0f), 20000));
+            var gaps = TickGaps(Machine(21, Quarter, 1f), 20000);
             double bursty = Cv(gaps);
-            Assert.That(plain, Is.InRange(0.75, 1.0));
-            Assert.Greater(bursty, plain + 0.15);
+            Assert.Greater(plain, 0.95, "the register groups the ticks");
+            Assert.Greater(bursty, plain + 0.1, $"singularity: {bursty:0.00} vs {plain:0.00}");
             int ones = 0, longs = 0;
             foreach (double g in gaps) { if (g == 1) ones++; if (g >= 16) longs++; }
             Assert.Greater(ones, gaps.Length / 5, "bursts: many sounds on consecutive ticks");
@@ -295,7 +360,7 @@ namespace Stokos.Core.Tests
         /// <summary>Frequencies of the sounds of module 1 (1974 pitch), clock x = 1, a sound at every tick.</summary>
         static System.Collections.Generic.List<double> Pitches(uint seed, float periodicity, int sounds, Action<StokosModule> setup = null)
         {
-            var m = Machine(seed, 1f);
+            var m = Machine(seed, OwnClock);
             m.Pitch = (int)PitchModel.Machine1974;
             m.Periodicity = periodicity;
             m.Center = 0.3f;
@@ -359,7 +424,7 @@ namespace Stokos.Core.Tests
         /// <summary>Frequencies of module 1 with the register pitch, a sound at every tick, range 0..1 of the faders.</summary>
         static System.Collections.Generic.List<double> RegisterPitches(uint seed, float[] weights, int sounds, out double lo, out double hi)
         {
-            var m = Machine(seed, 1f);
+            var m = Machine(seed, OwnClock);
             m.Pitch = (int)PitchModel.Register;
             m.Center = 0.3f;
             m.Width = 0.4f;
@@ -421,7 +486,7 @@ namespace Stokos.Core.Tests
                     m.Enabled = true;
                     m.Clock = 1000f;      // one tick every 50 s: a single sound
                     m.Relaxation = 1000f; // that barely decays
-                    m.TickProbability = 1f;
+                    m.Galeta = StokosModule.GaletaFirstClock + k - 1; // own clock
                     m.Singularity = 0f;
                     m.Center = (float)((f[k - 1] - 45) / 4955);
                     m.Width = 0f;         // range collapsed to the centre: an exact frequency

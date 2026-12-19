@@ -23,7 +23,7 @@ Els mòduls 1–2 són a l'esquerra i els 3–4 a la dreta (en mirall). Cada mò
 | 10 pesos de banda (esquerra → dreta = greu → agut) | FADER_001…010 | FADER_013…022 | FADER_034…025 | FADER_046…037 | patch + fotos |
 | Alçada tonal central (fader interior) | FADER_012 | FADER_024 | FADER_036 | FADER_048 | patch + fotos |
 | Amplada del rang / "modulació tonal" (fader exterior) | FADER_011 | FADER_023 | FADER_035 | FADER_047 | patch + fotos |
-| Galeta (preset de temps, 12 pos.) | R_SWITCH_001 | R_SWITCH_002 | R_SWITCH_003 | R_SWITCH_004 | patch + fotos |
+| Galeta (què fa sonar: densitats A-G, rellotges R1-R4, KN; 12 pos., `maquina-real.md` §11) | R_SWITCH_001 | R_SWITCH_002 | R_SWITCH_003 | R_SWITCH_004 | patch + fotos |
 | Knob: velocitat de seqüència (rellotge) | KNOB_002 | KNOB_004 | KNOB_006 | KNOB_008 | patch + fotos |
 | Knob: temps d'envolupant / llargada de notes | KNOB_001 | KNOB_003 | KNOB_005 | KNOB_007 | **només fotos** |
 | Switch 3 pos.: forma d'ona | SWITCH_003 | SWITCH_006 | SWITCH_009 | SWITCH_012 | **fotos** (el patch els usa per a la sincronia a m2–m4) |

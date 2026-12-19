@@ -34,7 +34,10 @@ namespace Stokos.Core
     /// patch's metro and note/silence loop were dropped on 2026-12-19, git tag engine-patch):
     /// - a clock ticks every <see cref="TickMsPerX"/>·x ms; at each tick, with a probability that
     ///   depends on the module's phrase state, a new sound starts: a new pitch and an attack;
-    /// - phrase states (<see cref="Phrase"/>): loose notes (probability <see cref="TickProbability"/>),
+    /// - what makes a sound is the galeta (<see cref="Galeta"/>, as the machine's 12-position switch):
+    ///   a density from a 20-bit time register (positions 0-6), the clock of a module (7-10) or the
+    ///   sounds of the previous module (11);
+    /// - phrase states (<see cref="Phrase"/>, density positions only): loose notes (the galeta decides),
     ///   rest (none) and burst (<see cref="BurstProbability"/>); <see cref="Singularity"/> sets how often
     ///   the module leaves the loose state, so that clusters and silences come now and then, not always;
     /// - the envelope rises in <see cref="AttackSeconds"/> and decays to -40 dB in <see cref="Relaxation"/> seconds.
@@ -82,8 +85,16 @@ namespace Stokos.Core
         /// (not a whole number, so the sweep slides against the clock as on the real machine).
         /// </summary>
         public const double SweepTicksMin = 5.0, SweepTicksMax = 21.0;
-        /// <summary>Probability of a new sound at each clock tick in the loose state, 0..1.</summary>
-        public volatile float TickProbability = 0.25f;
+        /// <summary>
+        /// The galeta, 0..11 (Docs/esquemes-1974.md §3):
+        /// 0-6 = A-G, a sound on 1/8 .. 7/8 of the own clock's ticks: a logic combination of three bits
+        /// of the time register, which shifts one place per tick (so ticks in a row are related:
+        /// groups and gaps); 7-10 = R1-R4, a sound on every tick of module 1-4's clock;
+        /// 11 = KN, a sound with every sound of the previous module (4 for module 1). PROVISIONAL:
+        /// which module KN follows and which bits are A, B and C.
+        /// </summary>
+        public volatile int Galeta = 3;
+        public const int GaletaDensities = 7, GaletaFirstClock = 7, GaletaNotes = 11;
         /// <summary>Envelope relaxation, seconds to fall to -40 dB.</summary>
         public volatile float Relaxation = 0.3f;
         /// <summary>
@@ -133,6 +144,7 @@ namespace Stokos.Core
         float _env, _attackStep, _decay = 1f;
         bool _attacking;
         uint _register;      // 20-bit shift register of the register pitch (never 0)
+        uint _timeRegister;  // 20-bit shift register of the galeta densities (never 0)
         Phrase _phrase;
 
         /// <summary>Current phrase state (for tests and display).</summary>
@@ -140,6 +152,11 @@ namespace Stokos.Core
 
         /// <summary>Set during <see cref="Step"/> when this module starts a sound (read by followers).</summary>
         public bool PitchTicked { get; private set; }
+        /// <summary>True on the samples where the module's own clock ticks.</summary>
+        public bool ClockTicked { get; private set; }
+
+        /// <summary>The engine's four modules, for the galeta positions that follow another one (null: alone).</summary>
+        public StokosModule[] Bank;
 
         public StokosModule(int number)
         {
@@ -168,6 +185,8 @@ namespace Stokos.Core
             _attacking = false;
             _register = _rng.NextUInt() & ((1u << RegisterBits) - 1);
             if (_register == 0) _register = 1;
+            _timeRegister = _rng.NextUInt() & ((1u << RegisterBits) - 1);
+            if (_timeRegister == 0) _timeRegister = 1;
             _tickLeft = 1;            // first tick on the first sample
             _phrase = Phrase.Loose;
         }
@@ -184,11 +203,15 @@ namespace Stokos.Core
         double TickSamples() => Math.Max(MinTickMs, TickMsPerX * TimeMultiplier) * 0.001 * _sampleRate;
 
         /// <summary>
-        /// At each clock tick: moves the phrase state (a Markov chain driven by
-        /// <see cref="Singularity"/>), then tosses the coin of the state. True = a new sound.
+        /// At each own clock tick, galeta on a density: steps the time register, moves the phrase
+        /// state (a Markov chain driven by <see cref="Singularity"/>) and decides. Loose: the galeta's
+        /// combination of bits; burst: <see cref="BurstProbability"/>; rest: no sound. True = a new sound.
         /// </summary>
-        bool Tick()
+        bool Tick(int density)
         {
+            uint feedback = ((_timeRegister >> RegisterTapA) ^ (_timeRegister >> RegisterTapB)) & 1u;
+            _timeRegister = ((_timeRegister << 1) | feedback) & ((1u << RegisterBits) - 1);
+
             double s = Clamp01(Singularity);
             double r = _rng.NextDouble();
             switch (_phrase)
@@ -205,8 +228,25 @@ namespace Stokos.Core
                     if (r < RestEnd) _phrase = Phrase.Loose;
                     break;
             }
-            double p = _phrase == Phrase.Burst ? BurstProbability : _phrase == Phrase.Rest ? 0.0 : TickProbability;
-            return _rng.NextDouble() < p;
+            if (_phrase == Phrase.Burst) return _rng.NextDouble() < BurstProbability;
+            if (_phrase == Phrase.Rest) return false;
+            return Density(_timeRegister, density);
+        }
+
+        /// <summary>The galeta's logic on bits A, B, C (0, 1, 2) of the time register: true on k+1 of 8 patterns.</summary>
+        public static bool Density(uint bits, int k)
+        {
+            bool a = (bits & 1u) != 0, b = (bits & 2u) != 0, c = (bits & 4u) != 0;
+            switch (k)
+            {
+                case 0: return a && b && c;       // A: 1/8
+                case 1: return b && c;            // B: 2/8
+                case 2: return !(a || (b && c));  // C: 3/8
+                case 3: return a;                 // D: 4/8
+                case 4: return a || (b && c);     // E: 5/8
+                case 5: return !(b && c);         // F: 6/8
+                default: return !(a && b && c);   // G: 7/8
+            }
         }
 
         /// <summary>A new sound (attack from the current level, the decay set from <see cref="Relaxation"/>).</summary>
@@ -267,6 +307,10 @@ namespace Stokos.Core
             _frequency = lo + v * (hi - lo);
         }
 
+        /// <summary>Module 1..4 of the bank; this one when alone.</summary>
+        StokosModule Other(int number) =>
+            Bank != null && number >= 1 && number <= Bank.Length && Bank[number - 1] != null ? Bank[number - 1] : this;
+
         /// <summary>The slow triangle, 0..1 (its phase runs on the audio clock, see <see cref="Step"/>).</summary>
         double SweepVoltage() => _sweepPhase < 0.5 ? 2.0 * _sweepPhase : 2.0 - 2.0 * _sweepPhase;
 
@@ -278,21 +322,27 @@ namespace Stokos.Core
         {
             bool follow = leader != null && FollowLeader;
             PitchTicked = false;
+            ClockTicked = false;
 
             double tick = TickSamples();
             _sweepPhase += 1.0 / (_sweepTicks * tick);
             if (_sweepPhase >= 1) _sweepPhase -= Math.Floor(_sweepPhase);
 
-            if (follow)
-            {
-                if (leader.PitchTicked) { NewPitch(); Attack(); PitchTicked = true; }
-            }
-            else if (--_tickLeft <= 0)
+            if (--_tickLeft <= 0)
             {
                 _tickLeft += tick;
                 if (_tickLeft < 1) _tickLeft = 1;
-                if (Tick()) { NewPitch(); Attack(); PitchTicked = true; }
+                ClockTicked = true;
             }
+
+            // Another module's flags are from this sample if it was stepped before, else the last one.
+            bool sound;
+            int g = Galeta;
+            if (follow) sound = leader.PitchTicked;
+            else if (g >= GaletaNotes) sound = Other(Number == 1 ? 4 : Number - 1).PitchTicked;
+            else if (g >= GaletaFirstClock) sound = Other(g - GaletaFirstClock + 1).ClockTicked;
+            else sound = ClockTicked && Tick(g < 0 ? 0 : g);
+            if (sound) { NewPitch(); Attack(); PitchTicked = true; }
             if (_attacking)
             {
                 _env += _attackStep;

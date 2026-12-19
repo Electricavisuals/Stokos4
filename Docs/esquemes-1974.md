@@ -76,7 +76,7 @@ Plaques: 3 = conversor, 4 = generador de notes, 5 = oscil·ladors.
 ## 8. Comparació amb la V2 (estat del 2026-12-19)
 | | Màquina (esquemes) | V2 ara |
 |---|---|---|
-| Temps | Rellotge UJT; a cada tic, so si la combinació de 3 bits d'un LFSR val 1 (densitat k/8), o rellotge regular, o un altre mòdul | Rellotge; a cada tic, moneda amb p de la galeta (n/32) i frases de Markov (silenci / soltes / ràfega), inventades |
+| Temps | Rellotge UJT; a cada tic, so si la combinació de 3 bits d'un LFSR val 1 (densitat k/8), o rellotge regular, o un altre mòdul | Com la màquina des del 2026-12-19 (`maquina-real.md` §11): densitats A-G d'un registre de 20 bits, R1-R4 i KN; a sobre, a les densitats, les frases de Markov (silenci / soltes / ràfega), inventades |
 | Galeta | 12 pos.: 7 densitats 1/8…7/8 + 4 rellotges + 1 altre mòdul | 12 probabilitats n/32 |
 | Alçada | V = Σ fader_i · bit_i d'un LFSR que avança a cada so; VCO lineal en Hz amb Altura (base) i Margen (amplitud) | ALTURES 1974: tensió aleatòria o triangle lent doblegada pels faders; ALTURES REAL: aquest registre (2026-12-19, `maquina-real.md` §10). El model del patch s'ha tret |
 | Envolupant | Atac 0,1 ms, caiguda exponencial 4 ms … 4,6 s (-40 dB), knob log | Atac 2 ms, caiguda 10 ms … 4 s (log) |

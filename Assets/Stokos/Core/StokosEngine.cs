@@ -49,6 +49,7 @@ namespace Stokos.Core
         {
             _sampleRate = sampleRate > 0 ? Math.Min(sampleRate, MaxSampleRate) : 48000;
             for (int i = 0; i < ModuleCount; i++) _modules[i] = new StokosModule(i + 1);
+            for (int i = 0; i < ModuleCount; i++) _modules[i].Bank = _modules;
             for (int i = 0; i < MaxSpeakers; i++)
             {
                 _reverb[i] = new ReverbChannel(Math.Max(_sampleRate, 48000), 40);

@@ -125,3 +125,14 @@ Després de la simulació (`Docs/simulacio-altures.html` / `.pdf`), l'Albert tre
 - PROVISIONAL (els esquemes no ho diuen): realimentació dels bits 20 i 17 (la seqüència més llarga), registre inicial a partir de la llavor del mòdul (cada mòdul i cada sessió comencen diferent) i bit i → fader i.
 - El selector del centre passa a ser ALTURES 1974 / ALTURES REAL. La intermodulació queda sempre activa: els dos models són la màquina de 1974.
 - Amb el PATCH també se'n va la caiguda abans de cada nota del §9: els dos models que queden són lligats, com la màquina.
+
+## 11. Galetes com la màquina (2026-12-19)
+L'Albert diu que sí a fer les galetes com als esquemes (`Docs/esquemes-1974.md` §3). La galeta tria **què fa sonar** el mòdul (`StokosModule.Galeta`, posicions 0 a 11):
+- **0 a 6 = A a G, densitats**: cada mòdul té un registre de temps de 20 bits que avança un lloc a cada tic del seu rellotge. De tres bits (A, B, C) surten les 7 combinacions dels esquemes, que valen 1 en 1/8 … 7/8 dels tics: A·B·C, B·C, ¬(A + B·C), A, A + B·C, ¬(B·C), ¬(A·B·C). Com que el registre es desplaça, els tics seguits estan relacionats: grups i forats, no una moneda (amb B, 2/8, la dispersió dels silencis és d'1,1 contra 0,87 d'una moneda).
+- **7 a 10 = R1 a R4, rellotges**: un so a cada tic del rellotge del mòdul 1 a 4 (el del mateix mòdul és un metrònom).
+- **11 = KN, notes d'un altre mòdul**: un so amb cada so del mòdul anterior (el 4 per al mòdul 1).
+- Les **frases** (soltes, ràfegues i silencis, §6) es queden a sobre, només a les densitats: l'Albert les va trobar interessants. Es poden treure amb `Singularity` = 0.
+- PROVISIONAL (els esquemes no ho diuen): quins bits del registre són A, B i C (els 0, 1 i 2), la realimentació (bits 20 i 17) i quin mòdul segueix KN.
+- L'interruptor "segueix el mòdul 1" (m2-m4) continua manant per sobre de la galeta.
+- Estat inicial: les galetes de m1, m2 i m4 són a la posició 3 (D, la meitat dels tics, igual que abans). La de m3 és a l'11: ara segueix les notes del mòdul 2.
+- S'ha tret la taula de probabilitats n/32 (`TickProbability32`).

@@ -15,23 +15,13 @@ namespace Stokos.App
         /// <summary>Clock knob range: fully left = slowest, fully right = fastest (log). PROVISIONAL (control-map §7.7).</summary>
         public const double ClockSlowest = 50.0, ClockFastest = 0.01;
 
-        /// <summary>
-        /// Probability of a sound per clock tick (loose state) at each galeta position, n/32 as if a
-        /// 5-bit random word were compared with a threshold (Docs/maquina-real.md §5). PROVISIONAL:
-        /// which control set it on the real machine is not known.
-        /// </summary>
-        public static readonly int[] TickProbability32 = { 32, 24, 20, 16, 12, 10, 8, 6, 4, 3, 2, 1 };
-
         /// <summary>Odd knob: envelope relaxation, log from 10 ms (left) to 4 s (right). PROVISIONAL.</summary>
         public const double RelaxationShortest = 0.010, RelaxationLongest = 4.0;
 
         public static double KnobToRelaxation(float v) => RelaxationShortest * Math.Pow(RelaxationLongest / RelaxationShortest, v);
 
-        public static float GaletaToTickProbability(float position)
-        {
-            int k = (((int)Math.Round(position)) % 12 + 12) % 12;
-            return TickProbability32[k] / 32f;
-        }
+        /// <summary>Galeta position 0..11 (see <see cref="StokosModule.Galeta"/>).</summary>
+        public static int GaletaPosition(float position) => (((int)Math.Round(position)) % 12 + 12) % 12;
 
         /// <summary>
         /// Pitch model of every module (TEMPORARY selector at the centre of the panel, to compare
@@ -94,8 +84,8 @@ namespace Stokos.App
                     m.Clock = (float)KnobToClock(value);
                     break;
                 case ControlRole.TimePreset:
-                    // The galeta: probability of a sound per tick. PROVISIONAL.
-                    m.TickProbability = GaletaToTickProbability(value);
+                    // The galeta: what makes a sound (densities A-G, clocks R1-R4, previous module's notes).
+                    m.Galeta = GaletaPosition(value);
                     break;
                 case ControlRole.NoteTime:
                     // "Temps de relaxació de les envolupants d'amplitud" (Berenguer).
