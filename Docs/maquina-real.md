@@ -67,3 +67,16 @@ L'objectiu no és imitar l'estadística sinó trobar el mecanisme. Proves fetes 
 4. **Alçades discretes?** A la 01 hi ha alçades que es repeteixen exactament (±12 cents) fins a 48 vegades, i hi ha unes 147 alçades diferents (≈ 37 per mòdul, prop de les 32 d'un mot de 5 bits). Però no surt cap escala de passos iguals (ni en cents ni en Hz); amb 4 veus barrejades la prova no és concloent.
 
 Pendent: separar una sola veu (04, 05, o la 02, que és esparsa) per mesurar el rellotge, la probabilitat i les alçades d'un sol mòdul.
+
+## 6. Implementació: model de temps "1974" (2026-12-19)
+Conviu amb el del patch (`TimingModel.Patch` / `Machine1974` a `StokosModule`); es tria amb un **botó temporal al centre del panell**, sota la placa ("MOTOR PATCH" / "MOTOR 1974", `UI/TimingSelector.cs`, desat a `PlayerPrefs` `stokos.timing`). El motor del patch es pot recuperar també amb git: etiqueta `engine-patch`.
+
+En mode 1974, per mòdul:
+- **Rellotge**: un tic cada 12,5 · x ms (x = rellotge / divisor, el mateix knob i el mateix switch de rang). Amb p = 1/4 surt de mitjana un so cada 50 · x ms, el mateix ritme mitjà que els canvis d'alçada del patch, de manera que el knob conserva el tacte. PROVISIONAL.
+- **A cada tic**, amb probabilitat p, un so nou: alçada nova (EQ de probabilitat de 10 bandes, com abans) i atac.
+- **p** la tria la galeta: 32, 24, 20, 16, 12, 10, 8, 6, 4, 3, 2, 1 (/32), de la posició 0 a l'11. A l'arrencada tots els mòduls tenen 8/32 (el valor mesurat a la 03) fins que es gira una galeta. PROVISIONAL: no se sap quin control ho feia a la màquina.
+- **Envolupant**: atac de 2 ms i caiguda exponencial fins a -40 dB en el temps de relaxació, que dona el **knob senar** (KNOB_001/003/005/007): de 10 ms (esquerra) a 4 s (dreta), logarítmic. PROVISIONAL.
+- **Seguir el mòdul 1**: els seguidors fan un so nou (amb alçada pròpia) cada vegada que en fa el mòdul 1.
+- No s'ha implementat (encara): percentatge de silencis, alçades quantitzades a 32 passos, glissandos.
+
+Tests: `Tests/Core/StokosEngineTests.cs` (`Machine1974…`): els sons cauen exactament sobre els tics, la proporció de tics amb so és p, p = 1 sona a cada tic i p = 0 calla, la caiguda arriba a -40 dB en el temps de relaxació, els seguidors sonen amb el mòdul 1.

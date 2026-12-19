@@ -15,6 +15,37 @@ namespace Stokos.App
         /// <summary>Clock knob range: fully left = slowest, fully right = fastest (log). PROVISIONAL (control-map §7.7).</summary>
         public const double ClockSlowest = 50.0, ClockFastest = 0.01;
 
+        /// <summary>
+        /// 1974 timing: probability of a sound per clock tick at each galeta position, n/32 as if a
+        /// 5-bit random word were compared with a threshold (Docs/maquina-real.md §5). PROVISIONAL:
+        /// which control set it on the real machine is not known.
+        /// </summary>
+        public static readonly int[] TickProbability32 = { 32, 24, 20, 16, 12, 10, 8, 6, 4, 3, 2, 1 };
+
+        /// <summary>1974 timing at start-up, until a galeta is turned: 8/32, as measured in recording 03.</summary>
+        public const float StartTickProbability = 8f / 32f;
+
+        /// <summary>Odd knob (1974 timing): envelope relaxation, log from 10 ms (left) to 4 s (right). PROVISIONAL.</summary>
+        public const double RelaxationShortest = 0.010, RelaxationLongest = 4.0;
+
+        public static double KnobToRelaxation(float v) => RelaxationShortest * Math.Pow(RelaxationLongest / RelaxationShortest, v);
+
+        public static float GaletaToTickProbability(float position)
+        {
+            int k = (((int)Math.Round(position)) % 12 + 12) % 12;
+            return TickProbability32[k] / 32f;
+        }
+
+        /// <summary>Timing model of every module (temporary selector at the centre of the panel).</summary>
+        public TimingModel Timing
+        {
+            get => (TimingModel)_engine.Module(1).Timing;
+            set
+            {
+                for (int m = 1; m <= StokosEngine.ModuleCount; m++) _engine.Module(m).Timing = (int)value;
+            }
+        }
+
         readonly PanelState _state;
         readonly StokosEngine _engine;
         readonly Random _random = new Random();
@@ -74,7 +105,13 @@ namespace Stokos.App
                     if (!_movingKnob) m.Clock = (float)KnobToClock(value);
                     break;
                 case ControlRole.TimePreset:
-                    ApplyPreset(def.module, value, moveKnob: true);
+                    // Patch timing: the patch's time preset (and clock). 1974 timing: the tick probability.
+                    if (Timing == TimingModel.Machine1974) m.TickProbability = GaletaToTickProbability(value);
+                    else ApplyPreset(def.module, value, moveKnob: true);
+                    break;
+                case ControlRole.NoteTime:
+                    // 1974 timing only: "temps de relaxació de les envolupants d'amplitud" (Berenguer).
+                    m.Relaxation = (float)KnobToRelaxation(value);
                     break;
                 case ControlRole.ClockMultiplier:
                     // Right = slow (÷1), left = fast (÷10 on module 1, ÷20 on 2-4), as in the patch.
@@ -91,7 +128,7 @@ namespace Stokos.App
                 case ControlRole.Mute:
                     m.Enabled = value > 0.5f;
                     break;
-                // NoteTime (odd knobs) and Unassigned: not connected yet (control-map §7.5).
+                // Unassigned: not connected.
             }
         }
 
@@ -110,6 +147,7 @@ namespace Stokos.App
             m.SilenceVar = StartSilenceVar;
             m.NoteMin = StartNoteMin;
             m.NoteVar = StartNoteVar;
+            for (int k = 1; k <= StokosEngine.ModuleCount; k++) _engine.Module(k).TickProbability = StartTickProbability;
         }
 
         /// <summary>The rotary sets the time values and the clock; the clock knob turns to show it.</summary>

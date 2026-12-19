@@ -42,6 +42,9 @@ namespace Stokos.UI
         /// <summary>The four preset slots of the "PRESET" button.</summary>
         public PanelPresets Presets { get; }
 
+        /// <summary>TEMPORARY selector of the sound engine's timing model, at the centre of the panel.</summary>
+        public TimingSelector TimingSelector { get; }
+
         /// <summary>Raised when the user changes the output settings on the configuration page.</summary>
         public event Action OutputChanged;
         IVisualElementScheduledItem _creditTask;
@@ -84,6 +87,9 @@ namespace Stokos.UI
                 if (c.Def.kind != ControlKind.Toggle) _panel.Add(c);
             }
             sweep.AttachTo(_panel);
+
+            TimingSelector = new TimingSelector();
+            _panel.Add(TimingSelector);
 
             _config = new ConfigView(layout, output);
             _config.Changed += () => OutputChanged?.Invoke();
@@ -205,6 +211,7 @@ namespace Stokos.UI
             _topStrip.SetVector(vector, line);
             _config.SetVector(Skin == SkinControl.Vector || Skin == SkinControl.Line);
             _config.style.display = ConfigOn ? DisplayStyle.Flex : DisplayStyle.None;
+            TimingSelector.style.display = help || ConfigOn ? DisplayStyle.None : DisplayStyle.Flex;
             _presetMenu.SetSkin(vector, line);
             UpdateModuleLights();
             _presetMenu.style.display = PresetsOn ? DisplayStyle.Flex : DisplayStyle.None;

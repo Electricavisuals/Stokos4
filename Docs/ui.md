@@ -17,6 +17,9 @@ L'escena no necessita cap configuració: `StokosApp` es crea sol en carregar la 
 - `PanelState` (a `Stokos.Panel`) guarda el valor de cada control; la UI hi escriu i el so (`EngineBinding`) en llegeix.
 - Es redibuixa només el control que canvia (mode retingut de UI Toolkit). No hi ha redibuix continu.
 
+## Selector temporal del motor de so
+Botó al centre del panell, sota la placa: "MOTOR PATCH" (paper crema) / "MOTOR 1974" (vermell). Un toc canvia el model de temps de tots els mòduls; l'app recorda l'elecció. És **temporal** (decisió de l'Albert del 2026-12-19), per comparar els dos models mentre s'afina el nou; s'amaga amb l'ajuda i el Config. Vegeu `Docs/maquina-real.md` §6.
+
 ## Gestos
 | Control | Gest |
 |---|---|

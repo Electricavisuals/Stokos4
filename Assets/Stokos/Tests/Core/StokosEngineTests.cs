@@ -106,6 +106,95 @@ namespace Stokos.Core.Tests
             for (int i = 0; i < 10000; i++) Assert.That(r.PdRandom(7.9), Is.InRange(0, 6));
         }
 
+        // ---------- 1974 timing ----------
+
+        /// <summary>Module 1 alone in 1974 timing, clock x = 4 (ticks every 50 ms = 2400 samples).</summary>
+        static StokosModule Machine(uint seed, float probability)
+        {
+            var e = new StokosEngine(SampleRate, seed);
+            var m = e.Module(1);
+            m.Timing = (int)TimingModel.Machine1974;
+            m.Clock = 4f;
+            m.Divider = 1f;
+            m.TickProbability = probability;
+            m.Relaxation = 0.2f;
+            m.Enabled = true;
+            return m;
+        }
+
+        const int TickSamples = 2400;
+
+        [Test]
+        public void Machine1974SoundsStartOnClockTicksWithTheirProbability()
+        {
+            var m = Machine(11, 0.25f);
+            int ticks = 4000, events = 0;
+            for (int i = 0; i < ticks * TickSamples; i++)
+            {
+                m.Step(null);
+                if (!m.PitchTicked) continue;
+                events++;
+                Assert.AreEqual(0, i % TickSamples, "sound off the clock grid");
+            }
+            Assert.That(events / (double)ticks, Is.InRange(0.22, 0.28));
+        }
+
+        [Test]
+        public void Machine1974FullProbabilityIsRegularAndZeroIsSilent()
+        {
+            var m = Machine(12, 1f);
+            int events = 0;
+            for (int i = 0; i < 100 * TickSamples; i++) { m.Step(null); if (m.PitchTicked) events++; }
+            Assert.AreEqual(100, events);
+
+            m = Machine(13, 0f);
+            double peak = 0;
+            for (int i = 0; i < 20 * TickSamples; i++) { peak = Math.Max(peak, Math.Abs(m.Step(null))); Assert.IsFalse(m.PitchTicked); }
+            Assert.AreEqual(0.0, peak);
+        }
+
+        [Test]
+        public void Machine1974SoundDecaysWithTheRelaxationTime()
+        {
+            var m = Machine(14, 1f);
+            m.Clock = 100f; // ticks every 1.25 s: one sound, then a long decay
+            m.Shape = (int)Waveform.Square;
+            double early = 0, late = 0;
+            for (int i = 0; i < SampleRate; i++)
+            {
+                float y = Math.Abs(m.Step(null));
+                if (i > 0.01 * SampleRate && i < 0.03 * SampleRate) early = Math.Max(early, y);
+                if (i > 0.21 * SampleRate && i < 0.23 * SampleRate) late = Math.Max(late, y);
+            }
+            // -40 dB at 0.2 s: about 1/100 of the early level.
+            Assert.That(late / early, Is.InRange(0.005, 0.02));
+        }
+
+        [Test]
+        public void Machine1974FollowersSoundWithModule1()
+        {
+            var e = new StokosEngine(SampleRate, 15);
+            var m1 = e.Module(1);
+            var m2 = e.Module(2);
+            foreach (var m in new[] { m1, m2 })
+            {
+                m.Timing = (int)TimingModel.Machine1974;
+                m.Clock = 4f;
+                m.Divider = 1f;
+                m.TickProbability = 0.3f;
+            }
+            m2.FollowLeader = true;
+            int events = 0;
+            for (int i = 0; i < 200 * TickSamples; i++)
+            {
+                m1.Step(null);
+                m2.Step(m1);
+                Assert.AreEqual(m1.PitchTicked, m2.PitchTicked);
+                if (m1.PitchTicked) events++;
+            }
+            Assert.Greater(events, 0);
+        }
+
         [Test]
         public void PresetsHaveTwelvePositionsAndWrap()
         {
