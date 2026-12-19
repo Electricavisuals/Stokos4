@@ -80,3 +80,24 @@ En mode 1974, per mòdul:
 - No s'ha implementat (encara): percentatge de silencis, alçades quantitzades a 32 passos, glissandos.
 
 Tests: `Tests/Core/StokosEngineTests.cs` (`Machine1974…`): els sons cauen exactament sobre els tics, la proporció de tics amb so és p, p = 1 sona a cada tic i p = 0 calla, la caiguda arriba a -40 dB en el temps de relaxació, els seguidors sonen amb el mòdul 1.
+
+## 7. Alçades: mostres 04 i 05 (2026-12-19)
+Anàlisi amb seguiment de pics espectrals per tic (scripts a la carpeta temporal; mètode: FFT de 370 ms després de cada tic, interpolació quadràtica, comparació amb el fons).
+
+**04** (17,8 s): drons fixos (518, 1035, ~1330, 1550 Hz, que deriven lentament) i dues veus que canvien **alhora** cada 1,274 s (rellotge regular, sense silencis). Alçades per esglaó:
+- greu: 786, 641, 633, 584, 491, 482, 263, 428, 298, 166, 182, 172 Hz
+- aguda: 1656, 1999, 2478, 2329, ~2427, 2374, 2246, 1917, 1656, ~1547, 1938, 2361 Hz
+Valors propers però diferents (641/633, 491/482, 182/172): alçades **contínues**, sense graella. L'esglaó 1 i el 9 de la veu aguda coincideixen (1656 Hz).
+
+**05** (182 s): un dron que puja lentament (651 → 770 Hz en 54 s) i una veu que canvia a cada tic (~0,68 s, el rellotge deriva de 0,686 a 0,665 s). La veu fa **escales de salt constant en Hz**, no en interval:
+- baixant: 544 → 442 → 341 → 239 → 137 Hz (salts 102, 101, 102, 102 Hz; en proporció 1,23 / 1,30 / 1,43 / 1,75)
+- pujant: 69 → 173 → 277 → 381 → 486 Hz (salts 103-105 Hz)
+- dins cada nota l'alçada és fixa (±2 Hz de tremolor), sense portament.
+El dibuix es repeteix cada ~13 tics (~8,8 s): 5 notes baixant, 5 pujant, i els tics de l'extrem són fora de banda (sota 45 Hz o tapats pel dron). D'un cicle al següent l'escala pujant es desplaça respecte de la baixant (+69, +44, +20, 0, −27, −50, −78 Hz…) i el salt creix lentament (102 → 132 Hz, potser un knob de rang). És exactament el que dona un **sample & hold d'una tensió triangular lenta** no sincronitzada amb el rellotge.
+
+**Conclusions**
+1. **L'oscil·lador és lineal en freqüència (Hz/V), no exponencial (V/octava).** Una tensió que canvia a pas constant dona salts iguals en Hz: les alçades **no són temperades** ni segueixen cap escala; amb una tensió aleatòria uniforme, les notes són uniformes en Hz (més densitat cap als aguts en termes musicals).
+2. **La tensió d'alçada és contínua** (analògica, mostrejada pel rellotge): no hi ha 32 nivells ni quantització. Les repeticions exactes de la 01 poden venir de fonts periòdiques mostrejades com la de la 05.
+3. La màquina podia fer **alçades aleatòries** (04) i **seqüències periòdiques** mostrejant una forma d'ona lenta (05).
+4. Hi ha **intermodulació forta**: a cada nota f apareix un pic a 2·dron − f gairebé tan fort com la nota (p. ex. 173 + 1155 = 1330 = 2 × 665 Hz). Algun pas no lineal (mesclador, saturació) barrejava les veus.
+5. La V2 ja tria freqüències contínues (banda logarítmica de l'EQ i, dins la banda, uniforme en Hz): no hi ha cap temperament que treure.
