@@ -53,8 +53,11 @@ namespace Stokos.Core
         public volatile float Clock = 7f;
         /// <summary>Clock divider: 1 (slow) or <see cref="FastDivider"/> (fast).</summary>
         public volatile float Divider = 1f;
-        /// <summary>1974 slow/fast switch: the clock capacitor goes from 5 µF to 27 nF (Docs/esquemes-1974.md).</summary>
-        public const float FastDivider = 185f;
+        /// <summary>
+        /// Slow/fast switch: ÷40, so that the knob's 8 s - 200 ms become 200 ms - 5 ms (the texts' range,
+        /// Albert 2026-12-19). The 1974 capacitors (5 µF / 27 nF) gave ÷185 (Docs/esquemes-1974.md).
+        /// </summary>
+        public const float FastDivider = 40f;
         public volatile int Shape = (int)Waveform.Sine;
         /// <summary>
         /// 1974 pitch: share of sounds whose voltage is the slow triangle (a sweep: scales up and
@@ -100,8 +103,12 @@ namespace Stokos.Core
         public const double BurstStart = 1.0 / 12, RestStart = 1.0 / 10;
         /// <summary>Per tick: chance to end a burst (mean 4 ticks) / a rest (mean 12 ticks).</summary>
         public const double BurstEnd = 1.0 / 4, RestEnd = 1.0 / 12;
-        /// <summary>Shortest tick: the 1974 fast clock reaches ~0.2 ms (UJT with 27 nF), audio rate.</summary>
-        public const double MinTickMs = 0.2;
+        /// <summary>
+        /// Shortest tick: 5 ms, 200 sounds a second ("des d'un so cada vuit segons fins a dos-cents sons
+        /// per segon", Mestres Quadreny; Albert 2026-12-19). The schematics' fast capacitor would reach
+        /// ~0.2 ms (audio rate); the texts win.
+        /// </summary>
+        public const double MinTickMs = 5.0;
         public const double AttackSeconds = 0.002;
 
         /// <summary>

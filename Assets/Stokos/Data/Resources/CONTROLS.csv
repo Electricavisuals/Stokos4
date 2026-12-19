@@ -65,13 +65,13 @@ index,name,xPos,yPos,xMinZon,xMaxZon,yMinZon,yMaxZon,xMinPos,xCtrPos,xMaxPos,yMi
 64,SWITCH_011,1875,840,1828,1941,821,869,1875,,1895,,,,,,,switchtesRight.png,,,,,,4,ClockMultiplier,,0
 65,SWITCH_012,1677,1078,1603,1716,1055,1103,1645,1663,1677,,,,,,,switchtesRight.png,,,,,,4,Waveform,,2
 66,KNOB_001,986,402,920,1060,338,478,,,,,,115,120,-120,,knobBaseL.png,,knobSpecular.png,knobLineL.png,,,1,NoteTime,,0
-67,KNOB_002,983,688,920,1060,623,763,,,,,,-55,120,-120,,knobBaseL.png,,knobSpecular.png,knobLineL.png,,,1,ClockSpeed,,0.242
+67,KNOB_002,983,688,920,1060,623,763,,,,,,-55,120,-120,,knobBaseL.png,,knobSpecular.png,knobLineL.png,,,1,ClockSpeed,,0.874
 68,KNOB_003,989,1196,922,1062,1122,1262,,,,,,45,120,-120,,knobBaseL.png,,knobSpecular.png,knobLineL.png,,,2,NoteTime,,0.125
-69,KNOB_004,989,912,922,1062,843,983,,,,,,10,120,-120,,knobBaseL.png,,knobSpecular.png,knobLineL.png,,,2,ClockSpeed,,0.25
+69,KNOB_004,989,912,922,1062,843,983,,,,,,10,120,-120,,knobBaseL.png,,knobSpecular.png,knobLineL.png,,,2,ClockSpeed,,0.893
 70,KNOB_005,1663,402,1590,1730,338,478,,,,,,-90,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,3,NoteTime,,0.742
-71,KNOB_006,1666,667,1590,1730,611,751,,,,,,-30,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,3,ClockSpeed,,0.108
+71,KNOB_006,1666,667,1590,1730,611,751,,,,,,-30,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,3,ClockSpeed,,0.565
 72,KNOB_007,1669,1198,1590,1730,1124,1264,,,,,,-45,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,4,NoteTime,,0.417
-73,KNOB_008,1664,913,1593,1733,844,984,,,,,,-120,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,4,ClockSpeed,,0.842
+73,KNOB_008,1664,913,1593,1733,844,984,,,,,,-120,120,-120,,knobBaseR.png,,knobSpecular.png,knobLineR.png,,,4,ClockSpeed,,1
 74,TOGGLE_001,857,30,780,934,0,89,,,,,,,,,,toggleUi.png,toggleUi,,,,,0,Skin,,0
 75,TOGGLE_002,1087,30,1031,1136,0,89,,,,,,,,,,toggle002Mute01.png,toggle002Mute01,,,,,1,Mute,,1
 76,TOGGLE_003,1253,30,1200,1290,0,89,,,,,,,,,,toggle003Mute02.png,toggle003Mute02,,,,,2,Mute,,0

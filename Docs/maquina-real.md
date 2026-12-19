@@ -16,7 +16,7 @@ Font: *Vol Ad Libitum*, IUA-UPF (`http://www.iua.upf.edu/formats/formats1/d10et.
 > Fou presentat al públic en el Festival Internacional de Música de Barcelona de l'any 1976, en el que fou el primer concert de Phonos.
 
 ## 2. Josep Manuel Berenguer ("Elmer"), correu a l'Albert, 28-11-2013
-Font: `E:\FEINES\Stokos-4_Virtual\Mail de JM.Berenguer Stokos-4.pdf`. No hi va treballar; en Gabriel Brnčić els el va ensenyar, i aleshores un dels quatre mòduls ja no funcionava.
+Font: `E:\FEINES\Stokos-4_Virtual\Mail de JM.Berenguer Stokos-4.pdf`. Berenguer (Barcelona, 1955) és compositor i artista intermèdia: dirigeix l'Orquestra del Caos i l'arxiu Sonoscop, va dirigir el festival Música 13 i és del patronat de la Fundació Phonos. No hi va treballar; en Gabriel Brnčić els el va ensenyar, i aleshores un dels quatre mòduls ja no funcionava.
 
 > Tot el que sé es que el sistema tenia diversos controls que regulaven 1. El domini de la funció del control d'alçades en el que s'aplicava el comportament de la subrutina pseudoaleatòria. 2. El temps de relaxació de les envolupants d'amplitud de les notes. 3. La densitat de la generació d'altures. 4. No estic segur, però podria haver-hi un darrer control sobre la densitat espectral dels sons generats.
 >
@@ -146,4 +146,5 @@ Després d'escoltar-les, l'Albert es queda **ALTURES 1974** (tensió a l'atzar o
 ## 13. Rang d'alçades fins a 8 kHz; es queda la zona ràpida (2026-12-19)
 - Les fonts diuen "des de l'uníson fins a la totalitat de la gamma acústica". L'Albert no vol tant d'agut: es perd resolució als faders i els aguts del Stokos són molestos. El rang passa de 45-5000 Hz (el del patch) a **45-8000 Hz** (`StokosModule.MaxFrequency`).
 - Perquè el so d'arrencada no canviï, els valors inicials dels faders de centre i amplada del CSV s'han multiplicat per 4955/7955: fan els mateixos Hz que abans. El BANG també sorteja els mateixos Hz que el patch (`EngineBinding.PatchRangeScale`). Els presets d'usuari desats abans d'aquest canvi sonen més aguts.
-- Sons per segon: les fonts diuen d'un cada 8 s fins a 200 per segon. L'Albert es queda la zona ràpida fins a ritme d'àudio (5.000 per segon), perquè fa textures, com les de les gravacions 01 i 03 (§4), que es tornen tan denses que semblen soroll.
+- Sons per segon: les fonts diuen d'un cada 8 s fins a 200 per segon, i l'Albert decideix seguir-les. Abans s'arribava a 5.000 per segon (ritme d'àudio, els ÷185 dels condensadors). Ara el knob de rellotge va d'un tic cada 8 s a 200 ms, i el switch ràpid divideix per 40: de 200 ms a 5 ms.
+- So d'arrencada: els knobs de rellotge dels mòduls 1-3 s'han recalculat per mantenir el tic (318, 297 i 996 ms). El del mòdul 4, que brunzia a ritme d'àudio, va al màxim (200 per segon).

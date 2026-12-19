@@ -175,7 +175,7 @@ namespace Stokos.Core.Tests
         }
 
         [Test]
-        public void FastClockIs185TimesFasterDownToAudioRate()
+        public void FastClockReaches200SoundsASecond()
         {
             int Sounds(float clock, float divider, int samples)
             {
@@ -186,11 +186,12 @@ namespace Stokos.Core.Tests
                 for (int i = 0; i < samples; i++) { m.Step(null); if (m.PitchTicked) n++; }
                 return n;
             }
-            // x = 1: 50 ms slow, 50/185 ms fast.
-            Assert.AreEqual(20, Sounds(1f, 1f, SampleRate), 1);
-            Assert.AreEqual(3700, Sounds(1f, StokosModule.FastDivider, SampleRate), 40);
-            // Fastest: one tick each MinTickMs (0.2 ms = 5000 a second).
-            Assert.AreEqual(5000, Sounds(0.01f, StokosModule.FastDivider, SampleRate), 50);
+            // x = 4 (knob fully right): 200 ms slow, 5 ms fast = 200 a second, the fastest.
+            Assert.AreEqual(5, Sounds(4f, 1f, SampleRate), 1);
+            Assert.AreEqual(200, Sounds(4f, StokosModule.FastDivider, SampleRate), 3);
+            Assert.AreEqual(200, Sounds(0.01f, StokosModule.FastDivider, SampleRate), 3);
+            // Slowest: x = 160, one every 8 s.
+            Assert.AreEqual(2, Sounds(160f, 1f, SampleRate * 17), 1);
         }
 
         [Test]

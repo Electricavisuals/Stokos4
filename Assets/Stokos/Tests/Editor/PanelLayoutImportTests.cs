@@ -123,7 +123,7 @@ namespace Stokos.Panel.Tests
             Assert.AreEqual(11, (int)_layout.Find("R_SWITCH_003").initialValue);
             Assert.AreEqual(2, (int)_layout.Find("SWITCH_003").initialValue, "3-position switch at the right");
             Assert.AreEqual(0, (int)_layout.Find("SWITCH_010").initialValue, "module 4 does not follow module 1");
-            Assert.AreEqual(0.842f, _layout.Find("KNOB_008").initialValue, 1e-4f);
+            Assert.AreEqual(1f, _layout.Find("KNOB_008").initialValue, 1e-4f); // module 4: the fastest clock
             Assert.AreEqual(1f, _layout.Find("FADER_008").initialValue, 1e-4f, "module 1 band 7 at the top");
             Assert.AreEqual(0.85f, _layout.Find("FADER_034").initialValue, 1e-4f, "module 3 lowest band heavy");
             foreach (var c in _layout.controls.Where(c => c.kind == ControlKind.Fader || c.kind == ControlKind.Knob))

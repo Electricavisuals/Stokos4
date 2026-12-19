@@ -233,9 +233,9 @@ Les marcades amb ★ bloquegen la fase 4 (nucli C#).
 6. **Corba de la central i l'amplada**: logarítmica, que era la intenció de l'Andrés i és més musical, o lineal, que és com sonava l'app. Proposo logarítmica: `fc = 45·(5000/45)^c`, i l'amplada com a fracció de les octaves del rang.
 7. **Knob de rellotge**. Proposo:
    - sentit horari = més ràpid ("velocitat");
-   - Reloj logarítmic de 50 (−120°) a 0,01 (+120°);
+   - Reloj logarítmic de 160 (−120°, un tic cada 8 s) a 4 (+120°, 200 ms); des del 2026-12-19, abans de 50 a 0,01;
    - quan la galeta canvia Reloj, el knob gira per mostrar-ho.
-8. **Divisor ràpid**: el patch té ÷10 a m1 i ÷20 a m2–m4. **Decidit (Albert, 2026-12-19): ÷185 a tots els mòduls, com la màquina** (condensador de 5 µF o 27 nF al rellotge, `Docs/esquemes-1974.md`). El tic més curt és de 0,2 ms (5.000 per segon, ritme d'àudio): a aquesta velocitat les notes es tornen un timbre.
+8. **Divisor ràpid**: el patch té ÷10 a m1 i ÷20 a m2–m4. Primer es va decidir ÷185, com els condensadors de la màquina (`Docs/esquemes-1974.md`). **Decidit després (Albert, 2026-12-19): el rang dels textos, d'un so cada 8 s fins a 200 per segon.** El knob va de 8 s a 200 ms i el switch ràpid divideix per 40: de 200 ms a 5 ms. Ja no s'arriba a ritme d'àudio (`maquina-real.md` §13).
 9. **Llavor**: data i hora en arrencar (la intenció de `TimeSeed`), amb una llavor fixa opcional per als tests. BANG torna a sortejar.
 10. **Freqüència**: Hz enters (com `random`) o contínua. Proposo contínua; la diferència és inaudible.
 11. **Mescla**: mantenir els volums 15/127 i 20/127 i afegir un limitador suau al màster (a l'Android antic hi havia queixes de distorsió).

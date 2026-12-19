@@ -294,7 +294,7 @@ namespace Stokos.Panel
                         default: return band <= 2 ? 1f : 0f;
                     }
                 case ControlRole.ClockSpeed:
-                    return index == 4 ? 0.45f : index == 5 ? 0.9f : 0.1f;
+                    return index == 4 ? 0.8f : index == 5 ? 1f : 0.2f;
                 case ControlRole.Waveform:
                     return index == 5 ? 1f : 0f; // 0 sine, 1 triangle
                 default:

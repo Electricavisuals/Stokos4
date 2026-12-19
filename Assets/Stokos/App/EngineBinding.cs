@@ -12,8 +12,12 @@ namespace Stokos.App
     /// </summary>
     public sealed class EngineBinding : IDisposable
     {
-        /// <summary>Clock knob range: fully left = slowest, fully right = fastest (log). PROVISIONAL (control-map §7.7).</summary>
-        public const double ClockSlowest = 50.0, ClockFastest = 0.01;
+        /// <summary>
+        /// Clock knob range (x of the 50·x ms tick), log: fully left = 160 (a tick every 8 s), fully right
+        /// = 4 (200 ms). The fast switch divides by <see cref="StokosModule.FastDivider"/> = 40: 200 ms to
+        /// 5 ms. Together, one sound every 8 s to 200 a second, as the texts (Albert 2026-12-19).
+        /// </summary>
+        public const double ClockSlowest = 160.0, ClockFastest = 4.0;
 
         /// <summary>Odd knob: envelope relaxation, log from 10 ms (left) to 4 s (right). PROVISIONAL.</summary>
         public const double RelaxationShortest = 0.010, RelaxationLongest = 4.0;
@@ -79,7 +83,7 @@ namespace Stokos.App
                     m.Relaxation = (float)KnobToRelaxation(value);
                     break;
                 case ControlRole.ClockMultiplier:
-                    // Right = slow (÷1), left = fast (÷185 on every module, the 1974 capacitors; Albert 2026-12-19).
+                    // Right = slow (÷1), left = fast (÷40: the knob's 8 s - 200 ms become 200 ms - 5 ms; Albert 2026-12-19).
                     m.Divider = value >= 0.5f ? 1f : StokosModule.FastDivider;
                     break;
                 case ControlRole.Waveform:

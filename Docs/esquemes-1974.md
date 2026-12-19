@@ -80,6 +80,6 @@ Plaques: 3 = conversor, 4 = generador de notes, 5 = oscil·ladors.
 | Galeta | 12 pos.: 7 densitats 1/8…7/8 + 4 rellotges + 1 altre mòdul | 12 probabilitats n/32 |
 | Alçada | V = Σ fader_i · bit_i d'un LFSR que avança a cada so; VCO lineal en Hz amb Altura (base) i Margen (amplitud) | ALTURES 1974: tensió aleatòria o triangle lent doblegada pels faders; ALTURES REAL: aquest registre (2026-12-19, `maquina-real.md` §10). El model del patch s'ha tret |
 | Envolupant | Atac 0,1 ms, caiguda exponencial 4 ms … 4,6 s (-40 dB), knob log | Atac 2 ms, caiguda 10 ms … 4 s (log) |
-| Rellotge lent/ràpid | ×185 (5 µF / 27 nF) | ÷1 / ÷185, tic mínim 0,2 ms (fet el 2026-12-19; abans ÷10 o ÷20) |
+| Rellotge lent/ràpid | ×185 (5 µF / 27 nF) | ÷1 / ÷40, tics de 8 s a 5 ms (200 per segon), el rang dels textos (2026-12-19; abans ÷10 o ÷20, i un moment ÷185) |
 | Seguir el mòdul 1 | Switch "rellotge 1 / propi" | Switch FollowModule1 |
 | Intermodulació | No es veu als esquemes (sortides separades): ve de la gravació o de la mescla externa | Mesclador tanh amb les alçades 1974 |
