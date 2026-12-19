@@ -105,6 +105,16 @@ namespace Stokos.Core
         /// <summary>Shortest tick: the 1974 fast clock reaches ~0.2 ms (UJT with 27 nF), audio rate.</summary>
         public const double MinTickMs = 0.2;
         public const double AttackSeconds = 0.002;
+
+        /// <summary>
+        /// Patch pitch only: how much a new note cuts the one still ringing, 0..1. With 0 the pitch
+        /// jumps at full level and close notes blur into a slide (legato); with a we first dip the
+        /// level to (1 − a) of itself in <see cref="DipSeconds"/>, change the pitch down there and
+        /// attack. The 1974 model keeps the machine's legato (its envelope attacks from where it is).
+        /// PROVISIONAL default, by ear (Albert 2026-12-19: "massa slide").
+        /// </summary>
+        public volatile float Articulation = 0.7f;
+        public const double DipSeconds = 0.004;
         /// <summary>Module audible (mute toggle on).</summary>
         public volatile bool Enabled;
         /// <summary>Sound when module 1 sounds, instead of the own clock (modules 2-4 only).</summary>
@@ -120,6 +130,8 @@ namespace Stokos.Core
         double _sweepPhase, _sweepTicks = 13.0; // slow triangle (1974 pitch)
         float _env, _attackStep, _decay = 1f;
         bool _attacking;
+        int _dipLeft;        // samples left in the dip before a pending note
+        float _dipFactor = 1f;
         Phrase _phrase;
 
         /// <summary>Current phrase state (for tests and display).</summary>
@@ -136,6 +148,8 @@ namespace Stokos.Core
         }
 
         public double Frequency => _frequency;
+        /// <summary>Envelope level, 0..1 (before the mute ramp).</summary>
+        public float Envelope => _env;
 
         /// <summary>Audio thread: prepare for a sample rate and restart the sequences with a seed.</summary>
         public void Reset(double sampleRate, uint seed)
@@ -149,6 +163,7 @@ namespace Stokos.Core
             _attackStep = (float)(1.0 / (AttackSeconds * _sampleRate));
             _env = 0f;
             _attacking = false;
+            _dipLeft = 0;
             _tickLeft = 1;            // first tick on the first sample
             _phrase = Phrase.Loose;
         }
@@ -246,6 +261,27 @@ namespace Stokos.Core
             _frequency = e0 + _rng.NextDouble() * (e1 - e0);
         }
 
+        /// <summary>
+        /// A new note: at once, or after a dip of the ringing one (<see cref="Articulation"/>, patch
+        /// pitch only). The dip lasts at most half a tick; a note arriving during a dip ends it.
+        /// </summary>
+        void Trigger(double tick)
+        {
+            if (_dipLeft > 0) { _dipLeft = 0; NewPitch(); Attack(); return; }
+            float a = Articulation;
+            int samples = (int)Math.Min(DipSeconds * _sampleRate, tick * 0.5);
+            if (Pitch != (int)PitchModel.Patch || a <= 0f || _env < 0.02f || samples < 2)
+            {
+                NewPitch();
+                Attack();
+                return;
+            }
+            float target = Math.Max(1e-4f, _env * (1f - Math.Min(a, 1f)));
+            _dipFactor = (float)Math.Pow(target / _env, 1.0 / samples);
+            _dipLeft = samples;
+            _attacking = false;
+        }
+
         /// <summary>The slow triangle, 0..1 (its phase runs on the audio clock, see <see cref="Step"/>).</summary>
         double SweepVoltage() => _sweepPhase < 0.5 ? 2.0 * _sweepPhase : 2.0 - 2.0 * _sweepPhase;
 
@@ -264,15 +300,20 @@ namespace Stokos.Core
 
             if (follow)
             {
-                if (leader.PitchTicked) { NewPitch(); Attack(); PitchTicked = true; }
+                if (leader.PitchTicked) { Trigger(tick); PitchTicked = true; }
             }
             else if (--_tickLeft <= 0)
             {
                 _tickLeft += tick;
                 if (_tickLeft < 1) _tickLeft = 1;
-                if (Tick()) { NewPitch(); Attack(); PitchTicked = true; }
+                if (Tick()) { Trigger(tick); PitchTicked = true; }
             }
-            if (_attacking)
+            if (_dipLeft > 0)
+            {
+                _env *= _dipFactor;
+                if (--_dipLeft == 0) { NewPitch(); Attack(); }
+            }
+            else if (_attacking)
             {
                 _env += _attackStep;
                 if (_env >= 1f) { _env = 1f; _attacking = false; }

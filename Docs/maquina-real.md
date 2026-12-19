@@ -112,3 +112,8 @@ El dibuix es repeteix cada ~13 tics (~8,8 s): 5 notes baixant, 5 pujant, i els t
 - **Alçades 1974**, com a algorisme (sense valors de les gravacions): a cada so es mostreja una "tensió" u (0..1), o bé a l'atzar o bé un **triangle lent no sincronitzat** amb el rellotge (període entre 5 i 21 tics, no enter, sortejat a cada reset/BANG; `Periodicity` = part dels sons que el segueixen, 0,35 PROVISIONAL, sense control). Els 10 faders doblegen la tensió (10 franges iguals, cada una tan probable com el seu pes) i la tensió mou un **oscil·lador lineal en Hz**: f = lo + v·(hi − lo). Salts iguals de tensió = salts iguals en Hz: mai una escala temperada.
 - **Intermodulació**: mesclador no lineal tanh(4x)/4 per sortida, abans de la reverb, actiu amb les alçades 1974 (`StokosEngine.Intermodulation`).
 - Botó temporal: "ALTURES PATCH / ALTURES 1974".
+
+## 9. Menys "slide" a ALTURES PATCH (2026-12-19)
+L'Albert notava massa lliscament a ALTURES PATCH. El codi no fa portament: l'alçada salta a l'instant. El que sona a slide és el **lligat**: la nota nova arrenca mentre l'anterior encara sona fort, i amb intervals petits l'oïda ho sent com un lliscament.
+- Ara, a ALTURES PATCH, cada nota nova primer abaixa la que sona fins al 30 % en 4 ms (com a molt mig tic), hi canvia l'alçada i fa l'atac (`StokosModule.Articulation` = 0,7, PROVISIONAL, d'oïda).
+- ALTURES 1974 queda lligat, com la màquina: el condensador de l'envolupant es torna a carregar des d'on és.

@@ -172,6 +172,37 @@ namespace Stokos.Core.Tests
         }
 
         [Test]
+        public void PatchPitchChangesAfterADipAnd1974StaysLegato()
+        {
+            float LevelAtPitchChange(PitchModel model, float articulation)
+            {
+                var m = Machine(16, 1f);
+                m.Pitch = (int)model;
+                m.Articulation = articulation;
+                m.Relaxation = 4f; // long notes: the previous one still rings at the next tick
+                double f = m.Frequency;
+                float before = 0f, worst = 0f;
+                int changes = 0;
+                for (int i = 0; i < 40 * TickSamples; i++)
+                {
+                    float env = m.Envelope;
+                    m.Step(null);
+                    if (m.Frequency != f)
+                    {
+                        if (changes++ > 0) worst = Math.Max(worst, env / Math.Max(1e-6f, before));
+                        f = m.Frequency;
+                    }
+                    if (i % TickSamples == 0) before = env; // level when the tick came
+                }
+                Assert.Greater(changes, 20);
+                return worst;
+            }
+            Assert.LessOrEqual(LevelAtPitchChange(PitchModel.Patch, 0.7f), 0.32f, "patch: pitch moves at 30 % of the ringing note");
+            Assert.Greater(LevelAtPitchChange(PitchModel.Patch, 0f), 0.9f, "no articulation: legato");
+            Assert.Greater(LevelAtPitchChange(PitchModel.Machine1974, 0.7f), 0.9f, "1974: legato, as the machine");
+        }
+
+        [Test]
         public void FastClockIs185TimesFasterDownToAudioRate()
         {
             int Sounds(float clock, float divider, int samples)
