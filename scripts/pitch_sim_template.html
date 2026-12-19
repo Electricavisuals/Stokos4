@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulació d'alçades Stokos-4</title>
+<meta name="claude:search" content="Simulació fora de temps real de dos algorismes d'alçades d'un sintetitzador generatiu: el que fa ara l'app i un prototip del generador de notes de la màquina de 1974. Compara la distribució de les alçades, els salts entre notes i un rotlle de piano de 2 minuts amb desplaçament horitzontal. Taules d'estadística i llista de notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4efe6,#1c1915);--panel:light-dark(#ddd5c7,#2a2620);--ink:light-dark(#1a1714,#efe8dc);
+  --dim:light-dark(#5e574d,#a99f90);--rule:light-dark(#c9bfae,#3d372f);--plate:light-dark(#1a1714,#0f0d0b);
+  --app:light-dark(#257de0,#338ced);--real:light-dark(#f47230,#e76624);--red:#f42927}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.6vw,36px);margin-bottom:8px}
+h3{font-size:17px;margin:28px 0 6px}
+header{background:var(--plate);color:#efe8dc;padding:36px 16px 30px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+header p{max-width:70ch;color:#cfc6b6;margin:12px 0 0}
+.tag{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:2px 8px;border-radius:3px;margin-bottom:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px;background:var(--rule);margin:26px 0 0;border-radius:6px;overflow:hidden}
+.fig{background:var(--panel);padding:14px 16px}
+.fig b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:34px;line-height:1.1}
+.fig span{font-size:14px;color:var(--dim)}
+.app{color:var(--app)}.real{color:var(--real)}
+section{padding:40px 0;border-top:2px solid var(--rule)}
+.lead{max-width:70ch;margin:0 0 16px}
+.setup{display:flex;flex-wrap:wrap;gap:18px 30px;align-items:flex-end;background:var(--panel);border-radius:6px;padding:14px 16px;font-size:14px}
+.faders{display:flex;gap:4px;align-items:flex-end;height:64px}
+.faders i{display:block;width:10px;background:var(--ink);border-radius:2px 2px 0 0;min-height:2px}
+.setup dl{display:grid;grid-template-columns:auto auto;gap:2px 10px;margin:0}
+.setup dt{color:var(--dim)}.setup dd{margin:0;font-weight:600}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}
+.chart h4{margin:0 0 4px;font-size:15px}
+.chart svg{display:block;width:100%;height:190px;overflow:visible}
+.note{font-size:14px;color:var(--dim);max-width:70ch}
+.roll{border:1px solid var(--rule);border-radius:6px;background:var(--panel);cursor:grab}
+.roll svg{display:block}
+.legend{display:flex;gap:18px;font-size:14px;margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;font-size:15px;width:100%;min-width:620px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:13px;color:var(--dim);font-weight:600}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#tip{position:fixed;pointer-events:none;background:var(--plate);color:#efe8dc;font-size:13px;padding:6px 9px;border-radius:4px;display:none;z-index:9;white-space:nowrap}
+.method li{margin-bottom:6px;max-width:80ch}
+footer{padding:30px 0 50px;font-size:14px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<span class="tag">Simulació, 2 minuts</span>
+<h1>La màquina de 1974 té memòria: les alçades deriven i tornen. L'app d'ara salta a l'atzar.</h1>
+<p>Els dos algorismes d'alçades, llançats fora de temps real sobre les mateixes notes: <b class="app" style="color:#6aa9f0">l'app d'ara (ALTURES 1974)</b> i <b style="color:#f79a6c">un prototip de la màquina real</b> (un registre de 20 bits que es desplaça a cada so, amb els 10 faders com a pesos). Panell: l'estat inicial de la captura.</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<main class="wrap" id="main"></main>
+
+<div class="wrap"><section class="method">
+<h2>Com s'ha fet</h2>
+<ul>
+<li>Els temps de les notes surten del motor de l'app (`StokosModule`, temps 1974 amb frases), pas a pas a 48 kHz, sense àudio en temps real. Els dos algorismes reben les mateixes notes: només canvia l'alçada.</li>
+<li><b class="app">App d'ara</b>: el codi real del mode ALTURES 1974 (tensió a l'atzar o triangle lent, doblegada pels faders).</li>
+<li><b class="real">Màquina real</b>: prototip a partir dels esquemes. A cada so, un registre de 20 bits avança un pas. Els bits 0 a 9 encenen els faders A a K, i l'alçada és la suma dels faders encesos, posada entre l'Altura i l'Altura + Margen.</li>
+<li>Suposicions del prototip (els esquemes no ho diuen): la realimentació del registre (bits 20 i 17, la seqüència més llarga possible), el patró d'arrencada i quin bit va a cada fader.</li>
+<li>Durada de cada nota al rotlle: fins a la nota següent o fins que l'envolupant cau a −40 dB, el que passi abans.</li>
+<li>Estadística: 2 minuts (el que se sent) i 30 minuts (per tenir prou notes; el mòdul 3 en fa poques). Els histogrames són dels 30 minuts.</li>
+<li>Les alçades no són temperades: els noms de nota del rotlle i de les etiquetes només serveixen per orientar-se.</li>
+</ul>
+</section></div>
+<footer><div class="wrap">Stokos-4 Virtual V2. Simulació generada amb <code>scripts/build_pitch_sim_html.py</code>.</div></footer>
+<div id="tip"></div>
+
+<script>
+{
+const DATA = /*DATA*/null;
+const NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const NS = "http://www.w3.org/2000/svg";
+const ALG = [{k:1, key:"app", name:"App d'ara"}, {k:2, key:"real", name:"Màquina real"}];
+const fmt = (x, d=0) => x.toLocaleString("ca", {minimumFractionDigits:d, maximumFractionDigits:d});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function noteName(f){ const m = 69 + 12*Math.log2(f/440), n = Math.round(m), c = Math.round((m-n)*100);
+  return NAMES[(n%12+12)%12] + (Math.floor(n/12)-1) + (c ? (c>0?" +":" −") + Math.abs(c) + " c" : ""); }
+const tip = document.getElementById("tip");
+function showTip(e, html){ tip.innerHTML = html; tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip(){ tip.style.display = "none"; }
+function el(tag, attrs, parent){ const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+
+// Key figures (module 1, the start-up sound, 30 minutes).
+const s1 = DATA[0].stats.long;
+document.getElementById("figs").innerHTML = [
+  [fmt(s1.app.distinct) + " / " + fmt(s1.real.distinct), "alçades diferents en " + fmt(s1.app.n) + " notes (app / màquina), mòdul 1, 30 min"],
+  [fmt(s1.app.mem,2) + " / " + fmt(s1.real.mem,2), "memòria: semblança entre una nota i la següent (0 = cap)"],
+  [fmt(s1.app.big) + " % / " + fmt(s1.real.big) + " %", "salts de més d'una octava"],
+].map(([b, s]) => `<div class="fig"><b>${b}</b><span>${s}</span></div>`).join("");
+
+const main = document.getElementById("main");
+const HEAD = {
+  1: ["Mòdul 1 (el so d'arrencada): la màquina repeteix un vocabulari curt",
+      "Amb els faders 8 i 10 a dalt i els greus a zero, la suma de bits només pot donar unes quantes alçades: la màquina en fa servir poques i hi torna. L'app escampa cada nota per tota la zona dels faders alts."],
+  3: ["Mòdul 3: la màquina baixa per graons semblants; l'app salta d'un extrem a l'altre",
+      "Amb els faders en escala, quan el registre avança cada bit encès passa al fader del costat, que pesa una mica menys: l'alçada baixa un graó, i sovint en fa uns quants de seguits, fins a 7 (el pic de salts cap avall). Quan entra un bit nou, torna a pujar. L'app no relaciona una nota amb la següent i salta per tot el rang."],
+};
+
+for (const sc of DATA) {
+  const inf = sc.info, sec = document.createElement("section");
+  const [h, lead] = HEAD[sc.module];
+  const wmax = Math.max(...inf.w, 0.01);
+  sec.innerHTML = `<h2>${esc(h)}</h2><p class="lead">${esc(lead)}</p>
+  <div class="setup"><div><div class="note">Faders (greu → agut)</div><div class="faders">${inf.w.map(w => `<i style="height:${Math.max(3, 64*w/wmax)}px" title="${fmt(w,2)}"></i>`).join("")}</div></div>
+  <dl><dt>Rang</dt><dd>${fmt(inf.lo)}–${fmt(inf.hi)} Hz</dd><dt>Tic</dt><dd>${fmt(inf.tickMs)} ms</dd></dl>
+  <dl><dt>Galeta</dt><dd>${fmt(inf.p*100,1)} % de tics amb nota</dd><dt>Nota</dt><dd>cau a −40 dB en ${fmt(inf.relax*1000)} ms</dd></dl></div>
+  <h3>Alçades: quantes vegades surt cada zona (30 minuts, ${fmt(sc.stats.long.app.n)} notes)</h3>
+  <div class="pair">${ALG.map(a => `<div class="chart"><h4 class="${a.key}">${a.name}</h4><svg data-kind="hist" data-alg="${a.k}"></svg></div>`).join("")}</div>
+  <h3>Salts entre notes seguides, en cents (100 = un semitò temperat)</h3>
+  <div class="pair">${ALG.map(a => `<div class="chart"><h4 class="${a.key}">${a.name}</h4><svg data-kind="jump" data-alg="${a.k}"></svg></div>`).join("")}</div>
+  <h3>Rotlle de piano: els 2 minuts que se senten (${fmt(sc.notes.length)} notes). Arrossega o fes lliscar cap als costats.</h3>
+  <div class="legend">${ALG.map(a => `<span><i style="background:var(--${a.key})"></i>${a.name}</span>`).join("")}</div>
+  <div class="roll scroll"><svg data-kind="roll"></svg></div>
+  <p class="note">Cada barra és una nota a la seva alçada exacta. Les línies horitzontals són els Do, només per orientar-se.</p>
+  <h3>Estadística</h3>
+  <div class="scroll"><table><thead><tr><th>Mesura</th><th>App, 2 min</th><th>Màquina, 2 min</th><th>App, 30 min</th><th>Màquina, 30 min</th></tr></thead><tbody></tbody></table></div>
+  <details><summary>Les ${fmt(sc.notes.length)} notes dels 2 minuts</summary><div class="scroll"><table><thead><tr><th>Temps (s)</th><th>App (Hz)</th><th>App (nota)</th><th>Màquina (Hz)</th><th>Màquina (nota)</th></tr></thead><tbody>${
+    sc.notes.map(([t,a,r]) => `<tr><td>${fmt(t,2)}</td><td>${fmt(a,1)}</td><td>${noteName(a)}</td><td>${fmt(r,1)}</td><td>${noteName(r)}</td></tr>`).join("")}</tbody></table></div></details>`;
+  main.appendChild(sec);
+
+  // Statistics table.
+  const S = sc.stats, rows = [
+    ["Notes", s => fmt(s.n)],
+    ["Alçades diferents (a 1 Hz)", s => fmt(s.distinct)],
+    ["Zona habitual (5 %–95 %)", s => fmt(s.p5) + "–" + fmt(s.p95) + " Hz"],
+    ["Mediana", s => fmt(s.med) + " Hz"],
+    ["Salt típic (mediana)", s => fmt(s.jump) + " cents"],
+    ["Salts petits (< 100 cents)", s => fmt(s.small) + " %"],
+    ["Salts de més d'una octava", s => fmt(s.big) + " %"],
+    ["Notes repetides", s => fmt(s.rep,1) + " %"],
+    ["Memòria (correlació nota a nota)", s => fmt(s.mem,2)],
+  ];
+  const tb = sec.querySelector("tbody");
+  tb.innerHTML = rows.map(([label, f]) => `<tr><td>${label}</td><td>${f(S.short.app)}</td><td>${f(S.short.real)}</td><td>${f(S.long.app)}</td><td>${f(S.long.real)}</td></tr>`).join("")
+    + `<tr><td>Notes per minut (igual per als dos)</td><td colspan="2">${fmt(S.short.time.perMin,1)}</td><td colspan="2">${fmt(S.long.time.perMin,1)}</td></tr>`
+    + `<tr><td>Silenci més llarg</td><td colspan="2">${fmt(S.short.time.maxGap,1)} s</td><td colspan="2">${fmt(S.long.time.maxGap,1)} s</td></tr>`;
+
+  // Histograms: same scale for both algorithms.
+  const BINS = 40, span = inf.hi - inf.lo;
+  const hist = k => { const h = new Array(BINS).fill(0); for (const n of sc.long) h[Math.min(BINS-1, Math.max(0, Math.floor((n[k-1]-inf.lo)/span*BINS)))]++; return h.map(x => 100*x/sc.long.length); };
+  const H = {1: hist(1), 2: hist(2)}, hmax = Math.max(...H[1], ...H[2]);
+  const JB = 24, JMAX = 2400;  // jumps: -2400..+2400 cents in 200-cent bins
+  const jumps = k => { const h = new Array(JB).fill(0); let n = 0;
+    for (let i = 1; i < sc.long.length; i++) { const c = 1200*Math.log2(sc.long[i][k-1]/sc.long[i-1][k-1]); h[Math.min(JB-1, Math.max(0, Math.floor((c+JMAX)/(2*JMAX)*JB)))]++; n++; }
+    return h.map(x => 100*x/Math.max(1,n)); };
+  const J = {1: jumps(1), 2: jumps(2)}, jmax = Math.max(...J[1], ...J[2]);
+
+  function bars(svg, vals, vmax, color, xlabels, tipOf){
+    svg.innerHTML = ""; const W = svg.clientWidth || 400, HH = 190, L = 36, B = 24, T = 6;
+    const pw = W - L - 4, ph = HH - B - T, bw = pw / vals.length;
+    for (let g = 0; g <= 2; g++) { const v = vmax*g/2, y = T + ph - ph*v/vmax;
+      el("line", {x1:L, x2:W-4, y1:y, y2:y, stroke:"var(--rule)"}, svg);
+      el("text", {x:L-6, y:y+4, "text-anchor":"end", "font-size":12, fill:"var(--dim)"}, svg).textContent = fmt(v) + " %"; }
+    vals.forEach((v, i) => { const h = ph*v/vmax, x = L + i*bw;
+      if (h > 0) el("rect", {x:x+1, y:T+ph-h, width:Math.max(1,bw-2), height:h, rx:Math.min(2,bw/3), fill:color}, svg);
+      const hit = el("rect", {x, y:T, width:bw, height:ph, fill:"transparent"}, svg);
+      hit.addEventListener("pointermove", e => showTip(e, tipOf(i, v))); hit.addEventListener("pointerleave", hideTip); });
+    for (const [frac, text, anchor] of xlabels) el("text", {x:L+frac*pw, y:HH-6, "text-anchor":anchor, "font-size":12, fill:"var(--dim)"}, svg).textContent = text;
+  }
+  function drawCharts(){
+    for (const svg of sec.querySelectorAll('svg[data-kind="hist"]')) { const k = +svg.dataset.alg;
+      bars(svg, H[k], hmax, k == 1 ? "var(--app)" : "var(--real)",
+        [[0, fmt(inf.lo) + " Hz", "start"], [0.5, fmt((inf.lo+inf.hi)/2) + " Hz", "middle"], [1, fmt(inf.hi) + " Hz", "end"]],
+        (i, v) => `${fmt(inf.lo+span*i/BINS)}–${fmt(inf.lo+span*(i+1)/BINS)} Hz<br>${noteName(inf.lo+span*(i+0.5)/BINS)}<br><b>${fmt(v,1)} %</b> de les notes`); }
+    for (const svg of sec.querySelectorAll('svg[data-kind="jump"]')) { const k = +svg.dataset.alg;
+      bars(svg, J[k], jmax, k == 1 ? "var(--app)" : "var(--real)",
+        [[0, "−2 oct", "start"], [0.25, "−1 oct", "middle"], [0.5, "0", "middle"], [0.75, "+1 oct", "middle"], [1, "+2 oct", "end"]],
+        (i, v) => { const a = -JMAX + i*2*JMAX/JB; return `${a > 0 ? "+" : ""}${fmt(a)} a ${a+200 > 0 ? "+" : ""}${fmt(a+200)} cents<br><b>${fmt(v,1)} %</b> dels salts`; }); }
+  }
+  const ro = new ResizeObserver(drawCharts); ro.observe(sec.querySelector(".pair"));
+
+  // Piano roll: 2 minutes, both algorithms in two lanes, log frequency.
+  const roll = sec.querySelector('svg[data-kind="roll"]');
+  const PPS = 50, SEC = 120, L = 56, laneH = 230, gap = 26, W = L + PPS*SEC + 20, HH = 2*laneH + gap + 30;
+  roll.setAttribute("width", W); roll.setAttribute("height", HH);
+  const fLo = inf.lo*0.95, fHi = inf.hi*1.05, ly = (f, lane) => lane*(laneH+gap) + 8 + (laneH-16)*(1 - Math.log(f/fLo)/Math.log(fHi/fLo));
+  for (let lane = 0; lane < 2; lane++) {
+    const top = lane*(laneH+gap);
+    el("rect", {x:L, y:top, width:W-L-20, height:laneH, fill:"var(--bg)"}, roll);
+    el("text", {x:L+8, y:top+18, "font-size":13, "font-weight":600, fill:lane ? "var(--real)" : "var(--app)"}, roll).textContent = ALG[lane].name;
+    for (let midi = 0; midi < 128; midi += 12) { const f = 440*Math.pow(2, (midi-69)/12); if (f < fLo || f > fHi) continue; const y = ly(f, lane);
+      el("line", {x1:L, x2:W-20, y1:y, y2:y, stroke:"var(--rule)"}, roll);
+      el("text", {x:L-6, y:y+4, "text-anchor":"end", "font-size":12, fill:"var(--dim)"}, roll).textContent = "C" + (midi/12-1); }
+    for (const f of [fLo/0.95, fHi/1.05]) el("text", {x:L-6, y:ly(f, lane)+4, "text-anchor":"end", "font-size":11, fill:"var(--dim)"}, roll).textContent = fmt(f) + " Hz";
+  }
+  for (let t = 0; t <= SEC; t += 10) { const x = L + t*PPS;
+    el("line", {x1:x, x2:x, y1:0, y2:2*laneH+gap, stroke:"var(--rule)", "stroke-dasharray":"2 4"}, roll);
+    el("text", {x, y:HH-8, "text-anchor":"middle", "font-size":12, fill:"var(--dim)"}, roll).textContent = t + " s"; }
+  // Mouse drag scrolls the roll sideways (touch and trackpads scroll natively).
+  const box = roll.parentElement; let drag = null;
+  box.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") { drag = {x: e.clientX, s: box.scrollLeft}; box.setPointerCapture(e.pointerId); } });
+  box.addEventListener("pointermove", e => { if (drag) box.scrollLeft = drag.s - (e.clientX - drag.x); });
+  box.addEventListener("pointerup", () => drag = null);
+  box.addEventListener("pointercancel", () => drag = null);
+  sc.notes.forEach(([t, a, r], i) => {
+    const next = i + 1 < sc.notes.length ? sc.notes[i+1][0] : SEC, dur = Math.min(next - t, inf.relax);
+    [a, r].forEach((f, lane) => {
+      const x = L + t*PPS, y = ly(f, lane), w = Math.max(4, dur*PPS);
+      const n = el("rect", {x, y:y-4, width:w, height:8, rx:2, fill:lane ? "var(--real)" : "var(--app)", stroke:"var(--bg)", "stroke-width":1}, roll);
+      const hit = el("rect", {x:x-4, y:y-9, width:w+8, height:18, fill:"transparent"}, roll);
+      hit.addEventListener("pointermove", e => showTip(e, `<b>${ALG[lane].name}</b><br>${fmt(t,2)} s · ${fmt(f,1)} Hz<br>${noteName(f)} · dura ${fmt(dur*1000)} ms`));
+      hit.addEventListener("pointerleave", hideTip);
+    });
+  });
+}
+}
+</script>
+</body>
+</html>
