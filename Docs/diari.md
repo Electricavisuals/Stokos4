@@ -1,0 +1,98 @@
+# Diari de treball (xat amb Claude)
+
+Resum de les converses: què has demanat, què has decidit i què s'ha fet, en paraules senzilles.
+El detall tècnic és als altres documents (`maquina-real.md`, `esquemes-1974.md`, `control-map.md`, `ui.md`) i als commits.
+Reconstruït el 2026-12-19 a partir de les converses desades i de git.
+
+## 2026-12-16 i 17: de zero a l'app al mòbil
+
+- **Fase 1:** anàlisi del patch de Pure Data → `patch-analysis.md`. Primer s'arreglen els bugs de l'app antiga; el so del patch, més endavant.
+- **Git** creat. Unity amb l'SDK d'Android, targetSdk màxim (el del vivo 50).
+- **UI:** s'hi porten tots els assets de l'app antiga i es munta el panell interactiu que mou el so (al principi l'editor només mostrava fons blau).
+- **Primer build al mòbil:** funciona. (El Redmi no deixava instal·lar: permisos de MIUI.)
+- **Barra de dalt** allargada un 30 % per la part central, amb més botons.
+- **Skin vectorial** i després la skin **"línia"** (crema i vermell, com la foto del WhatsApp).
+- **Panell del darrere (pàgina C, sortides):** aspecte de render 3D com la resta: ditades, rascades, reflex difús enfosquit al centre, cargols envellits, cable en forma de 8, nivells i +12 % de saturació.
+- **Quad amb auriculars:** so binaural (tipus "8D") quan el dispositiu només té 2 canals.
+- **Faders:** es poden escombrar amb el dit de costat o en diagonal.
+- **Icona** de l'app antiga, amb totes les mides i la icona adaptativa d'Android.
+
+## 2026-12-18: Play Store, presets, botons
+
+- Identificador `com.DimaVJ.Stokos4` a tot arreu; banner d'Android TV.
+- **Presets:** primer 4 caselles, després **per mòdul** (puc posar melodia en un i textura en un altre).
+- Skins vectorials: els mòduls apagats s'esvaeixen.
+- **Build per a Google Play** ("El Pení", targetSdk 36, ARM64, app bundle, keystore).
+- Arrencada més equilibrada (llavor amb l'hora); mòdul 3 més greu i lent.
+- El botó de skin passa a ser un cicle: foto → neta → línia → vectorial.
+- **Botons de la franja** refets: quadrats, una lletra (P U 1 2 3 4 ! C), tipografia dels originals (Impact eixamplada). Panells de Config i Presets en crema.
+
+## 2026-12-19: el so de la màquina de 1974
+
+### Silencis i temps
+- Els silencis sonaven massa regulars: era la fórmula del patch (silenci sempre entre 1× i 3× el mínim, alternança estricta nota/silenci).
+- Amb el text de l'Elmer i la idea "no al peu de la lletra, detecta l'algorisme": nou **model de temps 1974** (rellotge + decisió a l'atzar a cada tic).
+- Abans, **commit i etiqueta `engine-patch`**: l'últim motor del patch, per si mai cal recuperar-lo.
+- Més espaiat, amb **frases**: notes soltes, grupuscles de tant en tant i silencis (el "percentatge de singularitat").
+- Després, **només temps 1974**; el del patch fora.
+
+### Alçades (mostres 04 i 05)
+- **Les alçades no són temperades** (decisió teva, ferma): l'oscil·lador de la màquina era lineal en Hz, la tensió contínua, sense graella.
+- La màquina feia alçades a l'atzar (04) i seqüències que es repeteixen (05).
+- Les veus es barrejaven amb intermodulació (part del timbre).
+- Simulació de les alçades en **HTML i PDF** (`simulacio-altures.html` / `.pdf`): l'app vs. el registre de la màquina.
+- Es van provar tres models: ALTURES PATCH, ALTURES 1974 i ALTURES REAL (el registre de desplaçament dels esquemes i del correu de l'Elmer), amb un botó temporal al centre.
+- **Decisió final (d'oïda): es queda ALTURES 1974.** Fora el patch, fora ALTURES REAL (recuperable al commit `3b1c292`) i fora el botó.
+- "Slide" del patch: era el lligat entre notes, no un portament (ja no hi és, el patch ha marxat).
+
+### Esquemes de 1974
+- Analitzats per primer cop els 20 fulls de `PLÀNOLS\SCANNED_HR` → `esquemes-1974.md`. Són la font de veritat del so.
+
+### Galetes
+- **Com la màquina:** A-G = densitats (1/8 … 7/8 dels tics, amb un registre de 20 bits que fa grups i forats); R1-R4 = una nota a cada tic del rellotge del mòdul 1-4; KN = toca quan toca el mòdul anterior. Les frases es mantenen per sobre.
+- En general: **la galeta decideix quan toca el mòdul; els faders decideixen l'alçada.**
+- **El mòdul 1 és el mestre.** Els mòduls 2-4 tenen el switch "segueix l'1" (ara: esquerra = segueix, provisional).
+- Parany: si el mòdul 4 segueix l'1 i l'1 està a KN, s'esperen l'un a l'altre i l'1 queda mut.
+
+### Rang i rellotge (segons els textos)
+- Fonts: text de Mestres Quadreny, **nota manuscrita de l'Andrés** ("Parámetros que definen el Stokos-4"), **correu de l'Elmer** (Josep Manuel Berenguer). L'"Espais sonors" és un tríptic, sense autor.
+- **Alçades fins a 8 kHz** (no més: els aguts del Stokos molesten i es perd resolució del fader).
+- **Rellotge: d'un so cada 8 s fins a 200 per segon**, com diu el text (switch ràpid ÷40).
+- Les notes molt curtes (clics de 10 ms) són volgudes.
+
+### Estat inicial i presets
+- L'Stokos arrenca com la captura `Captures/INIT.jpeg`, amb només el mòdul 1 encès.
+- Després, el **mòdul 1 nou** (la teva captura del vespre) = INIT 1; el mòdul 4 va amb el seu propi rellotge.
+- Presets de fàbrica que no es poden sobreescriure: INIT 1-4, MELODY, TEXTURE, DRONE. "+ SAVE" afegeix USER 001…, **sempre demana el nom**; llista amb desplaçament; prement llarg, canviar el nom o esborrar.
+- Esborrats USER 001 i 002 de l'editor.
+
+### GitHub i llicència
+- Projecte pujat a https://github.com/Electricavisuals/Stokos4 (amb l'etiqueta `engine-patch`).
+- Llicència canviada de GPL a **CC BY-NC-SA 4.0**, amb README.
+
+### Pàgina C (sortides)
+- Botó **PLAY IN BACKGROUND**: continua sonant fora de l'app o amb la pantalla apagada (notificació obligatòria d'Android).
+- **Retrat de Lluís Callejo** en punts de llum càlida entre els altaveus, com a l'altra app: apareix cada 30 s, pica l'ullet i s'apaga (el GIF verd d'oscil·loscopi, convertit en llum).
+- **Cables** com les línies de l'ajuda: trams rectes, girs de 45° amb un xamfrà petit, separats de manera regular, sense trepitjar els números ni el retrat. Bafles col·locats sobre els buits per on pugen els cables.
+- A sota de la barra de dalt, un tros del panell del davant (pels forats dels botons es veu el mateix que a la pàgina principal).
+
+### Final del dia
+- La teva **textura nova de l'ajuda** (`help.png`) i la versió d'Android 10 → commit "EL PENI FINAL 2026" (`ecce181`), pujat.
+
+## Pendent
+
+**Per provar al mòbil**
+- PLAY IN BACKGROUND amb la pantalla apagada.
+- El menú de presets: que surti el teclat per posar el nom.
+- Escoltar les galetes, el rellotge nou i INIT 4.
+
+**Per decidir tu**
+- Switch "segueix l'1" dels mòduls 2-4: quina posició vol dir seguir (ara esquerra).
+- Etiqueta a la galeta mentre es gira ("D · 4/8", "R2", "KN")?
+- Coses que he triat jo, provisionals: quins bits fan A, B i C de les galetes; que KN segueixi el mòdul anterior; les frases a sobre de les densitats; el ÷40 del rellotge (els esquemes donen ÷185).
+- MELODY, TEXTURE i DRONE encara són provisionals.
+
+**Google Play**
+- En pujar-la, cal explicar per què sona en segon pla ("és un instrument musical").
+- Les contrasenyes del keystore s'han de tornar a escriure a Unity a cada sessió.
+- Els commits públics porten el teu Gmail com a autor.

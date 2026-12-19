@@ -77,5 +77,6 @@ Comportaments especials que sí cal conservar:
 ## Regles
 - No modificar res a `E:\FEINES\Stokos-4_Virtual\`.
 - Codi i comentaris en anglès; documentació a `Docs/` en català.
+- **Diari del xat:** `Docs/diari.md`. Afegir-hi què s'ha demanat, decidit i fet a cada bloc de feina (paraules senzilles), i fer-ne commit amb la resta. No esperar al final de la sessió: la conversa es pot tancar en qualsevol moment.
 - Commits petits i descriptius si hi ha git (proposar `git init` + `.gitignore` de Unity al començar).
 - Si una decisió de so és dubtosa, preguntar a l'Albert abans d'inventar.
