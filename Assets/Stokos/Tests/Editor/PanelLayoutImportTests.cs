@@ -116,15 +116,16 @@ namespace Stokos.Panel.Tests
         [Test]
         public void InitialValuesAreAlbertsStartUpSound()
         {
-            // "initial" column: the machine as in Assets/Stokos/Captures/INIT.jpeg (2026-12-19), only module 1 on.
+            // "initial" column: the machine as in Assets/Stokos/Captures/INIT.jpeg (2026-12-19), only module 1 on;
+            // module 1 from preset_guapo.png and module 4 on its own clock (Albert, 2026-12-19).
             Assert.AreEqual(1f, _layout.Find("TOGGLE_002").initialValue, "module 1 starts on");
             for (int t = 3; t <= 5; t++) Assert.AreEqual(0f, _layout.Find($"TOGGLE_00{t}").initialValue, $"TOGGLE_00{t} off");
-            Assert.AreEqual(3, (int)_layout.Find("R_SWITCH_001").initialValue);
+            Assert.AreEqual(1, (int)_layout.Find("R_SWITCH_001").initialValue);
             Assert.AreEqual(11, (int)_layout.Find("R_SWITCH_003").initialValue);
             Assert.AreEqual(2, (int)_layout.Find("SWITCH_003").initialValue, "3-position switch at the right");
-            Assert.AreEqual(0, (int)_layout.Find("SWITCH_010").initialValue, "module 4 follows module 1 (left)");
+            Assert.AreEqual(1, (int)_layout.Find("SWITCH_010").initialValue, "module 4 on its own clock (right)");
             Assert.AreEqual(1f, _layout.Find("KNOB_008").initialValue, 1e-4f); // module 4: the fastest clock
-            Assert.AreEqual(1f, _layout.Find("FADER_008").initialValue, 1e-4f, "module 1 band 7 at the top");
+            Assert.AreEqual(1f, _layout.Find("FADER_001").initialValue, 1e-4f, "module 1 lowest band at the top");
             Assert.AreEqual(0.85f, _layout.Find("FADER_034").initialValue, 1e-4f, "module 3 lowest band heavy");
             foreach (var c in _layout.controls.Where(c => c.kind == ControlKind.Fader || c.kind == ControlKind.Knob))
                 Assert.That(c.initialValue, Is.InRange(0f, 1f), c.name);

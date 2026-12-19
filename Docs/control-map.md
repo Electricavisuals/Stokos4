@@ -248,12 +248,13 @@ La màquina arrenca com a la captura `Assets/Stokos/Captures/INIT.jpeg`, amb **n
 - Els valors es van llegir de la captura per comparació d'imatges: per a cada control es compon el panell net amb l'sprite a cada valor possible, a la mateixa escala que la captura, i es queda el que s'hi assembla més. Error de lectura d'un 1 % als faders i d'uns 3° als knobs.
 - La galeta mana des del primer moment (ja no hi ha una densitat d'arrencada forçada).
 - Cada mòdul de l'estat inicial és també un preset de fàbrica (INIT 1 a INIT 4, vegeu `Docs/ui.md`).
+- **Mòdul 1 refet (Albert, 2026-12-19, captura `preset_guapo.png`, "molt bon preset"):** valors copiats de l'app en marxa. És el nou INIT 1. A més, el mòdul 4 ja **no segueix el mòdul 1** (SWITCH_010 a la dreta, rellotge propi): "ha d'estar desvinculat del 4".
 
 (Amplada i centre: valors amb el rang de 45-8000 Hz; a la captura, amb el de 5000 Hz, eren 0,30/0,31, 0,62/0,13, 0,17/0,10 i 0,77/0,54. Fan els mateixos Hz, `maquina-real.md` §13.)
 
 | Mòdul | Bandes (greu → agut) | Amplada / centre | Galeta | Rellotge / nota | Ràpid-lent / forma d'ona |
 |---|---|---|---|---|---|
-| 1 | 0,14 0 0 0 0,01 0,08 0,32 1 0,32 1 | 0,19 / 0,19 | 3 | 0,24 / 0 | 1 / 2 |
+| 1 | 1 0 0,49 0 0,53 0,08 0,32 0,17 0,32 0,08 | 0,32 / 0,11 | 1 | 0,31 / 0,87 | 0 / 2 |
 | 2 | 0,14 0 0 0 0,01 0,07 0,32 1 0,32 1 | 0,39 / 0,08 | 3 | 0,25 / 0,13 | 1 / 2, lliure |
 | 3 | 0,85 0,75 0,65 0,54 0,45 0,34 0,24 0,17 0,11 0,05 | 0,11 / 0,06 | 11 | 0,11 / 0,74 | 1 / 0, lliure |
-| 4 | 1 0,59 0,42 0,22 0,06 0,21 0,38 0,53 0,72 0,80 | 0,48 / 0,34 | 3 | 0,84 / 0,42 | 0 / 2, segueix el 1 |
+| 4 | 1 0,59 0,42 0,22 0,06 0,21 0,38 0,53 0,72 0,80 | 0,48 / 0,34 | 3 | 0,84 / 0,42 | 0 / 2, lliure |
