@@ -28,8 +28,11 @@ namespace Stokos.Core
     /// - gate: an endless loop of silences (val3 + random(val3·val5))·x ms and
     ///   notes (val4 + random(val4·val6))·x ms, with 1 ms ramps.
     /// Timing, <see cref="TimingModel.Machine1974"/> (detected in the recordings of the real machine):
-    /// - a clock ticks every <see cref="TickMsPerX"/>·x ms; at each tick, with probability
-    ///   <see cref="TickProbability"/>, a new sound starts: a new pitch and an attack;
+    /// - a clock ticks every <see cref="TickMsPerX"/>·x ms; at each tick, with a probability that
+    ///   depends on the module's phrase state, a new sound starts: a new pitch and an attack;
+    /// - phrase states (<see cref="Phrase"/>): loose notes (probability <see cref="TickProbability"/>),
+    ///   rest (none) and burst (<see cref="BurstProbability"/>); <see cref="Singularity"/> sets how often
+    ///   the module leaves the loose state, so that clusters and silences come now and then, not always;
     /// - the envelope rises in <see cref="AttackSeconds"/> and decays to -40 dB in <see cref="Relaxation"/> seconds.
     /// Parameters are written from the main thread (plain/volatile fields, benign races);
     /// <see cref="Step"/> runs on the audio thread and never allocates.
@@ -68,13 +71,28 @@ namespace Stokos.Core
         public volatile float TickProbability = 0.25f;
         /// <summary>1974 timing: envelope relaxation, seconds to fall to -40 dB.</summary>
         public volatile float Relaxation = 0.3f;
+        /// <summary>
+        /// 1974 timing: 0 = every tick is the same coin (memoryless, as measured in recording 03);
+        /// 1 = the module often goes into rests and bursts (recording 02: IOI CV ≈ 2, far burstier
+        /// than a coin). PROVISIONAL default, no panel control yet.
+        /// </summary>
+        public volatile float Singularity = 0.5f;
+
+        /// <summary>1974 timing: phrase state of a module.</summary>
+        public enum Phrase { Loose = 0, Rest = 1, Burst = 2 }
 
         /// <summary>
-        /// 1974 timing: tick period per unit of x. 12.5·x ms with p = 1/4 gives on average one sound
-        /// every 50·x ms, the mean pitch period of the patch, so the clock knob keeps its feel.
-        /// PROVISIONAL (the recording 03 had 27.2 ms ticks and p ≈ 1/4).
+        /// 1974 timing: tick period per unit of x. 50·x ms: a burst runs at the speed of the patch's
+        /// pitch changes (mean 50·x ms), loose notes come every 1/p ticks. PROVISIONAL (recording 03
+        /// had 27.2 ms ticks).
         /// </summary>
-        public const double TickMsPerX = 12.5;
+        public const double TickMsPerX = 50.0;
+        /// <summary>Probability of a sound per tick inside a burst.</summary>
+        public const double BurstProbability = 0.85;
+        /// <summary>Loose state, per tick and at full <see cref="Singularity"/>: chance to start a burst / a rest.</summary>
+        public const double BurstStart = 1.0 / 12, RestStart = 1.0 / 10;
+        /// <summary>Per tick: chance to end a burst (mean 4 ticks) / a rest (mean 12 ticks).</summary>
+        public const double BurstEnd = 1.0 / 4, RestEnd = 1.0 / 12;
         public const double MinTickMs = 2.0;
         public const double AttackSeconds = 0.002;
         /// <summary>Module audible (mute toggle on).</summary>
@@ -97,6 +115,10 @@ namespace Stokos.Core
         double _tickLeft;    // samples until the next clock tick
         float _env, _attackStep, _decay = 1f;
         bool _attacking;
+        Phrase _phrase;
+
+        /// <summary>1974 timing: current phrase state (for tests and display).</summary>
+        public Phrase CurrentPhrase => _phrase;
 
         /// <summary>Set during <see cref="Step"/> when this module changed pitch / gate (read by followers).</summary>
         public bool PitchTicked { get; private set; }
@@ -136,6 +158,7 @@ namespace Stokos.Core
             _env = 0f;
             _attacking = false;
             _tickLeft = 1;            // first tick on the first sample
+            _phrase = Phrase.Loose;
         }
 
         double TimeMultiplier
@@ -164,6 +187,32 @@ namespace Stokos.Core
         double PitchPeriodSamples() => MsToSamples(_rng.PdRandom(Math.Floor(100.0 * TimeMultiplier)));
 
         double TickSamples() => Math.Max(MinTickMs, TickMsPerX * TimeMultiplier) * 0.001 * _sampleRate;
+
+        /// <summary>
+        /// 1974 timing, at each clock tick: moves the phrase state (a Markov chain driven by
+        /// <see cref="Singularity"/>), then tosses the coin of the state. True = a new sound.
+        /// </summary>
+        bool Tick()
+        {
+            double s = Clamp01(Singularity);
+            double r = _rng.NextDouble();
+            switch (_phrase)
+            {
+                case Phrase.Loose:
+                    if (r < s * BurstStart) _phrase = Phrase.Burst;
+                    else if (r < s * (BurstStart + RestStart)) _phrase = Phrase.Rest;
+                    break;
+                case Phrase.Burst:
+                    // a burst ends in a rest half of the times: a cluster, then silence
+                    if (r < BurstEnd) _phrase = r < BurstEnd * 0.5 ? Phrase.Rest : Phrase.Loose;
+                    break;
+                default:
+                    if (r < RestEnd) _phrase = Phrase.Loose;
+                    break;
+            }
+            double p = _phrase == Phrase.Burst ? BurstProbability : _phrase == Phrase.Rest ? 0.0 : TickProbability;
+            return _rng.NextDouble() < p;
+        }
 
         /// <summary>1974 timing: a new sound (attack from the current level, the decay set from <see cref="Relaxation"/>).</summary>
         void Attack()
@@ -226,7 +275,7 @@ namespace Stokos.Core
                 {
                     _tickLeft += TickSamples();
                     if (_tickLeft < 1) _tickLeft = 1;
-                    if (_rng.NextDouble() < TickProbability) { NewPitch(); Attack(); PitchTicked = true; }
+                    if (Tick()) { NewPitch(); Attack(); PitchTicked = true; }
                 }
                 if (_attacking)
                 {

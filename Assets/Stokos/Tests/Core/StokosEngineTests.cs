@@ -108,13 +108,15 @@ namespace Stokos.Core.Tests
 
         // ---------- 1974 timing ----------
 
-        /// <summary>Module 1 alone in 1974 timing, clock x = 4 (ticks every 50 ms = 2400 samples).</summary>
-        static StokosModule Machine(uint seed, float probability)
+        /// <summary>Module 1 alone in 1974 timing, clock x = 1 (ticks every 50 ms = 2400 samples),
+        /// memoryless (no rests or bursts) unless <paramref name="singularity"/> is given.</summary>
+        static StokosModule Machine(uint seed, float probability, float singularity = 0f)
         {
             var e = new StokosEngine(SampleRate, seed);
             var m = e.Module(1);
             m.Timing = (int)TimingModel.Machine1974;
-            m.Clock = 4f;
+            m.Singularity = singularity;
+            m.Clock = 1f;
             m.Divider = 1f;
             m.TickProbability = probability;
             m.Relaxation = 0.2f;
@@ -157,7 +159,7 @@ namespace Stokos.Core.Tests
         public void Machine1974SoundDecaysWithTheRelaxationTime()
         {
             var m = Machine(14, 1f);
-            m.Clock = 100f; // ticks every 1.25 s: one sound, then a long decay
+            m.Clock = 30f; // ticks every 1.5 s: one sound, then a long decay
             m.Shape = (int)Waveform.Square;
             double early = 0, late = 0;
             for (int i = 0; i < SampleRate; i++)
@@ -179,7 +181,7 @@ namespace Stokos.Core.Tests
             foreach (var m in new[] { m1, m2 })
             {
                 m.Timing = (int)TimingModel.Machine1974;
-                m.Clock = 4f;
+                m.Clock = 1f;
                 m.Divider = 1f;
                 m.TickProbability = 0.3f;
             }
@@ -193,6 +195,47 @@ namespace Stokos.Core.Tests
                 if (m1.PitchTicked) events++;
             }
             Assert.Greater(events, 0);
+        }
+
+        /// <summary>Gaps between sounds, in ticks.</summary>
+        static double[] TickGaps(StokosModule m, int ticks)
+        {
+            var gaps = new System.Collections.Generic.List<double>();
+            int last = -1;
+            for (int i = 0; i < ticks * TickSamples; i++)
+            {
+                m.Step(null);
+                if (!m.PitchTicked) continue;
+                int k = i / TickSamples;
+                if (last >= 0) gaps.Add(k - last);
+                last = k;
+            }
+            return gaps.ToArray();
+        }
+
+        static double Cv(double[] v)
+        {
+            double mean = 0, var = 0;
+            foreach (double x in v) mean += x;
+            mean /= v.Length;
+            foreach (double x in v) var += (x - mean) * (x - mean);
+            return Math.Sqrt(var / v.Length) / mean;
+        }
+
+        [Test]
+        public void Machine1974SingularityBringsBurstsAndRests()
+        {
+            // A plain coin (p = 1/4) gives geometric gaps, CV ≈ 0.87. With singularity the module
+            // alternates rests, loose notes and bursts: more spread gaps, some very short, some long.
+            double plain = Cv(TickGaps(Machine(21, 0.25f, 0f), 20000));
+            var gaps = TickGaps(Machine(21, 0.25f, 1f), 20000);
+            double bursty = Cv(gaps);
+            Assert.That(plain, Is.InRange(0.75, 1.0));
+            Assert.Greater(bursty, plain + 0.15);
+            int ones = 0, longs = 0;
+            foreach (double g in gaps) { if (g == 1) ones++; if (g >= 16) longs++; }
+            Assert.Greater(ones, gaps.Length / 5, "bursts: many sounds on consecutive ticks");
+            Assert.Greater(longs, gaps.Length / 50, "rests: some long silences");
         }
 
         [Test]

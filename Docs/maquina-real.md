@@ -72,8 +72,13 @@ Pendent: separar una sola veu (04, 05, o la 02, que és esparsa) per mesurar el 
 Conviu amb el del patch (`TimingModel.Patch` / `Machine1974` a `StokosModule`); es tria amb un **botó temporal al centre del panell**, sota la placa ("MOTOR PATCH" / "MOTOR 1974", `UI/TimingSelector.cs`, desat a `PlayerPrefs` `stokos.timing`). El motor del patch es pot recuperar també amb git: etiqueta `engine-patch`.
 
 En mode 1974, per mòdul:
-- **Rellotge**: un tic cada 12,5 · x ms (x = rellotge / divisor, el mateix knob i el mateix switch de rang). Amb p = 1/4 surt de mitjana un so cada 50 · x ms, el mateix ritme mitjà que els canvis d'alçada del patch, de manera que el knob conserva el tacte. PROVISIONAL.
-- **A cada tic**, amb probabilitat p, un so nou: alçada nova (EQ de probabilitat de 10 bandes, com abans) i atac.
+- **Rellotge**: un tic cada 50 · x ms (x = rellotge / divisor, el mateix knob i el mateix switch de rang): una ràfega va a la velocitat dels canvis d'alçada del patch. PROVISIONAL. (Fins al 2026-12-19 era 12,5 · x ms: massa dens, sense silencis.)
+- **Frases** (2026-12-19, petició de l'Albert: "grupuscles de tant en tant, però no sempre, entre mig de silencis i notes soltes"): cada mòdul passa per tres estats, una cadena de Markov per tics:
+  - **notes soltes**: so amb probabilitat p (la galeta);
+  - **silenci**: cap so; dura de mitjana 12 tics;
+  - **ràfega**: so amb probabilitat 0,85; dura de mitjana 4 tics i acaba en silenci la meitat de les vegades.
+  Des de "notes soltes", a cada tic hi ha una probabilitat `Singularitat × 1/12` d'entrar en ràfega i `Singularitat × 1/10` d'entrar en silenci. Singularitat 0 = moneda simple (intervals geomètrics, CV 0,87, com la mostra 03); 0,5 (valor actual, sense control al panell) dona CV ≈ 1,7, prop de la mostra 02 (CV 2,1). PROVISIONAL.
+- **A cada tic**, segons l'estat, un so nou: alçada nova (EQ de probabilitat de 10 bandes, com abans) i atac.
 - **p** la tria la galeta: 32, 24, 20, 16, 12, 10, 8, 6, 4, 3, 2, 1 (/32), de la posició 0 a l'11. A l'arrencada tots els mòduls tenen 8/32 (el valor mesurat a la 03) fins que es gira una galeta. PROVISIONAL: no se sap quin control ho feia a la màquina.
 - **Envolupant**: atac de 2 ms i caiguda exponencial fins a -40 dB en el temps de relaxació, que dona el **knob senar** (KNOB_001/003/005/007): de 10 ms (esquerra) a 4 s (dreta), logarítmic. PROVISIONAL.
 - **Seguir el mòdul 1**: els seguidors fan un so nou (amb alçada pròpia) cada vegada que en fa el mòdul 1.
