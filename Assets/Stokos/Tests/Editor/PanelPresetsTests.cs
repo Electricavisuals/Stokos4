@@ -172,5 +172,15 @@ namespace Stokos.Panel.Tests
             Assert.IsNull(store.Get("stokos.modulepreset.1"));
             Assert.AreEqual(PanelPresets.FactoryCount + 2, New(new PanelState(_layout), store).Count, "migrated once");
         }
+
+        [Test]
+        public void SaveNewTakesTheGivenNameOrTheNextUserName()
+        {
+            var p = New(new PanelState(_layout));
+            Assert.AreEqual("USER 001", p.NextUserName());
+            Assert.AreEqual("DARK RAIN", p.Name(p.SaveNew(1, "  dark rain ")));
+            Assert.AreEqual("USER 001", p.Name(p.SaveNew(1, "   ")), "an empty name falls back to USER 00n");
+            Assert.AreEqual("USER 002", p.NextUserName());
+        }
     }
 }

@@ -40,6 +40,8 @@ namespace Stokos.UI
         readonly TextField _nameField;
         readonly Label _editTitle;
         readonly List<Label> _editButtons = new List<Label>();
+        readonly Label _deleteButton;
+        const int SavingNew = -2; // _editing while naming a new preset
         int _style; // 0 photo, 1 vector, 2 line
         int _module = 1;
         float _scroll;
@@ -125,11 +127,7 @@ namespace Stokos.UI
             _save.RegisterCallback<PointerDownEvent>(e =>
             {
                 e.StopPropagation();
-                int index = _presets.SaveNew(_module);
-                _flash = index;
-                ScrollToEnd();
-                schedule.Execute(() => { _flash = -1; Refresh(); }).StartingIn(900);
-                Refresh();
+                OpenSaveEditor(); // always ask for a name (Albert, 2026-12-19)
             });
             _card.Add(_save);
 
@@ -159,7 +157,8 @@ namespace Stokos.UI
             var buttons = new VisualElement();
             buttons.style.flexDirection = FlexDirection.Row;
             buttons.Add(EditButton("OK", ConfirmRename, 0));
-            buttons.Add(EditButton("DELETE", ConfirmDelete, 8));
+            _deleteButton = EditButton("DELETE", ConfirmDelete, 8);
+            buttons.Add(_deleteButton);
             buttons.Add(EditButton("CANCEL", CloseEditor, 8));
             _editor.Add(buttons);
             _card.Add(_editor);
@@ -313,6 +312,21 @@ namespace Stokos.UI
             _editing = index;
             _editTitle.text = "RENAME " + _presets.Name(index);
             _nameField.value = _presets.Name(index);
+            ShowEditor();
+        }
+
+        /// <summary>"+ SAVE": asks for the new preset's name, with the next USER 00n suggested.</summary>
+        void OpenSaveEditor()
+        {
+            _editing = SavingNew;
+            _editTitle.text = $"SAVE MODULE {_module} AS";
+            _nameField.value = _presets.NextUserName();
+            ShowEditor();
+        }
+
+        void ShowEditor()
+        {
+            _deleteButton.style.display = _editing == SavingNew ? DisplayStyle.None : DisplayStyle.Flex;
             _viewport.style.display = _save.style.display = _hint.style.display = DisplayStyle.None;
             _editor.style.display = DisplayStyle.Flex;
             _nameField.schedule.Execute(() => _nameField.Focus()).StartingIn(50);
@@ -328,6 +342,16 @@ namespace Stokos.UI
 
         void ConfirmRename()
         {
+            if (_editing == SavingNew)
+            {
+                int index = _presets.SaveNew(_module, _nameField.value);
+                CloseEditor();
+                _flash = index;
+                ScrollToEnd();
+                schedule.Execute(() => { _flash = -1; Refresh(); }).StartingIn(900);
+                Refresh();
+                return;
+            }
             if (_editing >= 0) _presets.Rename(_editing, _nameField.value);
             CloseEditor();
         }

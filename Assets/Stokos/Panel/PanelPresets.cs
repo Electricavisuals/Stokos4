@@ -116,9 +116,16 @@ namespace Stokos.Panel
         }
 
         /// <summary>Saves a module's sound as a new user preset ("USER 00n"); returns its index.</summary>
-        public int SaveNew(int module)
+        public int SaveNew(int module) => SaveNew(module, null);
+
+        /// <summary>
+        /// Saves the module as a new user preset with the given name (cleaned; empty or null gives the
+        /// next free "USER 00n"). Returns its index.
+        /// </summary>
+        public int SaveNew(int module, string name)
         {
-            _userNames.Add(NextUserName());
+            name = CleanName(name);
+            _userNames.Add(name.Length > 0 ? name : NextUserName());
             _userData.Add(Capture(module));
             WriteUser();
             int index = Count - 1;
@@ -169,7 +176,8 @@ namespace Stokos.Panel
             return sb.ToString().Trim();
         }
 
-        string NextUserName()
+        /// <summary>The next free "USER 00n" name (the suggestion when saving).</summary>
+        public string NextUserName()
         {
             int n = 1;
             for (;;)
