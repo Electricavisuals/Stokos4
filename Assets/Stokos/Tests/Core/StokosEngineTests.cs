@@ -60,13 +60,11 @@ namespace Stokos.Core.Tests
             Assert.AreNotEqual(Render(MakeEngine(7), 3, out _, out _), Render(MakeEngine(8), 3, out _, out _));
         }
 
-        [TestCase(PitchModel.Machine1974)]
-        [TestCase(PitchModel.Register)]
-        public void FrequencyStaysInsideTheRange(PitchModel model)
+        [Test]
+        public void FrequencyStaysInsideTheRange()
         {
             var e = MakeEngine(3);
             var m = e.Module(1);
-            m.Pitch = (int)model;
             m.Center = 0.5f;
             m.Width = 0.2f;
             double fc = 45 + 0.5 * 4955, hw = 0.2 * 4955 / 2;
@@ -88,13 +86,11 @@ namespace Stokos.Core.Tests
             Assert.AreEqual(0.0, peak);
         }
 
-        [TestCase(PitchModel.Machine1974)]
-        [TestCase(PitchModel.Register)]
-        public void ZeroWeightsKeepTheNote(PitchModel model)
+        [Test]
+        public void ZeroWeightsKeepTheNote()
         {
             var e = MakeEngine(9);
             var m = e.Module(1);
-            m.Pitch = (int)model;
             var buf = new float[512];
             e.Process(buf, 1);
             for (int i = 0; i < StokosModule.BandCount; i++) m.Weights[i] = 0f;
@@ -114,7 +110,6 @@ namespace Stokos.Core.Tests
             {
                 m.Clock = 1f;
                 m.Galeta = 3; // D: half of the ticks
-                m.Pitch = (int)PitchModel.Machine1974;
             }
             int sameTicks = 0, events = 0;
             var fa = new System.Collections.Generic.List<double>();
@@ -361,7 +356,6 @@ namespace Stokos.Core.Tests
         static System.Collections.Generic.List<double> Pitches(uint seed, float periodicity, int sounds, Action<StokosModule> setup = null)
         {
             var m = Machine(seed, OwnClock);
-            m.Pitch = (int)PitchModel.Machine1974;
             m.Periodicity = periodicity;
             m.Center = 0.3f;
             m.Width = 0.4f;
@@ -417,57 +411,6 @@ namespace Stokos.Core.Tests
                 if (a > 0 && b > 0 && Math.Abs(a - b) < a * 0.01) { r1 = f[i - 1] / f[i - 2]; r2 = f[i] / f[i - 1]; break; }
             }
             Assert.Greater(r1, r2 * 1.02);
-        }
-
-        // ---------- register pitch (the schematics' note generator) ----------
-
-        /// <summary>Frequencies of module 1 with the register pitch, a sound at every tick, range 0..1 of the faders.</summary>
-        static System.Collections.Generic.List<double> RegisterPitches(uint seed, float[] weights, int sounds, out double lo, out double hi)
-        {
-            var m = Machine(seed, OwnClock);
-            m.Pitch = (int)PitchModel.Register;
-            m.Center = 0.3f;
-            m.Width = 0.4f;
-            for (int i = 0; i < StokosModule.BandCount; i++) m.Weights[i] = weights[i];
-            lo = 45 + 0.3 * 4955 - 0.2 * 4955;
-            hi = 45 + 0.3 * 4955 + 0.2 * 4955;
-            var f = new System.Collections.Generic.List<double>();
-            while (f.Count < sounds) { m.Step(null); if (m.PitchTicked) f.Add(m.Frequency); }
-            return f;
-        }
-
-        [Test]
-        public void RegisterPitchIsTheSumOfTheFadersWhoseBitIsOn()
-        {
-            // Only fader 0 up: its bit alone decides, so every sound is at the bottom or the top.
-            var w = new float[10]; w[0] = 1f;
-            var f = RegisterPitches(21, w, 400, out double lo, out double hi);
-            Assert.That(f.TrueForAll(x => Math.Abs(x - lo) < 0.01 || Math.Abs(x - hi) < 0.01));
-            Assert.That(f.FindAll(x => Math.Abs(x - hi) < 0.01).Count, Is.InRange(150, 250), "the bit is on half of the time");
-        }
-
-        [Test]
-        public void RegisterShiftsOneFaderPerSound()
-        {
-            // Faders 0 and 1 at 1 and 2: the voltage 0..3 tells both bits. The bit of fader 1 at a
-            // sound is the bit of fader 0 at the sound before: pitches in a row are related.
-            var w = new float[10]; w[0] = 1f; w[1] = 2f;
-            var f = RegisterPitches(22, w, 500, out double lo, out double hi);
-            for (int i = 1; i < f.Count; i++)
-            {
-                int now = (int)Math.Round((f[i] - lo) / (hi - lo) * 3), before = (int)Math.Round((f[i - 1] - lo) / (hi - lo) * 3);
-                Assert.AreEqual(before & 1, (now >> 1) & 1, $"sound {i}");
-            }
-        }
-
-        [Test]
-        public void RegisterStartsFromTheSeedAndNeverStops()
-        {
-            var w = new float[10]; for (int i = 0; i < 10; i++) w[i] = 1f;
-            var a = RegisterPitches(23, w, 300, out _, out _);
-            var b = RegisterPitches(24, w, 300, out _, out _);
-            CollectionAssert.AreNotEqual(a, b, "the register starts from the seed");
-            Assert.Greater(new System.Collections.Generic.HashSet<double>(a).Count, 5, "never stuck at all zeros");
         }
 
         [Test]

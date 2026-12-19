@@ -21,7 +21,7 @@ namespace Stokos.App
         public const string ThemeResource = "StokosTheme";
         const string OutputPrefsKey = "stokos.output";
         const string SkinPrefsKey = "stokos.skin";
-        const string PitchPrefsKey = "stokos.pitch"; // TEMPORARY, with the pitch selector
+        const string OldPitchPrefsKey = "stokos.pitch"; // removed pitch selector (2026-12-19)
 
         [SerializeField] PanelLayout layout;
         [SerializeField] ThemeStyleSheet theme;
@@ -72,9 +72,7 @@ namespace Stokos.App
             Engine = new StokosEngine(AudioSettings.outputSampleRate, (uint)DateTime.Now.Ticks);
             Engine.Output.Deserialize(PlayerPrefs.GetString(OutputPrefsKey, ""));
             _binding = new EngineBinding(State, Engine);
-            // 0 was the removed patch model: it and anything unknown fall back to ALTURES 1974.
-            int pitch = PlayerPrefs.GetInt(PitchPrefsKey, (int)PitchModel.Machine1974);
-            _binding.Pitch = pitch == (int)PitchModel.Register ? PitchModel.Register : PitchModel.Machine1974;
+            PlayerPrefs.DeleteKey(OldPitchPrefsKey);
 
             BuildUi();
             BuildAudio();
@@ -97,13 +95,6 @@ namespace Stokos.App
             _view = new PanelView(State, Engine.Output);
             _view.DeviceChannels = DeviceChannels();
             _view.OutputChanged += SaveOutput;
-            _view.PitchSelector.Value = _binding.Pitch;
-            _view.PitchSelector.Changed += t =>
-            {
-                _binding.Pitch = t;
-                PlayerPrefs.SetInt(PitchPrefsKey, (int)t);
-                PlayerPrefs.Save();
-            };
             doc.rootVisualElement.Add(_view);
         }
 

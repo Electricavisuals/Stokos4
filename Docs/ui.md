@@ -17,10 +17,8 @@ L'escena no necessita cap configuració: `StokosApp` es crea sol en carregar la 
 - `PanelState` (a `Stokos.Panel`) guarda el valor de cada control; la UI hi escriu i el so (`EngineBinding`) en llegeix.
 - Es redibuixa només el control que canvia (mode retingut de UI Toolkit). No hi ha redibuix continu.
 
-## Selector temporal de les alçades
-Botó al centre del panell, sota la placa: "ALTURES 1974" (paper crema) / "ALTURES REAL" (vermell; l'OCR-A no té "Ç" ni accents). Un toc canvia el model d'alçades de tots els mòduls; l'app recorda l'elecció (`stokos.pitch`). És **temporal** (Albert, 2026-12-19), per comparar; s'amaga amb l'ajuda i el Config. Vegeu `Docs/maquina-real.md` §8 i §10.
-(El 2026-12-19 l'Albert va treure "ALTURES PATCH", la ruleta del patch de Pd; qui l'hagués triat passa a ALTURES 1974.)
-(Abans hi havia "MOTOR PATCH / MOTOR 1974" per al temps; l'Albert es queda el temps 1974 i el del patch s'ha tret.)
+## Selector temporal de les alçades (tret el 2026-12-19)
+Hi va haver un botó al centre del panell per comparar models d'alçades (PATCH / 1974 / REAL). L'Albert es queda ALTURES 1974 i el botó s'ha tret (`Docs/maquina-real.md` §12). L'app esborra la preferència antiga `stokos.pitch`.
 
 ## Gestos
 | Control | Gest |

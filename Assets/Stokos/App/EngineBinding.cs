@@ -23,20 +23,6 @@ namespace Stokos.App
         /// <summary>Galeta position 0..11 (see <see cref="StokosModule.Galeta"/>).</summary>
         public static int GaletaPosition(float position) => (((int)Math.Round(position)) % 12 + 12) % 12;
 
-        /// <summary>
-        /// Pitch model of every module (TEMPORARY selector at the centre of the panel, to compare
-        /// ALTURES 1974 and ALTURES REAL). The engine's intermodulating mixer is always on: both are
-        /// the 1974 machine.
-        /// </summary>
-        public PitchModel Pitch
-        {
-            get => (PitchModel)_engine.Module(1).Pitch;
-            set
-            {
-                for (int m = 1; m <= StokosEngine.ModuleCount; m++) _engine.Module(m).Pitch = (int)value;
-                _engine.Intermodulation = true;
-            }
-        }
 
         readonly PanelState _state;
         readonly StokosEngine _engine;
@@ -46,6 +32,7 @@ namespace Stokos.App
         {
             _state = state;
             _engine = engine;
+            _engine.Intermodulation = true; // the 1974 machine's mixer (Docs/maquina-real.md §8)
 
             // Initial state = what the panel shows (control-map §7.2 a).
             for (int i = 0; i < state.Count; i++)

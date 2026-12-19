@@ -23,7 +23,6 @@ public static class PitchSim
             var binding = new EngineBinding(state, engine);
             var m = engine.Module(module);
             m.FollowLeader = false;
-            m.Pitch = (int)PitchModel.Machine1974;
 
             double span = StokosModule.MaxFrequency - StokosModule.MinFrequency;
             double fc = StokosModule.MinFrequency + Math.Max(0, Math.Min(1, m.Center)) * span;

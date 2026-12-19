@@ -3,7 +3,7 @@
 Fonts de primera mà sobre com funcionava l'aparell de Lluís Callejo, independents del patch de Pd (2015), que n'és una reinterpretació. Si el patch i aquestes fonts no coincideixen, aquestes fonts expliquen la intenció original.
 
 ## 1. Josep M. Mestres Quadreny, "Lluís Callejo (1930-1987)"
-Font: *Vol Ad Libitum*, IUA-UPF (`http://www.iua.upf.edu/formats/formats1/d10et.htm`). Captures a `E:\FEINES\Stokos-4_Virtual\Presentació\Assets\explicació_JM_MQ_01.png` i `_02.png` (també a `www\img\Historia\`).
+Font: *Vol Ad Libitum*, IUA-UPF (`http://www.iua.upf.edu/formats/formats1/d10et.htm`). El mateix text, amb les mateixes sis lleis de probabilitat, és al programa de Phonos "Espais sonors" (`Referències\Definició_perEspaiSonor.PNG`) i en una nota manuscrita en castellà, "Parámetros que definen el Stokos-4" (`Referències\ParametrosQueDefinenElStokos4.JPG`): altura mitjana; marge mínim i màxim d'alçades, "desde unísono a todas las frecuencias audibles"; sons per unitat de temps, "un sonido cada 8 seg a 200 sonidos/seg"; grau de regularitat dels temps entre atacs; durada de cada so; percentatges de silenci. Captures a `E:\FEINES\Stokos-4_Virtual\Presentació\Assets\explicació_JM_MQ_01.png` i `_02.png` (també a `www\img\Historia\`).
 
 > La primera iniciativa de Lluís Callejo fou la construcció d'un generador de sons aleatoris que vam denominar «Stokos 4». [...] Era tanmateix original pel fet d'estar concebut per produir sèries de tons, en quatre canals independents o interactius a voluntat, dels quals tant la seqüència d'alçades com la de temps eren aleatòries. L'aparell estava pensat per produir textures complexes de sons en les quals, per control manual, es podien variar les lleis de probabilitat que governaven la producció dels sons. Així, es podia variar:
 > - l'alçada mitja del conjunt de sons;
@@ -136,3 +136,9 @@ L'Albert diu que sí a fer les galetes com als esquemes (`Docs/esquemes-1974.md`
 - L'interruptor "segueix el mòdul 1" (m2-m4) continua manant per sobre de la galeta.
 - Estat inicial: les galetes de m1, m2 i m4 són a la posició 3 (D, la meitat dels tics, igual que abans). La de m3 és a l'11: ara segueix les notes del mòdul 2.
 - S'ha tret la taula de probabilitats n/32 (`TickProbability32`).
+
+## 12. Es queda ALTURES 1974; fora ALTURES REAL i el botó (2026-12-19)
+Després d'escoltar-les, l'Albert es queda **ALTURES 1974** (tensió a l'atzar o triangle lent, doblegada pels faders). ALTURES REAL (el registre dels esquemes, §10) i el botó temporal del centre s'han tret; es poden recuperar del commit `3b1c292`.
+- La intermodulació queda sempre activa (`EngineBinding`).
+- Els "clics" (knob de nota a 0, notes de 10 ms) són volguts.
+- Nota: el correu de Berenguer (§2) descriu justament un registre de desplaçament per a les alçades, com els esquemes. La tria és d'oïda, no de fidelitat a l'esquema.

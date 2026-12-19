@@ -10,24 +10,6 @@ namespace Stokos.Core
         Square = 2,
     }
 
-    /// <summary>Pitch model of a module (see <see cref="StokosModule.Pitch"/>).</summary>
-    public enum PitchModel
-    {
-        // 0 was the Pd patch's model (10 log bands by weighted roulette), removed on 2026-12-19.
-        /// <summary>
-        /// "ALTURES 1974", the first reading of the recordings (Docs/maquina-real.md §7): a
-        /// linear-in-Hz oscillator driven by a sampled voltage, random or a slow unsynchronised
-        /// triangle, bent by the band weights.
-        /// </summary>
-        Machine1974 = 1,
-        /// <summary>
-        /// "ALTURES REAL", the note generator of the schematics (Docs/esquemes-1974.md): a 20-bit
-        /// shift register steps once per sound; bits 0..9 switch the 10 faders, whose sum is the
-        /// voltage. Sounds in a row share 9 of 10 bits: pitches remember and come back.
-        /// </summary>
-        Register = 2,
-    }
-
     /// <summary>
     /// One of the four voices of the Stokos-4. x = clock / divider.
     /// Timing (detected in the recordings of the real machine, Docs/maquina-real.md §5-6; the Pd
@@ -41,8 +23,8 @@ namespace Stokos.Core
     ///   rest (none) and burst (<see cref="BurstProbability"/>); <see cref="Singularity"/> sets how often
     ///   the module leaves the loose state, so that clusters and silences come now and then, not always;
     /// - the envelope rises in <see cref="AttackSeconds"/> and decays to -40 dB in <see cref="Relaxation"/> seconds.
-    /// Pitch, at each new sound, by <see cref="Pitch"/>: the range [lo, hi] comes from the centre and
-    /// width faders, the 10 band weights shape it (see <see cref="PitchModel"/>).
+    /// Pitch, at each new sound (<see cref="NewPitch"/>): the range [lo, hi] comes from the centre and
+    /// width faders, the 10 band weights shape it.
     /// Parameters are written from the main thread (plain/volatile fields, benign races);
     /// <see cref="Step"/> runs on the audio thread and never allocates.
     /// </summary>
@@ -73,8 +55,6 @@ namespace Stokos.Core
         /// <summary>1974 slow/fast switch: the clock capacitor goes from 5 µF to 27 nF (Docs/esquemes-1974.md).</summary>
         public const float FastDivider = 185f;
         public volatile int Shape = (int)Waveform.Sine;
-        /// <summary><see cref="PitchModel"/> as int.</summary>
-        public volatile int Pitch = (int)PitchModel.Machine1974;
         /// <summary>
         /// 1974 pitch: share of sounds whose voltage is the slow triangle (a sweep: scales up and
         /// down in equal Hz steps) instead of a random value. PROVISIONAL default, no panel control yet.
@@ -124,8 +104,8 @@ namespace Stokos.Core
         public const double AttackSeconds = 0.002;
 
         /// <summary>
-        /// Register pitch: feedback taps of the 20-bit shift register (bits 20 and 17, x^20 + x^17 + 1,
-        /// the longest sequence). PROVISIONAL: the schematics show a 7486 XOR but not which bits.
+        /// Galeta time register: feedback taps of the 20-bit shift register (bits 20 and 17,
+        /// x^20 + x^17 + 1, the longest sequence). PROVISIONAL: the schematics show a 7486 XOR but not which bits.
         /// </summary>
         public const int RegisterBits = 20, RegisterTapA = 19, RegisterTapB = 16;
         /// <summary>Module audible (mute toggle on).</summary>
@@ -143,7 +123,6 @@ namespace Stokos.Core
         double _sweepPhase, _sweepTicks = 13.0; // slow triangle (1974 pitch)
         float _env, _attackStep, _decay = 1f;
         bool _attacking;
-        uint _register;      // 20-bit shift register of the register pitch (never 0)
         uint _timeRegister;  // 20-bit shift register of the galeta densities (never 0)
         Phrase _phrase;
 
@@ -168,8 +147,6 @@ namespace Stokos.Core
         public double Frequency => _frequency;
         /// <summary>Envelope level, 0..1 (before the mute ramp).</summary>
         public float Envelope => _env;
-        /// <summary>Register pitch: the shift register's bits (bit i switches fader i).</summary>
-        public uint Register => _register;
 
         /// <summary>Audio thread: prepare for a sample rate and restart the sequences with a seed.</summary>
         public void Reset(double sampleRate, uint seed)
@@ -183,8 +160,6 @@ namespace Stokos.Core
             _attackStep = (float)(1.0 / (AttackSeconds * _sampleRate));
             _env = 0f;
             _attacking = false;
-            _register = _rng.NextUInt() & ((1u << RegisterBits) - 1);
-            if (_register == 0) _register = 1;
             _timeRegister = _rng.NextUInt() & ((1u << RegisterBits) - 1);
             if (_timeRegister == 0) _timeRegister = 1;
             _tickLeft = 1;            // first tick on the first sample
@@ -260,12 +235,11 @@ namespace Stokos.Core
         /// <summary>
         /// Picks a new frequency in the range [lo, hi] of the centre and width faders, linear in Hz
         /// (equal voltage steps are equal Hz steps: never a tempered scale). All weights at zero:
-        /// keep the note.
-        /// 1974: a "voltage" u in 0..1, either random or the slow triangle (<see cref="Periodicity"/>),
-        /// is bent by the band weights (10 equal slices of the voltage, each as likely as its weight:
-        /// the inverse of their cumulative distribution).
-        /// Register: the shift register steps (the new bit is the XOR of two taps) and the voltage is
-        /// the sum of the weights whose bit is on, over the sum of all weights.
+        /// keep the note. A "voltage" u in 0..1, either random or the slow triangle
+        /// (<see cref="Periodicity"/>), is bent by the band weights (10 equal slices of the voltage,
+        /// each as likely as its weight: the inverse of their cumulative distribution).
+        /// ("ALTURES 1974". The Pd patch's band roulette and a shift-register model of the
+        /// schematics were tried and removed on 2026-12-19, Docs/maquina-real.md §10, §12.)
         /// </summary>
         void NewPitch()
         {
@@ -279,31 +253,18 @@ namespace Stokos.Core
             double hi = Clamp(fc + hw, MinFrequency, MaxFrequency);
             double lo = Clamp(fc - hw, MinFrequency, MaxFrequency);
 
-            double v;
-            if (Pitch == (int)PitchModel.Register)
+            double u = (_rng.NextDouble() < Periodicity ? SweepVoltage() : _rng.NextDouble()) * sum;
+            int band = -1;
+            double acc = 0, frac = 1;
+            for (int i = 0; i < BandCount; i++)
             {
-                uint feedback = ((_register >> RegisterTapA) ^ (_register >> RegisterTapB)) & 1u;
-                _register = ((_register << 1) | feedback) & ((1u << RegisterBits) - 1);
-                double on = 0;
-                for (int i = 0; i < BandCount; i++)
-                    if (((_register >> i) & 1u) != 0) on += Math.Max(0f, Weights[i]);
-                v = on / sum;
+                double w = Math.Max(0f, Weights[i]);
+                if (u < acc + w) { band = i; frac = (u - acc) / w; break; }
+                acc += w;
             }
-            else
-            {
-                double u = (_rng.NextDouble() < Periodicity ? SweepVoltage() : _rng.NextDouble()) * sum;
-                int band = -1;
-                double acc = 0, frac = 1;
-                for (int i = 0; i < BandCount; i++)
-                {
-                    double w = Math.Max(0f, Weights[i]);
-                    if (u < acc + w) { band = i; frac = (u - acc) / w; break; }
-                    acc += w;
-                }
-                if (band < 0) // u at the very top: the top of the highest weighted band
-                    for (band = BandCount - 1; band > 0 && Weights[band] <= 0f; band--) { }
-                v = (band + Clamp01(frac)) / BandCount;
-            }
+            if (band < 0) // u at the very top: the top of the highest weighted band
+                for (band = BandCount - 1; band > 0 && Weights[band] <= 0f; band--) { }
+            double v = (band + Clamp01(frac)) / BandCount;
             _frequency = lo + v * (hi - lo);
         }
 
