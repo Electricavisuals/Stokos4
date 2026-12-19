@@ -114,21 +114,18 @@ namespace Stokos.Panel.Tests
         }
 
         [Test]
-        public void InitialValuesFromThePhoto()
+        public void InitialValuesAreAlbertsStartUpSound()
         {
+            // "initial" column: the machine as in Assets/Stokos/Captures/INIT.jpeg (2026-12-19), only module 1 on.
             Assert.AreEqual(1f, _layout.Find("TOGGLE_002").initialValue, "module 1 starts on");
-            Assert.AreEqual(0f, _layout.Find("TOGGLE_003").initialValue);
-            Assert.AreEqual(1, (int)_layout.Find("R_SWITCH_001").initialValue);
-            Assert.AreEqual(4, (int)_layout.Find("R_SWITCH_002").initialValue);
+            for (int t = 3; t <= 5; t++) Assert.AreEqual(0f, _layout.Find($"TOGGLE_00{t}").initialValue, $"TOGGLE_00{t} off");
+            Assert.AreEqual(3, (int)_layout.Find("R_SWITCH_001").initialValue);
             Assert.AreEqual(11, (int)_layout.Find("R_SWITCH_003").initialValue);
-            Assert.AreEqual(7, (int)_layout.Find("R_SWITCH_004").initialValue);
             Assert.AreEqual(2, (int)_layout.Find("SWITCH_003").initialValue, "3-position switch at the right");
-            Assert.AreEqual(0, (int)_layout.Find("SWITCH_006").initialValue);
-            Assert.AreEqual(0f, _layout.Find("KNOB_008").initialValue, 1e-4f, "KNOB_008 at -120 degrees");
-            // V2 defaults ("initial" column): module 3 starts low and slow instead of the photo's high texture.
-            Assert.AreEqual(0.1f, _layout.Find("FADER_036").initialValue, 1e-4f, "module 3 range centre low");
+            Assert.AreEqual(0, (int)_layout.Find("SWITCH_010").initialValue, "module 4 does not follow module 1");
+            Assert.AreEqual(0.842f, _layout.Find("KNOB_008").initialValue, 1e-4f);
+            Assert.AreEqual(1f, _layout.Find("FADER_008").initialValue, 1e-4f, "module 1 band 7 at the top");
             Assert.AreEqual(0.85f, _layout.Find("FADER_034").initialValue, 1e-4f, "module 3 lowest band heavy");
-            Assert.AreEqual(0.25f, _layout.Find("KNOB_006").initialValue, 1e-4f, "module 3 clock slower");
             foreach (var c in _layout.controls.Where(c => c.kind == ControlKind.Fader || c.kind == ControlKind.Knob))
                 Assert.That(c.initialValue, Is.InRange(0f, 1f), c.name);
         }

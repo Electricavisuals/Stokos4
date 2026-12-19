@@ -22,9 +22,6 @@ namespace Stokos.App
         /// </summary>
         public static readonly int[] TickProbability32 = { 32, 24, 20, 16, 12, 10, 8, 6, 4, 3, 2, 1 };
 
-        /// <summary>At start-up, until a galeta is turned: 8/32, as measured in recording 03.</summary>
-        public const float StartTickProbability = 8f / 32f;
-
         /// <summary>Odd knob: envelope relaxation, log from 10 ms (left) to 4 s (right). PROVISIONAL.</summary>
         public const double RelaxationShortest = 0.010, RelaxationLongest = 4.0;
 
@@ -62,7 +59,6 @@ namespace Stokos.App
             // Initial state = what the panel shows (control-map §7.2 a).
             for (int i = 0; i < state.Count; i++)
                 Apply(i, state[i]);
-            ApplyStartupTiming();
 
             state.Changed += Apply;
             state.Banged += OnBang;
@@ -121,13 +117,6 @@ namespace Stokos.App
                     break;
                 // Unassigned: not connected.
             }
-        }
-
-        // Start-up density: 8/32 on every module until its galeta is turned (the photo's galeta
-        // positions would make module 1 three times as dense). PROVISIONAL.
-        void ApplyStartupTiming()
-        {
-            for (int k = 1; k <= StokosEngine.ModuleCount; k++) _engine.Module(k).TickProbability = StartTickProbability;
         }
 
         /// <summary>

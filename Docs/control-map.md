@@ -240,21 +240,18 @@ Les marcades amb ★ bloquegen la fase 4 (nucli C#).
 10. **Freqüència**: Hz enters (com `random`) o contínua. Proposo contínua; la diferència és inaudible.
 11. **Mescla**: mantenir els volums 15/127 i 20/127 i afegir un limitador suau al màster (a l'Android antic hi havia queixes de distorsió).
 
-### Temps d'arrencada del mòdul 1 (decisió de l'Albert, 2026-12-18)
-Amb la galeta de la foto (posició 1: silencis de 1000 + random(5000) ms) i el knob de rellotge de la foto (×5), l'arrencada feia silencis de 5 a 30 s: "tres notes i un silenci molt llarg". En arrencar, el mòdul 1 fa servir:
-- notes de (100 + random(140)) ×5 = 0,5–1,2 s, unes 3 alçades cadascuna;
-- silencis de (200 + random(400)) ×5 = 1–3 s.
+### Estat inicial: el so de l'Albert (decisió del 2026-12-19)
+Substitueix les decisions del 2026-12-18 (temps d'arrencada del mòdul 1 i mòdul 3 més greu), que ja no s'apliquen.
 
-El knob de rellotge ho continua escalant. En girar la galeta, tornen els presets del patch (`EngineBinding.ApplyStartupTiming`).
+La màquina arrenca com a la captura `Assets/Stokos/Captures/INIT.jpeg`, amb **només el mòdul 1 encès** (2, 3 i 4 apagats, preparats per encendre'ls).
+- Els valors són a la columna `initial` del CSV. L'importador l'accepta a tots els controls: faders i knobs de 0 a 1, switches i galetes amb la posició.
+- Els valors es van llegir de la captura per comparació d'imatges: per a cada control es compon el panell net amb l'sprite a cada valor possible, a la mateixa escala que la captura, i es queda el que s'hi assembla més. Error de lectura d'un 1 % als faders i d'uns 3° als knobs.
+- La galeta mana des del primer moment (ja no hi ha una densitat d'arrencada forçada).
+- Cada mòdul de l'estat inicial és també un preset de fàbrica (INIT 1 a INIT 4, vegeu `Docs/ui.md`).
 
-### Mòdul 3 per defecte, més greu i més lent (decisió de l'Albert, 2026-12-18)
-Amb les posicions de la foto, el mòdul 3 sonava agut i estrident:
-- rang de 2000 a 4000 Hz (centre 0,6, amplada 0,41), amb el pes a la banda més aguda;
-- canvis d'alçada cada ~0,1 s (rellotge ×2).
-
-Ara els seus faders i el knob de rellotge tenen un valor inicial propi (columna `initial` del CSV, que l'importador ja accepta als faders i als knobs):
-- centre 0,1 i amplada 0,18: uns 95–990 Hz;
-- bandes de 0,85 (la més greu) a 0,06 (la més aguda);
-- knob de rellotge a 0,25 (×6): canvis d'alçada cada ~0,3 s, tres vegades més lents.
-
-El preset ORIGINAL del mòdul 3 també fa servir aquests valors.
+| Mòdul | Bandes (greu → agut) | Amplada / centre | Galeta | Rellotge / nota | Ràpid-lent / forma d'ona |
+|---|---|---|---|---|---|
+| 1 | 0,14 0 0 0 0,01 0,08 0,32 1 0,32 1 | 0,30 / 0,31 | 3 | 0,24 / 0 | 1 / 2 |
+| 2 | 0,14 0 0 0 0,01 0,07 0,32 1 0,32 1 | 0,62 / 0,13 | 3 | 0,25 / 0,13 | 1 / 2, segueix el 1 |
+| 3 | 0,85 0,75 0,65 0,54 0,45 0,34 0,24 0,17 0,11 0,05 | 0,17 / 0,10 | 11 | 0,11 / 0,74 | 1 / 0, segueix el 1 |
+| 4 | 1 0,59 0,42 0,22 0,06 0,21 0,38 0,53 0,72 0,80 | 0,77 / 0,54 | 3 | 0,84 / 0,42 | 0 / 2, lliure |

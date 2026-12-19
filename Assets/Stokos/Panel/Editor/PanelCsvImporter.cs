@@ -15,7 +15,7 @@ namespace Stokos.Panel.Editor
     /// The CSV keeps the columns of the old app plus: module, role, roleIndex, initial
     /// (see scripts/build_controls_csv.py and Docs/control-map.md).
     /// </summary>
-    [ScriptedImporter(2, new[] { "stokospanel" }, new[] { "csv" })]
+    [ScriptedImporter(3, new[] { "stokospanel" }, new[] { "csv" })]
     public sealed class PanelCsvImporter : ScriptedImporter
     {
         [Tooltip("Folder searched (recursively) for the sprites named in the CSV.")]
@@ -146,10 +146,15 @@ namespace Stokos.Panel.Editor
                     c.frames = new[] { c.sprite, LoadSprite(ctx, rootName + "On") };
                     break;
             }
-            // An explicit "initial" overrides the photo position of a fader or knob (V2 defaults, see
-            // Docs/control-map.md: module 3 starts lower and slower than in the photo).
-            if ((c.kind == ControlKind.Fader || c.kind == ControlKind.Knob) && row.Has("initial"))
-                c.initialValue = Mathf.Clamp01(row.Float("initial"));
+            // An explicit "initial" overrides the photo position (V2 defaults: Albert's start-up sound,
+            // Docs/ui.md "Estat inicial"). Faders and knobs 0..1, switches and galetas a position.
+            if (row.Has("initial"))
+            {
+                if (c.kind == ControlKind.Fader || c.kind == ControlKind.Knob)
+                    c.initialValue = Mathf.Clamp01(row.Float("initial"));
+                else if (c.kind == ControlKind.Switch2 || c.kind == ControlKind.Switch3 || c.kind == ControlKind.Rotary)
+                    c.initialValue = Mathf.Clamp(Mathf.Round(row.Float("initial")), 0, c.PositionCount - 1);
+            }
             return c;
         }
 
