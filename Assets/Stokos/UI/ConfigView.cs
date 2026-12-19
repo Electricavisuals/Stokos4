@@ -46,22 +46,25 @@ namespace Stokos.UI
         // vector labels together), panel x; the outer gaps are open to the sides.
         static readonly float[] GapLo = { float.NegativeInfinity, 709f, 1019f, 1285f, 1630f };
         static readonly float[] GapHi = { 528f, 817f, 1122f, 1419f, float.PositiveInfinity };
-        const float CableLane = 14f;     // two cables in one gap: one on each side of it
+        const float CableGap = 24f;      // between side-by-side cables, everywhere (and plugs on a speaker)
+        const float CableLane = CableGap * 0.5f; // two cables in one gap: one each side of its middle
         const float NumbersTop = 870f;   // above the numbers, the cable may turn
         const float PortraitClear = 22f; // cables keep this far from the portrait
-        const float DetourGap = 30f, DetourLane = 24f;
-        const float CableBend = 40f;     // the 45-degree bends, like the lines of the help page
-        const float CableStub = 20f;     // the last stretch, straight up into the speaker's connector
-        const float CableStep = 16f;     // level runs of cables sharing a speaker, one above another
+        const float CableBend = 40f;     // the 45-degree bend from the jack into its gap (help page lines)
+        const float RunBend = 16f;       // the 45-degree bends into and out of a level run
+        const float CableStub = 16f;     // the last stretch, straight up into the speaker's connector
+        const float CableChamfer = 9f;   // every corner is cut by this much
 
         // Lluís Callejo's portrait, where the listener was: between the speakers of every layout.
         static readonly Rect PortraitBox = new Rect(985, 420, 250, 380);
-        static readonly Vector2[] MonoSpeakers = { new Vector2(1110, 230) };
-        static readonly Vector2[] StereoSpeakers = { new Vector2(640, 330), new Vector2(1580, 330) };
+        // Speakers straight above the gaps the default cables rise through, so those cables go straight
+        // up: L and front L above the gap between 3 and 4, R and front R between 1 and 2, the rear ones
+        // beside the outer jacks. Mono above the portrait, its cables round it.
+        static readonly Vector2[] MonoSpeakers = { new Vector2(1110, 215) };
+        static readonly Vector2[] StereoSpeakers = { new Vector2(763, 330), new Vector2(1352, 330) };
         static readonly Vector2[] QuadSpeakers =
         {
-            // Front speakers narrow and ahead of the listener, rear ones wide and behind.
-            new Vector2(860, 230), new Vector2(1360, 230), new Vector2(430, 740), new Vector2(1760, 740),
+            new Vector2(763, 230), new Vector2(1352, 230), new Vector2(470, 600), new Vector2(1700, 600),
         };
         static readonly string[] MonoNames = { "C" };
         static readonly string[] StereoNames = { "L", "R" };
@@ -524,21 +527,39 @@ namespace Stokos.UI
             var speakers = Speakers(_out.Mode);
             for (int i = 0; i < speakers.Length; i++) DrawSpeaker(p, speakers[i], i == _hoverSpeaker && _dragModule > 0);
 
-            // Cables: spread the plugs of the ones that share a speaker.
+            // Cables: the plugs of the ones that share a speaker side by side, in jack order (no crossing).
             var perSpeaker = new int[speakers.Length];
             var slot = new int[5];
-            foreach (int m in JackOrder) slot[m] = perSpeaker[_out.RouteOf(m)]++; // in jack order: no crossing
+            foreach (int m in JackOrder)
+                if (m != _dragModule) slot[m] = perSpeaker[_out.RouteOf(m)]++;
+            var plug = new Vector2[5];
+            var column = new float[5];
             for (int m = 1; m <= 4; m++)
             {
                 if (m == _dragModule) continue;
                 int s = _out.RouteOf(m);
-                float spread = (slot[m] - (perSpeaker[s] - 1) * 0.5f) * 20f;
-                DrawCable(p, m, speakers[s] + ConnectorOffset + new Vector2(spread, 0), slot[m], _vector);
+                plug[m] = speakers[s] + ConnectorOffset + new Vector2((slot[m] - (perSpeaker[s] - 1) * 0.5f) * CableGap, 0);
+                column[m] = Column(m, plug[m]);
+            }
+            for (int m = 1; m <= 4; m++)
+            {
+                if (m == _dragModule) continue;
+                // Cables reaching one speaker from the same side run level one above another: the one
+                // that rises further out runs higher, so they do not cross.
+                int s = _out.RouteOf(m), depth = 0, count = 1;
+                float side = Mathf.Sign(column[m] - speakers[s].x), far = Mathf.Abs(column[m] - speakers[s].x);
+                for (int o = 1; o <= 4; o++)
+                {
+                    if (o == m || o == _dragModule || _out.RouteOf(o) != s || Mathf.Sign(column[o] - speakers[s].x) != side) continue;
+                    count++;
+                    if (Mathf.Abs(column[o] - speakers[s].x) < far) depth++;
+                }
+                DrawCable(p, m, plug[m], depth, count, _vector);
             }
             if (_dragModule > 0)
             {
                 var end = _hoverSpeaker >= 0 ? speakers[_hoverSpeaker] + ConnectorOffset : _dragPos;
-                DrawCable(p, _dragModule, end, 0, _vector);
+                DrawCable(p, _dragModule, end, 0, 1, _vector);
             }
             for (int m = 1; m <= 4; m++) DrawPlug(p, m, _vector);
         }
@@ -625,10 +646,10 @@ namespace Stokos.UI
             }
         }
 
-        static void DrawCable(Painter2D p, int module, Vector2 end, int slot, bool vector)
+        static void DrawCable(Painter2D p, int module, Vector2 end, int depth, int count, bool vector)
         {
             var colour = vector ? T.Accent(module) : LineRed;
-            CablePath(module, Jacks[module - 1], end, slot * CableStep, Path);
+            CablePath(module, end, depth, count, Path);
             p.lineCap = LineCap.Round;
             p.lineJoin = LineJoin.Round;
             for (int pass = 0; pass < 2; pass++)
@@ -644,122 +665,90 @@ namespace Stokos.UI
             T.StrokeCircle(p, end, 10f, vector ? new Color(0, 0, 0, 0.6f) : InkEdge, vector ? 3f : 2f);
         }
 
-        static readonly List<Vector2> Path = new List<Vector2>(16);
-        static readonly List<Vector2> Way = new List<Vector2>(8);
+        static readonly List<Vector2> Path = new List<Vector2>(24);
+        static readonly List<Vector2> Corners = new List<Vector2>(12);
 
         static Rect PortraitClearRect => new Rect(PortraitBox.x - PortraitClear, PortraitBox.y - PortraitClear,
             PortraitBox.width + 2f * PortraitClear, PortraitBox.height + 2f * PortraitClear);
 
         /// <summary>
-        /// A cable drawn like the lines of the help page: straight stretches and 45-degree bends. It leaves
-        /// the jack sideways, rises through the gap between the numbers on the side of its speaker, then
-        /// climbs to the speaker and enters its connector from below. If every way up would cross the
-        /// portrait, it goes up a lane beside the portrait (outer jacks further out) and across above it.
-        /// <paramref name="lift"/> raises the level run of cables that share a speaker, so they do not overlap.
+        /// x where a cable from <paramref name="module"/>'s jack to <paramref name="plug"/> rises: in the gap
+        /// between the numbers on the plug's side (the other side if that gap is under the portrait and the
+        /// plug above its bottom); right under the plug if it is over the gap, so the cable goes straight up.
         /// </summary>
-        public static void CablePath(int module, Vector2 start, Vector2 end, float lift, List<Vector2> path)
+        public static float Column(int module, Vector2 plug)
         {
             int rank = JackRank[module - 1];
-            var target = end + new Vector2(0f, CableStub);
-            float gx = GapX(rank, end.x < start.x, end.x);
-            Leave(start, gx, path);
-            path.Add(new Vector2(gx, NumbersTop));
-            if (target.y >= NumbersTop) { path.Add(end); return; } // dragged low
-            if (Climb(path, target, lift)) { path.Add(end); return; }
-
+            var start = Jacks[module - 1];
             var clear = PortraitClearRect;
-            float side = start.x < PortraitBox.center.x ? -1f : 1f;
-            bool outer = rank == 0 || rank == JackOrder.Length - 1;
-            float lane = side < 0f ? clear.xMin - DetourGap - (outer ? DetourLane : 0f)
-                                   : clear.xMax + DetourGap + (outer ? DetourLane : 0f);
-            path.Clear();
-            gx = GapX(rank, lane < start.x, end.x);
-            Leave(start, gx, path);
-            path.Add(new Vector2(gx, NumbersTop));
-            Climb(path, new Vector2(lane, clear.yMax - 10f), 0f);
-            float run = clear.yMin - 10f - (outer ? CableStep : 0f);
-            float k = Mathf.Clamp(run - target.y, 0f, CableBend), dir = Mathf.Sign(end.x - lane);
-            path.Add(new Vector2(lane, run));
-            path.Add(new Vector2(end.x - dir * k, run));
-            path.Add(new Vector2(end.x, run - k));
-            path.Add(end);
-        }
-
-        /// <summary>From the jack, sideways and up at 45 degrees into the gap at <paramref name="gx"/>.</summary>
-        static void Leave(Vector2 start, float gx, List<Vector2> path)
-        {
-            path.Clear();
-            path.Add(start);
-            float dx = gx - start.x, d = Mathf.Min(CableBend, Mathf.Abs(dx));
-            if (Mathf.Abs(dx) > d) path.Add(new Vector2(gx - Mathf.Sign(dx) * d, start.y));
-            path.Add(new Vector2(gx, start.y - d));
+            bool left = plug.x < start.x;
+            int gap = left ? rank : rank + 1;
+            if (plug.y < clear.yMax && GapLo[gap] < clear.xMax && GapHi[gap] > clear.xMin)
+            {
+                left = !left;
+                gap = left ? rank : rank + 1;
+            }
+            float lo = GapLo[gap] + CableLane, hi = GapHi[gap] - CableLane;
+            if (plug.x >= lo && plug.x <= hi) return plug.x;
+            if (float.IsNegativeInfinity(GapLo[gap])) return hi;
+            if (float.IsPositiveInfinity(GapHi[gap])) return lo;
+            return (GapLo[gap] + GapHi[gap]) * 0.5f + (left ? CableLane : -CableLane);
         }
 
         /// <summary>
-        /// Up from the last point to <paramref name="to"/> with only vertical, level and 45-degree stretches:
-        /// one diagonal at the top, else at the bottom, else a level run (high, else low) between two bends;
-        /// the first that keeps clear of the portrait. False, and the first shape, if none does.
+        /// A cable drawn like the lines of the help page: straight stretches, 45-degree bends and small
+        /// chamfers at every corner. It leaves the jack sideways, rises through its gap (<see cref="Column"/>),
+        /// and if the plug is not right above, runs level just under the speaker (under the portrait if the
+        /// run would cross it) and enters the connector from below. <paramref name="depth"/> of
+        /// <paramref name="count"/>: its place among the cables reaching the speaker from the same side.
         /// </summary>
-        static bool Climb(List<Vector2> path, Vector2 to, float lift)
+        public static void CablePath(int module, Vector2 end, int depth, int count, List<Vector2> path)
         {
-            var from = path[path.Count - 1];
-            float dx = to.x - from.x, a = Mathf.Abs(dx), dy = from.y - to.y, sx = Mathf.Sign(dx);
-            if (a < 0.5f) { path.Add(to); return true; }
+            var start = Jacks[module - 1];
+            float gx = Column(module, end);
+            Corners.Clear();
+            Corners.Add(start);
+            float dx = gx - start.x, d = Mathf.Min(CableBend, Mathf.Abs(dx));
+            if (Mathf.Abs(dx) > d) Corners.Add(new Vector2(gx - Mathf.Sign(dx) * d, start.y));
+            Corners.Add(new Vector2(gx, start.y - d));
+
+            float run = end.y + CableStub + RunBend + CableGap * (count - 1 - depth);
+            if (Mathf.Abs(end.x - gx) < 0.5f || run >= NumbersTop - CableLane)
+            {
+                if (Mathf.Abs(end.x - gx) >= 0.5f) Corners.Add(new Vector2(gx, NumbersTop)); // dragged low
+                Corners.Add(end);
+                Chamfer(Corners, path);
+                return;
+            }
             var clear = PortraitClearRect;
-            bool first = true, found = false;
-            int keep = path.Count;
-            for (int shape = 0; shape < 4 && !found; shape++)
-            {
-                Way.Clear();
-                if (shape < 2)
-                {
-                    if (a > dy) continue;
-                    if (shape == 0) Way.Add(new Vector2(from.x, to.y + a));
-                    else Way.Add(new Vector2(to.x, from.y - a));
-                    Way.Add(to);
-                }
-                else
-                {
-                    float k = Mathf.Clamp(dy * 0.5f, 0f, CableBend);
-                    float yr = shape == 2 ? Mathf.Min(from.y - k, to.y + k + lift) : from.y - k - lift;
-                    if (from.y - k > yr) Way.Add(new Vector2(from.x, yr + k));
-                    Way.Add(new Vector2(from.x + sx * k, yr));
-                    Way.Add(new Vector2(to.x - sx * k, yr));
-                    Way.Add(new Vector2(to.x, yr - k));
-                    if (yr - k > to.y) Way.Add(to);
-                }
-                found = !Crosses(from, Way, clear);
-                if (found || first)
-                {
-                    path.RemoveRange(keep, path.Count - keep);
-                    path.AddRange(Way);
-                    first = false;
-                }
-            }
-            return found;
+            float x0 = Mathf.Min(gx, end.x), x1 = Mathf.Max(gx, end.x);
+            if (x0 < clear.xMax && x1 > clear.xMin && run + RunBend > clear.yMin && run - RunBend < clear.yMax)
+                run = NumbersTop - CableLane - CableGap * depth; // under the portrait
+            float side = Mathf.Sign(end.x - gx), k = Mathf.Min(RunBend, Mathf.Abs(end.x - gx) * 0.5f);
+            Corners.Add(new Vector2(gx, run + k));
+            Corners.Add(new Vector2(gx + side * k, run));
+            Corners.Add(new Vector2(end.x - side * k, run));
+            Corners.Add(new Vector2(end.x, run - k));
+            Corners.Add(end);
+            Chamfer(Corners, path);
         }
 
-        /// <summary>x where the cable rises: in the gap between the numbers left or right of its jack.</summary>
-        static float GapX(int rank, bool left, float endX)
+        /// <summary>The polyline with each corner cut by <see cref="CableChamfer"/> (less on short stretches).</summary>
+        static void Chamfer(List<Vector2> corners, List<Vector2> path)
         {
-            int gap = left ? rank : rank + 1;
-            float lo = GapLo[gap], hi = GapHi[gap];
-            if (float.IsNegativeInfinity(lo)) return Mathf.Min(endX, hi - CableLane);
-            if (float.IsPositiveInfinity(hi)) return Mathf.Max(endX, lo + CableLane);
-            return (lo + hi) * 0.5f + (left ? CableLane : -CableLane);
-        }
-
-        /// <summary>Whether the polyline from <paramref name="from"/> through <paramref name="way"/> enters the rectangle.</summary>
-        static bool Crosses(Vector2 from, List<Vector2> way, Rect rect)
-        {
-            var a = from;
-            foreach (var b in way)
+            path.Clear();
+            path.Add(corners[0]);
+            for (int i = 1; i < corners.Count - 1; i++)
             {
-                for (int i = 0; i <= 40; i++)
-                    if (rect.Contains(Vector2.Lerp(a, b, i / 40f))) return true;
-                a = b;
+                Vector2 a = corners[i - 1], b = corners[i], c = corners[i + 1];
+                Vector2 u = a - b, v = c - b;
+                float lu = u.magnitude, lv = v.magnitude;
+                if (lu < 0.01f || lv < 0.01f) continue;
+                if (Mathf.Abs(u.x * v.y - u.y * v.x) < 0.01f * lu * lv) { path.Add(b); continue; } // straight on
+                path.Add(b + u / lu * Mathf.Min(CableChamfer, lu * 0.45f));
+                path.Add(b + v / lv * Mathf.Min(CableChamfer, lv * 0.45f));
             }
-            return false;
+            path.Add(corners[corners.Count - 1]);
         }
 
         static void DrawPlug(Painter2D p, int module, bool vector)

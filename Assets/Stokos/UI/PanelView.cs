@@ -28,6 +28,7 @@ namespace Stokos.UI
         readonly VisualElement _panel;
         readonly VectorBackground _vectorBackground;
         readonly TopStrip _topStrip;
+        readonly VisualElement _stripBacking, _stripBackingImage;
         readonly ConfigView _config;
         readonly PresetMenu _presetMenu;
         readonly ControlElement[] _controls;
@@ -99,6 +100,24 @@ namespace Stokos.UI
             _config.Changed += () => OutputChanged?.Invoke();
             _config.PlayInBackgroundChanged += on => PlayInBackgroundChanged?.Invoke(on);
             _panel.Add(_config);
+
+            // Under the photo strip, on the configuration page: the front panel as it is there, so its
+            // button holes do not show the back of the machine.
+            _stripBacking = new VisualElement { name = "strip-backing", pickingMode = PickingMode.Ignore };
+            _stripBacking.style.position = Position.Absolute;
+            _stripBacking.style.left = layout.topBarPosition.x;
+            _stripBacking.style.top = layout.topBarPosition.y;
+            _stripBacking.style.width = layout.topBar != null ? layout.topBar.rect.width : 1474;
+            _stripBacking.style.height = layout.topBar != null ? layout.topBar.rect.height : 64;
+            _stripBacking.style.overflow = Overflow.Hidden;
+            _stripBackingImage = new VisualElement { pickingMode = PickingMode.Ignore };
+            _stripBackingImage.style.position = Position.Absolute;
+            _stripBackingImage.style.left = -layout.topBarPosition.x;
+            _stripBackingImage.style.top = -layout.topBarPosition.y;
+            _stripBackingImage.style.width = layout.size.x;
+            _stripBackingImage.style.height = layout.size.y;
+            _stripBacking.Add(_stripBackingImage);
+            _panel.Add(_stripBacking);
 
             _topStrip = new TopStrip(layout);
             _panel.Add(_topStrip);
@@ -216,6 +235,10 @@ namespace Stokos.UI
             _topStrip.SetVector(vector, line);
             _config.SetVector(Skin == SkinControl.Vector || Skin == SkinControl.Line);
             _config.style.display = ConfigOn ? DisplayStyle.Flex : DisplayStyle.None;
+            var front = Skin == SkinControl.CleanPhoto ? layout.backgroundClean : layout.background;
+            bool backing = ConfigOn && !vector && !help && front != null;
+            _stripBacking.style.display = backing ? DisplayStyle.Flex : DisplayStyle.None;
+            if (backing) _stripBackingImage.style.backgroundImage = new StyleBackground(front);
             _presetMenu.SetSkin(vector, line);
             UpdateModuleLights();
             _presetMenu.style.display = PresetsOn ? DisplayStyle.Flex : DisplayStyle.None;
