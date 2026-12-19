@@ -3,6 +3,7 @@
     "rootNamespace": "Stokos.Panel.Tests",
     "references": [
         "Stokos.Panel",
+        "Stokos.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

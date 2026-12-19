@@ -48,10 +48,11 @@ namespace Stokos.UI
         static readonly float[] GapHi = { 528f, 817f, 1122f, 1419f, float.PositiveInfinity };
         const float CableLane = 14f;     // two cables in one gap: one on each side of it
         const float NumbersTop = 870f;   // above the numbers, the cable may turn
-        const float HeadClear = 80f;     // cables keep this far from the listener's head
-        const float HeadDetour = 125f;
+        const float PortraitClear = 22f; // cables keep this far from the portrait
+        const float DetourGap = 30f, DetourLane = 24f;
 
-        static readonly Vector2 Listener = new Vector2(1110, 520);
+        // Lluís Callejo's portrait, where the listener was: between the speakers of every layout.
+        static readonly Rect PortraitBox = new Rect(985, 420, 250, 380);
         static readonly Vector2[] MonoSpeakers = { new Vector2(1110, 270) };
         static readonly Vector2[] StereoSpeakers = { new Vector2(640, 330), new Vector2(1580, 330) };
         static readonly Vector2[] QuadSpeakers =
@@ -155,6 +156,9 @@ namespace Stokos.UI
             var outs = VectorLabel("OUTPUTS", new Vector2((Jacks[2].x + Jacks[1].x) * 0.5f, Jacks[0].y + 118), new Vector2(700, 50), 30f);
             outs.style.letterSpacing = 18;
             outs.style.color = T.Dim;
+
+            // Lluís Callejo, in pixels of light, now and then, in the middle of the speakers.
+            Insert(0, new CallejoPortrait(PortraitBox));
 
             var card = new VisualElement { name = "config-card" };
             _card = card;
@@ -515,7 +519,6 @@ namespace Stokos.UI
             if (!_vector) DrawSoftShadow(p, CardRect, 16f);
 
             var speakers = Speakers(_out.Mode);
-            DrawListener(p, _vector);
             for (int i = 0; i < speakers.Length; i++) DrawSpeaker(p, speakers[i], i == _hoverSpeaker && _dragModule > 0);
 
             // Cables: spread the plugs of the ones that share a speaker.
@@ -639,52 +642,68 @@ namespace Stokos.UI
 
         /// <summary>
         /// A cable that keeps clear of the jack numbers: it leaves the jack sideways, rises through the
-        /// gap between the numbers on the side of its speaker, then curves to the speaker from below,
-        /// round the listener's head if it is in the way.
+        /// gap between the numbers on the side of its speaker, then curves to the speaker from below.
+        /// If that would cross the portrait, it rises on the portrait's side instead and goes round it
+        /// (the outer jacks in an outer lane, so cables run side by side without crossing).
         /// </summary>
         static void CablePath(Painter2D p, int module, Vector2 start, Vector2 end)
         {
             int rank = JackRank[module - 1];
-            bool left = end.x < start.x;
-            int gap = left ? rank : rank + 1;
-            float lo = GapLo[gap], hi = GapHi[gap], x;
-            if (float.IsNegativeInfinity(lo)) x = Mathf.Min(end.x, hi - CableLane);
-            else if (float.IsPositiveInfinity(hi)) x = Mathf.Max(end.x, lo + CableLane);
-            else x = (lo + hi) * 0.5f + (left ? CableLane : -CableLane);
-
-            var turn = new Vector2(x, start.y - 80f);
-            var top = new Vector2(x, NumbersTop);
-            p.MoveTo(start);
-            p.BezierCurveTo(new Vector2(start.x + 0.6f * (x - start.x), start.y), new Vector2(x, start.y - 30f), turn);
-            p.LineTo(top);
-
+            var top = new Vector2(GapX(rank, end.x < start.x, end.x), NumbersTop);
             if (end.y >= NumbersTop) // dragged low: straight from above
             {
+                Riser(p, start, top);
                 p.BezierCurveTo(top + new Vector2(0, -90f), end + new Vector2(0, -90f), end);
                 return;
             }
             float rise = Mathf.Max(20f, 0.5f * (top.y - end.y));
             var c1 = top + new Vector2(0, -rise);
             var c2 = end + new Vector2(Mathf.Clamp((top.x - end.x) * 0.6f, -220f, 220f), Mathf.Min(rise, 110f));
-            if (!PassesNear(top, c1, c2, end, Listener, HeadClear))
+            var clear = new Rect(PortraitBox.x - PortraitClear, PortraitBox.y - PortraitClear,
+                PortraitBox.width + 2f * PortraitClear, PortraitBox.height + 2f * PortraitClear);
+            if (!Crosses(top, c1, c2, end, clear))
             {
+                Riser(p, start, top);
                 p.BezierCurveTo(c1, c2, end);
                 return;
             }
-            float side = start.x < Listener.x ? -1f : 1f;
-            var w = Listener + new Vector2(side * HeadDetour, 0);
-            float r1 = Mathf.Max(20f, 0.5f * (top.y - w.y)), r2 = 0.5f * (w.y - end.y);
-            p.BezierCurveTo(top + new Vector2(0, -r1), w + new Vector2(0, r1), w);
-            p.BezierCurveTo(w + new Vector2(0, -r2), end + new Vector2(side * 70f, 60f), end);
+
+            float side = start.x < PortraitBox.center.x ? -1f : 1f;
+            bool outer = rank == 0 || rank == JackOrder.Length - 1;
+            top = new Vector2(GapX(rank, side < 0f, end.x), NumbersTop);
+            float x = side < 0f ? clear.xMin - DetourGap - (outer ? DetourLane : 0f) : clear.xMax + DetourGap + (outer ? DetourLane : 0f);
+            var w = new Vector2(x, PortraitBox.center.y);
+            float r = 0.5f * (top.y - w.y);
+            Riser(p, start, top);
+            p.BezierCurveTo(top + new Vector2(0, -r), w + new Vector2(0, r), w);
+            p.BezierCurveTo(w + new Vector2(0, -(w.y - end.y) * 0.95f), end + new Vector2(side * Mathf.Abs(end.x - x) * 0.5f, 25f), end);
         }
 
-        static bool PassesNear(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector2 point, float radius)
+        /// <summary>x where the cable rises: in the gap between the numbers left or right of its jack.</summary>
+        static float GapX(int rank, bool left, float endX)
         {
-            for (int i = 0; i <= 24; i++)
+            int gap = left ? rank : rank + 1;
+            float lo = GapLo[gap], hi = GapHi[gap];
+            if (float.IsNegativeInfinity(lo)) return Mathf.Min(endX, hi - CableLane);
+            if (float.IsPositiveInfinity(hi)) return Mathf.Max(endX, lo + CableLane);
+            return (lo + hi) * 0.5f + (left ? CableLane : -CableLane);
+        }
+
+        /// <summary>From the jack, sideways, then straight up the gap to above the numbers.</summary>
+        static void Riser(Painter2D p, Vector2 start, Vector2 top)
+        {
+            var turn = new Vector2(top.x, start.y - 80f);
+            p.MoveTo(start);
+            p.BezierCurveTo(new Vector2(start.x + 0.6f * (top.x - start.x), start.y), new Vector2(top.x, start.y - 30f), turn);
+            p.LineTo(top);
+        }
+
+        static bool Crosses(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect rect)
+        {
+            for (int i = 0; i <= 32; i++)
             {
-                float t = i / 24f, u = 1f - t;
-                var q = u * u * u * a + 3f * u * u * t * b + 3f * u * t * t * c + t * t * t * d;
-                if ((q - point).sqrMagnitude < radius * radius) return true;
+                float t = i / 32f, u = 1f - t;
+                if (rect.Contains(u * u * u * a + 3f * u * u * t * b + 3f * u * t * t * c + t * t * t * d)) return true;
             }
             return false;
         }
@@ -715,29 +734,6 @@ namespace Stokos.UI
             T.FillCircle(p, tweeter, 16f, T.Slot);
             T.StrokeCircle(p, tweeter, 16f, new Color32(120, 112, 102, 255), 3f);
             T.FillCircle(p, c + ConnectorOffset, 9f, new Color32(150, 142, 130, 255));
-        }
-
-        static void DrawListener(Painter2D p, bool vector)
-        {
-            var c = Listener;
-            // Head seen from above, nose to the front (up); on paper with an ink outline in the photo skin.
-            var skin = vector ? new Color(0.93f, 0.89f, 0.81f, 0.9f) : Paper;
-            if (!vector)
-            {
-                T.FillCircle(p, c, 46.5f, InkEdge);
-                T.FillCircle(p, c + new Vector2(-46, 0), 13.5f, InkEdge);
-                T.FillCircle(p, c + new Vector2(46, 0), 13.5f, InkEdge);
-            }
-            p.fillColor = skin;
-            p.BeginPath();
-            p.MoveTo(c + new Vector2(-14, -40));
-            p.LineTo(c + new Vector2(0, -60));
-            p.LineTo(c + new Vector2(14, -40));
-            p.ClosePath();
-            p.Fill();
-            T.FillCircle(p, c + new Vector2(-46, 0), 11f, skin);
-            T.FillCircle(p, c + new Vector2(46, 0), 11f, skin);
-            T.FillCircle(p, c, 44f, skin);
         }
 
         // ---------- small UI helpers ----------
