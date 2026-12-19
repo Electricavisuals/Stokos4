@@ -38,6 +38,19 @@ namespace Stokos.UI
             new Vector2(1259, 1127), new Vector2(1556, 1130), new Vector2(665, 1124), new Vector2(954, 1125),
         };
 
+        // Jacks from left to right (3 4 1 2) and each module's place in that row.
+        static readonly int[] JackOrder = { 3, 4, 1, 2 };
+        static readonly int[] JackRank = { 2, 3, 0, 1 };
+
+        // Cables rise through the gaps between the jack numbers (the photo's handwriting and the
+        // vector labels together), panel x; the outer gaps are open to the sides.
+        static readonly float[] GapLo = { float.NegativeInfinity, 709f, 1019f, 1285f, 1630f };
+        static readonly float[] GapHi = { 528f, 817f, 1122f, 1419f, float.PositiveInfinity };
+        const float CableLane = 14f;     // two cables in one gap: one on each side of it
+        const float NumbersTop = 870f;   // above the numbers, the cable may turn
+        const float HeadClear = 80f;     // cables keep this far from the listener's head
+        const float HeadDetour = 125f;
+
         static readonly Vector2 Listener = new Vector2(1110, 520);
         static readonly Vector2[] MonoSpeakers = { new Vector2(1110, 270) };
         static readonly Vector2[] StereoSpeakers = { new Vector2(640, 330), new Vector2(1580, 330) };
@@ -508,18 +521,18 @@ namespace Stokos.UI
             // Cables: spread the plugs of the ones that share a speaker.
             var perSpeaker = new int[speakers.Length];
             var slot = new int[5];
-            for (int m = 1; m <= 4; m++) slot[m] = perSpeaker[_out.RouteOf(m)]++;
+            foreach (int m in JackOrder) slot[m] = perSpeaker[_out.RouteOf(m)]++; // in jack order: no crossing
             for (int m = 1; m <= 4; m++)
             {
                 if (m == _dragModule) continue;
                 int s = _out.RouteOf(m);
                 float spread = (slot[m] - (perSpeaker[s] - 1) * 0.5f) * 20f;
-                DrawCable(p, m, speakers[s] + ConnectorOffset + new Vector2(spread, 0), toSpeaker: true, _vector);
+                DrawCable(p, m, speakers[s] + ConnectorOffset + new Vector2(spread, 0), _vector);
             }
             if (_dragModule > 0)
             {
                 var end = _hoverSpeaker >= 0 ? speakers[_hoverSpeaker] + ConnectorOffset : _dragPos;
-                DrawCable(p, _dragModule, end, toSpeaker: _hoverSpeaker >= 0, _vector);
+                DrawCable(p, _dragModule, end, _vector);
             }
             for (int m = 1; m <= 4; m++) DrawPlug(p, m, _vector);
         }
@@ -606,12 +619,10 @@ namespace Stokos.UI
             }
         }
 
-        static void DrawCable(Painter2D p, int module, Vector2 end, bool toSpeaker, bool vector)
+        static void DrawCable(Painter2D p, int module, Vector2 end, bool vector)
         {
             var colour = vector ? T.Accent(module) : LineRed;
             var start = Jacks[module - 1];
-            var c1 = start + new Vector2(0, -260);
-            var c2 = end + new Vector2(0, toSpeaker ? 260 : 120);
             p.lineCap = LineCap.Round;
             p.lineJoin = LineJoin.Round;
             for (int pass = 0; pass < 2; pass++)
@@ -619,12 +630,63 @@ namespace Stokos.UI
                 p.strokeColor = pass == 0 ? new Color(0, 0, 0, vector ? 0.55f : 0.4f) : colour;
                 p.lineWidth = pass == 0 ? (vector ? 17f : 13f) : (vector ? 10f : 7f);
                 p.BeginPath();
-                p.MoveTo(start);
-                p.BezierCurveTo(c1, c2, end);
+                CablePath(p, module, start, end);
                 p.Stroke();
             }
             T.FillCircle(p, end, 10f, colour);
             T.StrokeCircle(p, end, 10f, vector ? new Color(0, 0, 0, 0.6f) : InkEdge, vector ? 3f : 2f);
+        }
+
+        /// <summary>
+        /// A cable that keeps clear of the jack numbers: it leaves the jack sideways, rises through the
+        /// gap between the numbers on the side of its speaker, then curves to the speaker from below,
+        /// round the listener's head if it is in the way.
+        /// </summary>
+        static void CablePath(Painter2D p, int module, Vector2 start, Vector2 end)
+        {
+            int rank = JackRank[module - 1];
+            bool left = end.x < start.x;
+            int gap = left ? rank : rank + 1;
+            float lo = GapLo[gap], hi = GapHi[gap], x;
+            if (float.IsNegativeInfinity(lo)) x = Mathf.Min(end.x, hi - CableLane);
+            else if (float.IsPositiveInfinity(hi)) x = Mathf.Max(end.x, lo + CableLane);
+            else x = (lo + hi) * 0.5f + (left ? CableLane : -CableLane);
+
+            var turn = new Vector2(x, start.y - 80f);
+            var top = new Vector2(x, NumbersTop);
+            p.MoveTo(start);
+            p.BezierCurveTo(new Vector2(start.x + 0.6f * (x - start.x), start.y), new Vector2(x, start.y - 30f), turn);
+            p.LineTo(top);
+
+            if (end.y >= NumbersTop) // dragged low: straight from above
+            {
+                p.BezierCurveTo(top + new Vector2(0, -90f), end + new Vector2(0, -90f), end);
+                return;
+            }
+            float rise = Mathf.Max(20f, 0.5f * (top.y - end.y));
+            var c1 = top + new Vector2(0, -rise);
+            var c2 = end + new Vector2(Mathf.Clamp((top.x - end.x) * 0.6f, -220f, 220f), Mathf.Min(rise, 110f));
+            if (!PassesNear(top, c1, c2, end, Listener, HeadClear))
+            {
+                p.BezierCurveTo(c1, c2, end);
+                return;
+            }
+            float side = start.x < Listener.x ? -1f : 1f;
+            var w = Listener + new Vector2(side * HeadDetour, 0);
+            float r1 = Mathf.Max(20f, 0.5f * (top.y - w.y)), r2 = 0.5f * (w.y - end.y);
+            p.BezierCurveTo(top + new Vector2(0, -r1), w + new Vector2(0, r1), w);
+            p.BezierCurveTo(w + new Vector2(0, -r2), end + new Vector2(side * 70f, 60f), end);
+        }
+
+        static bool PassesNear(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector2 point, float radius)
+        {
+            for (int i = 0; i <= 24; i++)
+            {
+                float t = i / 24f, u = 1f - t;
+                var q = u * u * u * a + 3f * u * u * t * b + 3f * u * t * t * c + t * t * t * d;
+                if ((q - point).sqrMagnitude < radius * radius) return true;
+            }
+            return false;
         }
 
         static void DrawPlug(Painter2D p, int module, bool vector)
