@@ -19,6 +19,19 @@ namespace Stokos.UI
         /// <summary>Raised when the user changes any output setting (to save it).</summary>
         public event Action Changed;
 
+        /// <summary>Raised when "PLAY IN BACKGROUND" is tapped, with the new state.</summary>
+        public event Action<bool> PlayInBackgroundChanged;
+
+        bool _playInBackground;
+        VisualElement _backgroundButton;
+
+        /// <summary>Keep sounding with the screen off or in another app (the app applies it).</summary>
+        public bool PlayInBackground
+        {
+            get => _playInBackground;
+            set { _playInBackground = value; if (_backgroundButton != null) Select(_backgroundButton, value); }
+        }
+
         // Output jacks on rearPanel.png (labelled 3 4 1 2 on the real machine), by module 1..4.
         static readonly Vector2[] Jacks =
         {
@@ -156,6 +169,10 @@ namespace Stokos.UI
             card.Add(modes);
             _downmixNote = Small("");
             card.Add(_downmixNote);
+            var background = Row();
+            _backgroundButton = MakeButton("PLAY IN BACKGROUND", 504f, () => PlayInBackgroundChanged?.Invoke(!_playInBackground));
+            background.Add(_backgroundButton);
+            card.Add(background);
 
             card.Add(Title("REVERB"));
             var r1 = Row();
@@ -316,6 +333,7 @@ namespace Stokos.UI
         {
             foreach (var kv in _modeButtons) Select(kv.Value, kv.Key == _out.Mode);
             foreach (var kv in _reverbButtons) Select(kv.Value, kv.Key == _out.Reverb);
+            Select(_backgroundButton, _playInBackground);
             RefreshAmount();
 
             bool downmix = _out.Mode == OutputMode.Quad && DeviceChannels < 4;

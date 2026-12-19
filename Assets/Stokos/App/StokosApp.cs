@@ -20,6 +20,7 @@ namespace Stokos.App
         public const string LayoutResource = "CONTROLS";
         public const string ThemeResource = "StokosTheme";
         const string OutputPrefsKey = "stokos.output";
+        const string BackgroundPrefsKey = "stokos.background";
         const string SkinPrefsKey = "stokos.skin";
         const string OldPitchPrefsKey = "stokos.pitch"; // removed pitch selector (2026-12-19)
 
@@ -30,6 +31,7 @@ namespace Stokos.App
         public StokosEngine Engine { get; private set; }
 
         EngineBinding _binding;
+        BackgroundAudio _background;
         PanelSettings _panelSettings;
         PanelView _view;
 
@@ -95,6 +97,7 @@ namespace Stokos.App
             _view = new PanelView(State, Engine.Output);
             _view.DeviceChannels = DeviceChannels();
             _view.OutputChanged += SaveOutput;
+            _view.PlayInBackgroundChanged += on => SetBackground(on);
             doc.rootVisualElement.Add(_view);
         }
 
@@ -127,10 +130,23 @@ namespace Stokos.App
             go.AddComponent<AudioSource>();
             var output = go.AddComponent<StokosAudioOutput>();
             output.Engine = Engine;
+
+            _background = new BackgroundAudio(Engine, output, AudioSettings.outputSampleRate);
+            SetBackground(PlayerPrefs.GetInt(BackgroundPrefsKey, 0) != 0);
+        }
+
+        /// <summary>"PLAY IN BACKGROUND" (Config page): keeps sounding with the screen off or in another app.</summary>
+        void SetBackground(bool on)
+        {
+            _background.SetEnabled(on);
+            _view.PlayInBackground = on;
+            PlayerPrefs.SetInt(BackgroundPrefsKey, on ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         void OnDestroy()
         {
+            _background?.Dispose();
             _binding?.Dispose();
             if (_panelSettings != null) Destroy(_panelSettings);
         }

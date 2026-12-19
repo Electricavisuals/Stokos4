@@ -1,3 +1,4 @@
+using System.Threading;
 using Stokos.Core;
 using UnityEngine;
 
@@ -13,6 +14,12 @@ namespace Stokos.Audio
     {
         StokosEngine _engine;
         AudioSource _source;
+
+        /// <summary>
+        /// Silent while another output (<see cref="BackgroundAudio"/>) plays the engine. The engine is
+        /// rendered under its own lock; this thread never waits for it.
+        /// </summary>
+        public volatile bool Bypass;
 
         /// <summary>The engine being played (assign before or after enabling).</summary>
         public StokosEngine Engine
@@ -43,12 +50,13 @@ namespace Stokos.Audio
         void OnAudioFilterRead(float[] data, int channels)
         {
             var engine = _engine;
-            if (engine == null)
+            if (engine == null || Bypass || !Monitor.TryEnter(engine))
             {
                 System.Array.Clear(data, 0, data.Length);
                 return;
             }
-            engine.Process(data, channels);
+            try { engine.Process(data, channels); }
+            finally { Monitor.Exit(engine); }
         }
     }
 }

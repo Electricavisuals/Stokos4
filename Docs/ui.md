@@ -75,7 +75,7 @@ L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggle
   - al final, el botó "+ SAVE n".
 - Gestos (decisió de l'Albert del 2026-12-19: els de fàbrica no es poden sobreescriure mai):
   - un toc a un preset el carrega al mòdul triat, encén el mòdul i tanca el menú;
-  - "+ SAVE n" desa el mòdul triat com un preset d'usuari nou al final de la llista ("USER 001", "USER 002"…; si se n'esborra un, el seu nom es torna a fer servir); la fila mostra "SAVED" un moment;
+  - "+ SAVE n" sempre demana el nom (Albert, 2026-12-19): obre l'editor amb el nom lliure següent proposat ("USER 001", "USER 002"…; si se n'esborra un, el seu nom es torna a fer servir). OK el desa al final de la llista, CANCEL no desa res; un nom buit fa servir el proposat. La fila mostra "SAVED" un moment;
   - mantenir premut 0,7 s un preset d'usuari obre l'editor: canviar-li el nom (majúscules, fins a 16 lletres), esborrar-lo o cancel·lar. Els de fàbrica no reaccionen a la pulsació llarga;
   - arrossegar més de 14 px desplaça la llista i anul·la el toc i la pulsació llarga;
   - un toc fora del menú el tanca; obrir l'ajuda o el Config també.
@@ -98,5 +98,9 @@ Obre una pàgina amb la foto del darrere de la màquina i les seves quatre sorti
 - Al dispositiu: si té 4 o més canals el quad surt directe (5.1/7.1: canals 0, 1, 4, 5); amb 2 canals (mòbils) el quad es renderitza **binaural per a auriculars** (`Stokos.Core.Binaural`): els quatre altaveus virtuals a ±30° i ±110° al voltant del cap, amb retard interaural (Woodworth), ombra del cap (filtre de Brown-Duda), una mica de tall d'aguts per als del darrere i una reflexió primerenca per altaveu perquè el so quedi fora del cap. La pàgina avisa que cal fer servir auriculars.
 - **Estètica** (skin foto): la de l'ajuda (`help.png`): requadre de paper del mateix crema que el panell (221, 213, 199; mediana dels píxels clars de `hardwareclean.png`; abans era el groc de l'ajuda) amb vora fosca fina i ombra suau, lletra OCR-A en negre, destacats i selecció en vermell (244, 41, 39), cables vermells com les línies de l'ajuda i etiquetes dels altaveus com petites etiquetes de paper. La skin vectorial conserva els seus colors però també fa servir OCR-A. Font: OCR-A de John Sauter, domini públic (`UI/Resources/Fonts/OCRA.ttf`, llicència a `UI/Fonts/OCRA-LICENSE.txt`).
 - Tot es desa a `PlayerPrefs` (`stokos.output`). Per defecte: mono i reverb al 0 %, com l'original.
+- **PLAY IN BACKGROUND** (Albert, 2026-12-19): continua sonant amb la pantalla apagada o des d'una altra app. Es desa a `stokos.background` (per defecte apagat).
+  - A Android, Unity atura el seu àudio quan l'app passa a segon pla. Amb el botó encès, un fil propi (`Stokos.Audio.BackgroundAudio`) envia el motor a un `AudioTrack` (`Assets/Plugins/Android/StokosAudioTrack.java`) i la sortida de Unity calla. Un servei en primer pla de tipus *mediaPlayback* (`StokosAudioService.java`) manté l'app desperta i mostra la notificació que Android exigeix. El manifest l'amplia `Stokos.Build.Editor.BackgroundAudioManifest`.
+  - Al primer cop demana permís de notificacions (Android 13+). Google Play demana declarar l'ús del servei *mediaPlayback* a la Play Console.
+  - A escriptori només activa `Application.runInBackground`. **Només es pot provar al dispositiu.**
 
 Nucli: `Stokos.Core.OutputSettings`, `ReverbChannel`, `StokosEngine.Process`. Tests: `Tests/Core/OutputRoutingTests.cs`, `Tests/Core/BinauralTests.cs`.

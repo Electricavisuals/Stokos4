@@ -44,6 +44,16 @@ namespace Stokos.UI
 
         /// <summary>Raised when the user changes the output settings on the configuration page.</summary>
         public event Action OutputChanged;
+
+        /// <summary>Raised when the user switches "PLAY IN BACKGROUND" on the configuration page.</summary>
+        public event Action<bool> PlayInBackgroundChanged;
+
+        /// <summary>The "PLAY IN BACKGROUND" button's state (set by the app).</summary>
+        public bool PlayInBackground
+        {
+            get => _config.PlayInBackground;
+            set => _config.PlayInBackground = value;
+        }
         IVisualElementScheduledItem _creditTask;
         float _creditStart;
 
@@ -87,6 +97,7 @@ namespace Stokos.UI
 
             _config = new ConfigView(layout, output);
             _config.Changed += () => OutputChanged?.Invoke();
+            _config.PlayInBackgroundChanged += on => PlayInBackgroundChanged?.Invoke(on);
             _panel.Add(_config);
 
             _topStrip = new TopStrip(layout);
