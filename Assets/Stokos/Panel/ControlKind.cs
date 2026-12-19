@@ -52,7 +52,7 @@ namespace Stokos.Panel
         Help,
         /// <summary>UI only: open the configuration page (outputs, reverb).</summary>
         Config,
-        /// <summary>UI only: open the preset menu (4 slots, see PanelPresets).</summary>
+        /// <summary>UI only: open the preset menu (factory and user presets, see PanelPresets).</summary>
         Presets,
     }
 }

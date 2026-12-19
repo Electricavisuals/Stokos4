@@ -72,18 +72,23 @@ L'ajuda (TOGGLE_006) sempre es mostra amb la foto `help.png` i només els toggle
 - Els presets són **per mòdul**: un preset és el so d'un sol mòdul (10 faders de banda, centre i amplada, galeta, knob de rellotge, knob de nota, rang del rellotge i forma d'ona). Es desa des de qualsevol mòdul i es carrega a qualsevol mòdul: per exemple, una melodia al 1 i una textura al 3. Es guarda per rol (`BandWeight0..9`, `ClockSpeed`…), no per nom de control (`PanelPresets.Key`).
 - Obre un desplegable (`PresetMenu`) sota el botó:
   - a dalt, el selector de mòdul 1 2 3 4;
-  - a sota, 4 caselles compartides per tots els mòduls.
-- Gestos:
-  - un toc a una casella la carrega al mòdul triat, encén el mòdul i tanca el menú;
-  - mantenir-la premuda 0,7 s hi desa el mòdul triat ("SAVED");
+  - a sota, la llista: primer els presets de fàbrica i després els de l'usuari; si té més de 8 files, es desplaça arrossegant-la amunt i avall (o amb la roda del ratolí);
+  - al final, el botó "+ SAVE n".
+- Gestos (decisió de l'Albert del 2026-12-19: els de fàbrica no es poden sobreescriure mai):
+  - un toc a un preset el carrega al mòdul triat, encén el mòdul i tanca el menú;
+  - "+ SAVE n" desa el mòdul triat com un preset d'usuari nou al final de la llista ("USER 001", "USER 002"…; si se n'esborra un, el seu nom es torna a fer servir); la fila mostra "SAVED" un moment;
+  - mantenir premut 0,7 s un preset d'usuari obre l'editor: canviar-li el nom (majúscules, fins a 16 lletres), esborrar-lo o cancel·lar. Els de fàbrica no reaccionen a la pulsació llarga;
+  - arrossegar més de 14 px desplaça la llista i anul·la el toc i la pulsació llarga;
   - un toc fora del menú el tanca; obrir l'ajuda o el Config també.
 - Estil segons la skin: paper crema del panell amb lletra OCR-A (foto), franja fosca (vectorial), negre i vermell (línia). Queden destacats el mòdul triat i l'últim preset carregat o desat en aquell mòdul.
-- No es guarda: l'encès/apagat del mòdul (carregar l'encén), els controls sense funció (SWITCH_001), els toggles de la UI ni el bang. El selector "segueix el mòdul 1" sí que es guarda; el mòdul 1 no en té i l'ignora. Es desa a `PlayerPrefs` (`stokos.modulepreset.0..3`).
-- Presets de fàbrica (PROVISIONALS, s'han d'afinar d'oïda). La resta de controls conserven el valor de la foto d'aquell mòdul. Quan l'usuari desa en una casella, passa a dir-se "USER n".
-  1. ORIGINAL: el mòdul com a la foto.
-  2. MELODY: pes a les bandes mitjanes (3-6), rellotge moderat, sinus.
-  3. TEXTURE: totes les bandes, rellotge ràpid, triangle.
-  4. DRONE: només les bandes greus (0-2), rellotge lent, sinus.
+- No es guarda: l'encès/apagat del mòdul (carregar l'encén), els controls sense funció (SWITCH_001), els toggles de la UI ni el bang. El selector "segueix el mòdul 1" sí que es guarda; el mòdul 1 no en té i l'ignora.
+- Els presets d'usuari es desen a `PlayerPrefs` (`stokos.userpresets`: una línia per preset, "nom", tabulador i dades). Les 4 caselles antigues (`stokos.modulepreset.0..3`) es converteixen en presets d'usuari el primer cop i s'esborren.
+- Presets de fàbrica:
+  1. INIT 1 a INIT 4: cada mòdul de l'estat inicial (el so de l'Albert, `Docs/control-map.md`). Es poden carregar a qualsevol mòdul: per exemple, INIT 3 al mòdul 1.
+  2. MELODY, TEXTURE i DRONE (PROVISIONALS, s'han d'afinar d'oïda). La resta de controls prenen el valor inicial del mòdul on es carreguen.
+     - MELODY: pes a les bandes mitjanes (3-6), rellotge moderat, sinus.
+     - TEXTURE: totes les bandes, rellotge ràpid, triangle.
+     - DRONE: només les bandes greus (0-2), rellotge lent, sinus.
 - Tests: `Tests/Editor/PanelPresetsTests.cs`.
 
 ## Botó "C" (TOGGLE_007): config, sortides i reverb
