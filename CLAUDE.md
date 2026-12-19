@@ -25,7 +25,8 @@ Arrel: `E:\FEINES\Stokos-4_Virtual\`
 2. **Versió 2015 (v1, Eclipse):** `workspace\Stokos4\` — `src\...\*.java`, `assets\CONTROLS.csv` (anterior), `res\raw\synth.zip` (patch antic). Útil per comparar; si difereix de la V2.0, mana la V2.0 tret que l'Albert digui el contrari.
 3. **Altres patches Pd:** `PD\` (stokos4_REMAKE_*.pd, stokos4_LAST.pd…), `PD\Meus\10BitsANota40-800Hz.pd`, `PD\xavi\` (patches grossos 2015). `PD\IndicacionsAndrésPerez*.html` (correus de l'autor del patch).
 4. **Documentació gràfica:** `MANUAL_MUSEU.png`, `Panell.png`, `DiccionariStokos.png`, `Etiquetatge dels controls del Stokos-4 per virtualització.png`, `Stokos4_V2.0\Tables\CONTROLS.xls`, `MULTITOUCH_ZONES.xls`, `Stokos4_V2.0\Graphics\` (PSDs, model 3D .max, FBX).
-5. **NO tocar ni copiar:** `KeyStore\`, `Stokos4_V2.0\KeyStore\` (keystore i pass.txt). Mai dins el projecte ni en cap repo.
+5. **Esquemes electrònics originals (1974):** `PLÀNOLS\SCANNED_HR\` (20 fulls: rellotges, generador de temps, galetes, generador de notes, faders, VCO 8038, envolupants, panell). **Són la font de veritat del so de la màquina real**: analitzats a `Docs/esquemes-1974.md`. Gravacions de la màquina: `Audio\MostresAudioStokos\` (no les del Museu); anàlisi a `Docs/maquina-real.md`.
+6. **NO tocar ni copiar:** `KeyStore\`, `Stokos4_V2.0\KeyStore\` (keystore i pass.txt). Mai dins el projecte ni en cap repo.
 
 ## Decisions preses (no reobrir sense l'Albert)
 - **Sense Pure Data i sense libpd** (ni LibPdIntegration, ni hvcc). El so es reescriu en C#.
