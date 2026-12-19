@@ -110,10 +110,18 @@ El dibuix es repeteix cada ~13 tics (~8,8 s): 5 notes baixant, 5 pujant, i els t
 ## 8. Només temps 1974; alçades 1974 per provar (2026-12-19)
 - L'Albert es queda el **temps 1974** (amb frases i el tic de 50·x ms): "pinta molt bé, es queda, i l'altre algorisme pot desaparèixer". S'han tret el metro d'alçades i el bucle de notes/silencis del patch, i les 12 taules de temps de les galetes (`TimePresets`). La galeta tria p. Es pot recuperar amb `git checkout engine-patch`.
 - **Alçades 1974**, com a algorisme (sense valors de les gravacions): a cada so es mostreja una "tensió" u (0..1), o bé a l'atzar o bé un **triangle lent no sincronitzat** amb el rellotge (període entre 5 i 21 tics, no enter, sortejat a cada reset/BANG; `Periodicity` = part dels sons que el segueixen, 0,35 PROVISIONAL, sense control). Els 10 faders doblegen la tensió (10 franges iguals, cada una tan probable com el seu pes) i la tensió mou un **oscil·lador lineal en Hz**: f = lo + v·(hi − lo). Salts iguals de tensió = salts iguals en Hz: mai una escala temperada.
-- **Intermodulació**: mesclador no lineal tanh(4x)/4 per sortida, abans de la reverb, actiu amb les alçades 1974 (`StokosEngine.Intermodulation`).
-- Botó temporal: "ALTURES PATCH / ALTURES 1974".
+- **Intermodulació**: mesclador no lineal tanh(4x)/4 per sortida, abans de la reverb (`StokosEngine.Intermodulation`). Des del §10, sempre actiu.
+- Botó temporal: "ALTURES PATCH / ALTURES 1974" (ara "ALTURES 1974 / ALTURES REAL", §10).
 
-## 9. Menys "slide" a ALTURES PATCH (2026-12-19)
+## 9. Menys "slide" a ALTURES PATCH (2026-12-19; tret amb el PATCH, §10)
 L'Albert notava massa lliscament a ALTURES PATCH. El codi no fa portament: l'alçada salta a l'instant. El que sona a slide és el **lligat**: la nota nova arrenca mentre l'anterior encara sona fort, i amb intervals petits l'oïda ho sent com un lliscament.
 - Ara, a ALTURES PATCH, cada nota nova primer abaixa la que sona fins al 30 % en 4 ms (com a molt mig tic), hi canvia l'alçada i fa l'atac (`StokosModule.Articulation` = 0,7, PROVISIONAL, d'oïda).
 - ALTURES 1974 queda lligat, com la màquina: el condensador de l'envolupant es torna a carregar des d'on és.
+
+## 10. Fora ALTURES PATCH; entra ALTURES REAL (2026-12-19)
+Després de la simulació (`Docs/simulacio-altures.html` / `.pdf`), l'Albert treu el model del patch i hi posa el de la màquina real per comparar-lo d'oïda amb ALTURES 1974.
+- **ALTURES REAL** (`PitchModel.Register`), el generador de notes dels esquemes (`Docs/esquemes-1974.md`): a cada so, un registre de 20 bits avança un pas; el bit nou és l'XOR de dos bits del registre. Els bits 0 a 9 encenen els faders 1 a 10, i la tensió és la suma dels faders encesos dividida per la suma de tots. L'alçada, f = lo + v·(hi − lo), entre els faders de centre i amplada (l'Altura i el Margen de la màquina).
+- Com que dos sons seguits comparteixen 9 dels 10 bits, les alçades tenen memòria: un vocabulari curt que torna i, amb faders en escala, graons que baixen.
+- PROVISIONAL (els esquemes no ho diuen): realimentació dels bits 20 i 17 (la seqüència més llarga), registre inicial a partir de la llavor del mòdul (cada mòdul i cada sessió comencen diferent) i bit i → fader i.
+- El selector del centre passa a ser ALTURES 1974 / ALTURES REAL. La intermodulació queda sempre activa: els dos models són la màquina de 1974.
+- Amb el PATCH també se'n va la caiguda abans de cada nota del §9: els dos models que queden són lligats, com la màquina.

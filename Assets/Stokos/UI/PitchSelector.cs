@@ -7,9 +7,9 @@ namespace Stokos.UI
 {
     /// <summary>
     /// TEMPORARY (Albert, 2026-12-19): button at the centre of the panel, under the name tag, that
-    /// switches the pitch model between the Pd patch's and the real 1974 machine's (with its
-    /// intermodulating mixer), to compare them. Remove it once a model is chosen.
-    /// ("ALTURES": the OCR-A font has no Ç for "ALÇADES".)
+    /// switches the pitch model between "ALTURES 1974" (random voltage, the first reading of the
+    /// recordings) and "ALTURES REAL" (the shift register of the schematics), to compare them.
+    /// Remove it once a model is chosen. ("ALTURES": the OCR-A font has no Ç nor accents.)
     /// </summary>
     public sealed class PitchSelector : Label
     {
@@ -39,11 +39,11 @@ namespace Stokos.UI
             if (ConfigView.OcrFont != null) style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromFont(ConfigView.OcrFont));
             RegisterCallback<PointerDownEvent>(e =>
             {
-                Value = _value == PitchModel.Patch ? PitchModel.Machine1974 : PitchModel.Patch;
+                Value = _value == PitchModel.Register ? PitchModel.Machine1974 : PitchModel.Register;
                 Changed?.Invoke(_value);
                 e.StopPropagation();
             });
-            Value = PitchModel.Patch;
+            Value = PitchModel.Machine1974;
         }
 
         public PitchModel Value
@@ -52,8 +52,8 @@ namespace Stokos.UI
             set
             {
                 _value = value;
-                bool machine = value == PitchModel.Machine1974;
-                text = machine ? "ALTURES 1974" : "ALTURES PATCH";
+                bool machine = value == PitchModel.Register;
+                text = machine ? "ALTURES REAL" : "ALTURES 1974";
                 style.color = machine ? ConfigView.Paper : ConfigView.Ink;
                 style.backgroundColor = machine ? ConfigView.HelpRed : ConfigView.Paper;
                 var edge = new StyleColor(ConfigView.InkEdge);

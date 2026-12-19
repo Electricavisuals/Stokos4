@@ -72,7 +72,9 @@ namespace Stokos.App
             Engine = new StokosEngine(AudioSettings.outputSampleRate, (uint)DateTime.Now.Ticks);
             Engine.Output.Deserialize(PlayerPrefs.GetString(OutputPrefsKey, ""));
             _binding = new EngineBinding(State, Engine);
-            _binding.Pitch = (PitchModel)PlayerPrefs.GetInt(PitchPrefsKey, (int)PitchModel.Patch);
+            // 0 was the removed patch model: it and anything unknown fall back to ALTURES 1974.
+            int pitch = PlayerPrefs.GetInt(PitchPrefsKey, (int)PitchModel.Machine1974);
+            _binding.Pitch = pitch == (int)PitchModel.Register ? PitchModel.Register : PitchModel.Machine1974;
 
             BuildUi();
             BuildAudio();

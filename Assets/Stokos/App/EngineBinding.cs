@@ -34,8 +34,9 @@ namespace Stokos.App
         }
 
         /// <summary>
-        /// Pitch model of every module, with the engine's intermodulating mixer on in 1974 mode
-        /// (TEMPORARY selector at the centre of the panel, to compare).
+        /// Pitch model of every module (TEMPORARY selector at the centre of the panel, to compare
+        /// ALTURES 1974 and ALTURES REAL). The engine's intermodulating mixer is always on: both are
+        /// the 1974 machine.
         /// </summary>
         public PitchModel Pitch
         {
@@ -43,7 +44,7 @@ namespace Stokos.App
             set
             {
                 for (int m = 1; m <= StokosEngine.ModuleCount; m++) _engine.Module(m).Pitch = (int)value;
-                _engine.Intermodulation = value == PitchModel.Machine1974;
+                _engine.Intermodulation = true;
             }
         }
 

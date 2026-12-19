@@ -13,13 +13,19 @@ namespace Stokos.Core
     /// <summary>Pitch model of a module (see <see cref="StokosModule.Pitch"/>).</summary>
     public enum PitchModel
     {
-        /// <summary>As the Pd patch: 10 log bands, a band by weighted roulette, uniform in Hz inside it.</summary>
-        Patch = 0,
+        // 0 was the Pd patch's model (10 log bands by weighted roulette), removed on 2026-12-19.
         /// <summary>
-        /// As the real 1974 machine (Docs/maquina-real.md §7): a linear-in-Hz oscillator driven by a
-        /// sampled voltage, random or a slow unsynchronised triangle.
+        /// "ALTURES 1974", the first reading of the recordings (Docs/maquina-real.md §7): a
+        /// linear-in-Hz oscillator driven by a sampled voltage, random or a slow unsynchronised
+        /// triangle, bent by the band weights.
         /// </summary>
         Machine1974 = 1,
+        /// <summary>
+        /// "ALTURES REAL", the note generator of the schematics (Docs/esquemes-1974.md): a 20-bit
+        /// shift register steps once per sound; bits 0..9 switch the 10 faders, whose sum is the
+        /// voltage. Sounds in a row share 9 of 10 bits: pitches remember and come back.
+        /// </summary>
+        Register = 2,
     }
 
     /// <summary>
@@ -33,7 +39,7 @@ namespace Stokos.Core
     ///   the module leaves the loose state, so that clusters and silences come now and then, not always;
     /// - the envelope rises in <see cref="AttackSeconds"/> and decays to -40 dB in <see cref="Relaxation"/> seconds.
     /// Pitch, at each new sound, by <see cref="Pitch"/>: the range [lo, hi] comes from the centre and
-    /// width faders, the 10 band weights shape the probabilities (see <see cref="PitchModel"/>).
+    /// width faders, the 10 band weights shape it (see <see cref="PitchModel"/>).
     /// Parameters are written from the main thread (plain/volatile fields, benign races);
     /// <see cref="Step"/> runs on the audio thread and never allocates.
     /// </summary>
@@ -65,7 +71,7 @@ namespace Stokos.Core
         public const float FastDivider = 185f;
         public volatile int Shape = (int)Waveform.Sine;
         /// <summary><see cref="PitchModel"/> as int.</summary>
-        public volatile int Pitch = (int)PitchModel.Patch;
+        public volatile int Pitch = (int)PitchModel.Machine1974;
         /// <summary>
         /// 1974 pitch: share of sounds whose voltage is the slow triangle (a sweep: scales up and
         /// down in equal Hz steps) instead of a random value. PROVISIONAL default, no panel control yet.
@@ -107,14 +113,10 @@ namespace Stokos.Core
         public const double AttackSeconds = 0.002;
 
         /// <summary>
-        /// Patch pitch only: how much a new note cuts the one still ringing, 0..1. With 0 the pitch
-        /// jumps at full level and close notes blur into a slide (legato); with a we first dip the
-        /// level to (1 − a) of itself in <see cref="DipSeconds"/>, change the pitch down there and
-        /// attack. The 1974 model keeps the machine's legato (its envelope attacks from where it is).
-        /// PROVISIONAL default, by ear (Albert 2026-12-19: "massa slide").
+        /// Register pitch: feedback taps of the 20-bit shift register (bits 20 and 17, x^20 + x^17 + 1,
+        /// the longest sequence). PROVISIONAL: the schematics show a 7486 XOR but not which bits.
         /// </summary>
-        public volatile float Articulation = 0.7f;
-        public const double DipSeconds = 0.004;
+        public const int RegisterBits = 20, RegisterTapA = 19, RegisterTapB = 16;
         /// <summary>Module audible (mute toggle on).</summary>
         public volatile bool Enabled;
         /// <summary>Sound when module 1 sounds, instead of the own clock (modules 2-4 only).</summary>
@@ -130,8 +132,7 @@ namespace Stokos.Core
         double _sweepPhase, _sweepTicks = 13.0; // slow triangle (1974 pitch)
         float _env, _attackStep, _decay = 1f;
         bool _attacking;
-        int _dipLeft;        // samples left in the dip before a pending note
-        float _dipFactor = 1f;
+        uint _register;      // 20-bit shift register of the register pitch (never 0)
         Phrase _phrase;
 
         /// <summary>Current phrase state (for tests and display).</summary>
@@ -150,6 +151,8 @@ namespace Stokos.Core
         public double Frequency => _frequency;
         /// <summary>Envelope level, 0..1 (before the mute ramp).</summary>
         public float Envelope => _env;
+        /// <summary>Register pitch: the shift register's bits (bit i switches fader i).</summary>
+        public uint Register => _register;
 
         /// <summary>Audio thread: prepare for a sample rate and restart the sequences with a seed.</summary>
         public void Reset(double sampleRate, uint seed)
@@ -163,7 +166,8 @@ namespace Stokos.Core
             _attackStep = (float)(1.0 / (AttackSeconds * _sampleRate));
             _env = 0f;
             _attacking = false;
-            _dipLeft = 0;
+            _register = _rng.NextUInt() & ((1u << RegisterBits) - 1);
+            if (_register == 0) _register = 1;
             _tickLeft = 1;            // first tick on the first sample
             _phrase = Phrase.Loose;
         }
@@ -214,13 +218,14 @@ namespace Stokos.Core
         }
 
         /// <summary>
-        /// Picks a new frequency in the range of the centre and width faders. All weights at zero:
-        /// keep the note (as the patch).
-        /// Patch: a band by weighted roulette over 10 log bands, uniform in Hz inside it.
+        /// Picks a new frequency in the range [lo, hi] of the centre and width faders, linear in Hz
+        /// (equal voltage steps are equal Hz steps: never a tempered scale). All weights at zero:
+        /// keep the note.
         /// 1974: a "voltage" u in 0..1, either random or the slow triangle (<see cref="Periodicity"/>),
         /// is bent by the band weights (10 equal slices of the voltage, each as likely as its weight:
-        /// the inverse of their cumulative distribution) and drives a linear-in-Hz oscillator,
-        /// f = lo + v·(hi − lo). Equal voltage steps are equal Hz steps: never a tempered scale.
+        /// the inverse of their cumulative distribution).
+        /// Register: the shift register steps (the new bit is the XOR of two taps) and the voltage is
+        /// the sum of the weights whose bit is on, over the sum of all weights.
         /// </summary>
         void NewPitch()
         {
@@ -234,52 +239,32 @@ namespace Stokos.Core
             double hi = Clamp(fc + hw, MinFrequency, MaxFrequency);
             double lo = Clamp(fc - hw, MinFrequency, MaxFrequency);
 
-            bool machine = Pitch == (int)PitchModel.Machine1974;
-            double u = machine && _rng.NextDouble() < Periodicity ? SweepVoltage() : _rng.NextDouble();
-            u *= sum;
-            int band = -1;
-            double acc = 0, frac = 1;
-            for (int i = 0; i < BandCount; i++)
+            double v;
+            if (Pitch == (int)PitchModel.Register)
             {
-                double w = Math.Max(0f, Weights[i]);
-                if (u < acc + w) { band = i; frac = (u - acc) / w; break; }
-                acc += w;
+                uint feedback = ((_register >> RegisterTapA) ^ (_register >> RegisterTapB)) & 1u;
+                _register = ((_register << 1) | feedback) & ((1u << RegisterBits) - 1);
+                double on = 0;
+                for (int i = 0; i < BandCount; i++)
+                    if (((_register >> i) & 1u) != 0) on += Math.Max(0f, Weights[i]);
+                v = on / sum;
             }
-            if (band < 0) // u at the very top: the top of the highest weighted band
-                for (band = BandCount - 1; band > 0 && Weights[band] <= 0f; band--) { }
-
-            if (machine)
+            else
             {
-                double v = (band + Clamp01(frac)) / BandCount;
-                _frequency = lo + v * (hi - lo);
-                return;
+                double u = (_rng.NextDouble() < Periodicity ? SweepVoltage() : _rng.NextDouble()) * sum;
+                int band = -1;
+                double acc = 0, frac = 1;
+                for (int i = 0; i < BandCount; i++)
+                {
+                    double w = Math.Max(0f, Weights[i]);
+                    if (u < acc + w) { band = i; frac = (u - acc) / w; break; }
+                    acc += w;
+                }
+                if (band < 0) // u at the very top: the top of the highest weighted band
+                    for (band = BandCount - 1; band > 0 && Weights[band] <= 0f; band--) { }
+                v = (band + Clamp01(frac)) / BandCount;
             }
-
-            double ratio = Math.Pow(hi / lo, 1.0 / BandCount);
-            double e0 = lo * Math.Pow(ratio, band);
-            double e1 = e0 * ratio;
-            _frequency = e0 + _rng.NextDouble() * (e1 - e0);
-        }
-
-        /// <summary>
-        /// A new note: at once, or after a dip of the ringing one (<see cref="Articulation"/>, patch
-        /// pitch only). The dip lasts at most half a tick; a note arriving during a dip ends it.
-        /// </summary>
-        void Trigger(double tick)
-        {
-            if (_dipLeft > 0) { _dipLeft = 0; NewPitch(); Attack(); return; }
-            float a = Articulation;
-            int samples = (int)Math.Min(DipSeconds * _sampleRate, tick * 0.5);
-            if (Pitch != (int)PitchModel.Patch || a <= 0f || _env < 0.02f || samples < 2)
-            {
-                NewPitch();
-                Attack();
-                return;
-            }
-            float target = Math.Max(1e-4f, _env * (1f - Math.Min(a, 1f)));
-            _dipFactor = (float)Math.Pow(target / _env, 1.0 / samples);
-            _dipLeft = samples;
-            _attacking = false;
+            _frequency = lo + v * (hi - lo);
         }
 
         /// <summary>The slow triangle, 0..1 (its phase runs on the audio clock, see <see cref="Step"/>).</summary>
@@ -300,20 +285,15 @@ namespace Stokos.Core
 
             if (follow)
             {
-                if (leader.PitchTicked) { Trigger(tick); PitchTicked = true; }
+                if (leader.PitchTicked) { NewPitch(); Attack(); PitchTicked = true; }
             }
             else if (--_tickLeft <= 0)
             {
                 _tickLeft += tick;
                 if (_tickLeft < 1) _tickLeft = 1;
-                if (Tick()) { Trigger(tick); PitchTicked = true; }
+                if (Tick()) { NewPitch(); Attack(); PitchTicked = true; }
             }
-            if (_dipLeft > 0)
-            {
-                _env *= _dipFactor;
-                if (--_dipLeft == 0) { NewPitch(); Attack(); }
-            }
-            else if (_attacking)
+            if (_attacking)
             {
                 _env += _attackStep;
                 if (_env >= 1f) { _env = 1f; _attacking = false; }
