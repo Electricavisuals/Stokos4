@@ -10,8 +10,8 @@ index,name,xPos,yPos,xMinZon,xMaxZon,yMinZon,yMaxZon,xMinPos,xCtrPos,xMaxPos,yMi
 9,FADER_008,720,341,696,745,232,632,,,,273,584,,,,,faderLeftUp_01.png,,,,,,1,BandWeight,7,1
 10,FADER_009,780,368,757,806,232,632,,,,273,584,,,,,faderLeftUp_01.png,,,,,,1,BandWeight,8,0.32
 11,FADER_010,845,387,821,870,232,632,,,,273,584,,,,,faderLeftUp_01.png,,,,,,1,BandWeight,9,1
-12,FADER_011,1158,382,1133,1182,232,632,,,,273,584,,,,,faderLeftUp_02.png,,,,,,1,RangeWidth,,0.3
-13,FADER_012,1218,585,1194,1243,232,632,,,,273,584,,,,,faderLeftUp_02.png,,,,,,1,RangeCenter,,0.31
+12,FADER_011,1158,382,1133,1182,232,632,,,,273,584,,,,,faderLeftUp_02.png,,,,,,1,RangeWidth,,0.1869
+13,FADER_012,1218,585,1194,1243,232,632,,,,273,584,,,,,faderLeftUp_02.png,,,,,,1,RangeCenter,,0.1931
 14,FADER_013,283,1022,200,309,967,1367,,,,1013,1328,,,,,faderLeftDown_01.png,,,,,,2,BandWeight,0,0.14
 15,FADER_014,347,1115,323,372,967,1367,,,,1013,1328,,,,,faderLeftDown_01.png,,,,,,2,BandWeight,1,0
 16,FADER_015,410,1201,386,435,967,1367,,,,1013,1328,,,,,faderLeftDown_01.png,,,,,,2,BandWeight,2,0
@@ -22,8 +22,8 @@ index,name,xPos,yPos,xMinZon,xMaxZon,yMinZon,yMaxZon,xMinPos,xCtrPos,xMaxPos,yMi
 21,FADER_020,717,1160,694,743,967,1367,,,,1013,1328,,,,,faderLeftDown_01.png,,,,,,2,BandWeight,7,1
 22,FADER_021,781,1210,757,806,967,1367,,,,1013,1328,,,,,faderLeftDown_01.png,,,,,,2,BandWeight,8,0.32
 23,FADER_022,844,1078,821,870,967,1367,,,,1013,1328,,,,,faderLeftDown_01.png,,,,,,2,BandWeight,9,1
-24,FADER_023,1154,1051,1129,1178,967,1367,,,,1013,1328,,,,,faderLeftDown_02.png,,,,,,2,RangeWidth,,0.62
-25,FADER_024,1218,1051,1193,1242,967,1367,,,,1013,1328,,,,,faderLeftDown_02.png,,,,,,2,RangeCenter,,0.13
+24,FADER_023,1154,1051,1129,1178,967,1367,,,,1013,1328,,,,,faderLeftDown_02.png,,,,,,2,RangeWidth,,0.3862
+25,FADER_024,1218,1051,1193,1242,967,1367,,,,1013,1328,,,,,faderLeftDown_02.png,,,,,,2,RangeCenter,,0.0810
 26,FADER_025,2379,356,2353,2457,232,632,,,,273,584,,,,,faderRightUp_01.png,,,,,,3,BandWeight,9,0.05
 27,FADER_026,2314,441,2289,2338,232,632,,,,273,584,,,,,faderRightUp_01.png,,,,,,3,BandWeight,8,0.11
 28,FADER_027,2252,505,2226,2275,232,632,,,,273,584,,,,,faderRightUp_01.png,,,,,,3,BandWeight,7,0.17
@@ -34,8 +34,8 @@ index,name,xPos,yPos,xMinZon,xMaxZon,yMinZon,yMaxZon,xMinPos,xCtrPos,xMaxPos,yMi
 33,FADER_032,1939,466,1913,1962,232,632,,,,273,584,,,,,faderRightUp_01.png,,,,,,3,BandWeight,2,0.65
 34,FADER_033,1877,508,1852,1901,232,632,,,,273,584,,,,,faderRightUp_01.png,,,,,,3,BandWeight,1,0.75
 35,FADER_034,1816,489,1791,1840,232,632,,,,273,584,,,,,faderRightUp_01.png,,,,,,3,BandWeight,0,0.85
-36,FADER_035,1506,458,1481,1530,232,632,,,,273,584,,,,,faderRightUp_02.png,,,,,,3,RangeWidth,,0.17
-37,FADER_036,1443,398,1418,1467,232,632,,,,273,584,,,,,faderRightUp_02.png,,,,,,3,RangeCenter,,0.1
+36,FADER_035,1506,458,1481,1530,232,632,,,,273,584,,,,,faderRightUp_02.png,,,,,,3,RangeWidth,,0.1059
+37,FADER_036,1443,398,1418,1467,232,632,,,,273,584,,,,,faderRightUp_02.png,,,,,,3,RangeCenter,,0.0623
 38,FADER_037,2379,1076,2353,2457,967,1367,,,,1013,1328,,,,,faderRightDown_01.png,,,,,,4,BandWeight,9,0.8
 39,FADER_038,2315,1103,2289,2338,967,1367,,,,1013,1328,,,,,faderRightDown_01.png,,,,,,4,BandWeight,8,0.72
 40,FADER_039,2253,1163,2228,2277,967,1367,,,,1013,1328,,,,,faderRightDown_01.png,,,,,,4,BandWeight,7,0.53
@@ -46,8 +46,8 @@ index,name,xPos,yPos,xMinZon,xMaxZon,yMinZon,yMaxZon,xMinPos,xCtrPos,xMaxPos,yMi
 45,FADER_044,1942,1194,1916,1965,967,1367,,,,1013,1328,,,,,faderRightDown_01.png,,,,,,4,BandWeight,2,0.42
 46,FADER_045,1876,1141,1851,1900,967,1367,,,,1013,1328,,,,,faderRightDown_01.png,,,,,,4,BandWeight,1,0.59
 47,FADER_046,1816,1083,1791,1840,967,1367,,,,1013,1328,,,,,faderRightDown_01.png,,,,,,4,BandWeight,0,1
-48,FADER_047,1506,1085,1481,1530,967,1367,,,,1013,1328,,,,,faderRightDown_02.png,,,,,,4,RangeWidth,,0.77
-49,FADER_048,1444,1160,1418,1467,967,1367,,,,1013,1328,,,,,faderRightDown_02.png,,,,,,4,RangeCenter,,0.54
+48,FADER_047,1506,1085,1481,1530,967,1367,,,,1013,1328,,,,,faderRightDown_02.png,,,,,,4,RangeWidth,,0.4796
+49,FADER_048,1444,1160,1418,1467,967,1367,,,,1013,1328,,,,,faderRightDown_02.png,,,,,,4,RangeCenter,,0.3364
 50,R_SWITCH_001,988,234,922,1062,172,312,,,,,,30,-120,120,,R_SW_UL.png,R_SW_UL_,,,,,1,TimePreset,,3
 51,R_SWITCH_002,984,1370,922,1062,1296,1436,,,,,,120,-120,120,,R_SW_DL.png,R_SW_DL_,,,,,2,TimePreset,,3
 52,R_SWITCH_003,1666,237,1593,1733,176,316,,,,,,330,-120,120,,R_SW_UR.png,R_SW_UR_,,,,,3,TimePreset,,11

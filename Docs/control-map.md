@@ -163,7 +163,7 @@ Notació: `random(N)` = enter uniforme dins [0, N−1]. `x` = Reloj / divisor (m
 | Període del canvi de to | `random(⌊100·x⌋)` ms, amb un mínim d'1 ms | Es torna a sortejar a cada tic. |
 | Durada del silenci | `(val3 + random(⌊val3·val5⌋)) · x` ms | Porta a 0 (rampa d'1 ms). |
 | Durada de la nota | `(val4 + random(⌊val4·val6⌋)) · x` ms | Porta a 1 (rampa d'1 ms). |
-| Rang | `fc = 45 + c·4955`, `hw = w·4955/2`, `fHigh = clip(fc+hw, 45, 5000)`, `fLow = clip(fc−hw, 45, 5000)` | c = central, w = amplada (0..1). Lineal (vegeu §2.2). |
+| Rang | `fc = 45 + c·4955`, `hw = w·4955/2`, `fHigh = clip(fc+hw, 45, 5000)`, `fLow = clip(fc−hw, 45, 5000)` (patch; la V2 fa servir 45-8000 Hz des del 2026-12-19, `maquina-real.md` §13) | c = central, w = amplada (0..1). Lineal (vegeu §2.2). |
 | Bandes | `q = (fHigh/fLow)^(1/10)`, `e_k = fLow·q^k` | Pensat: banda k = [e_k, e_k+1). Real: desplaçada un índex (bug §6.6 de patch-analysis). |
 | Tria de banda | ruleta amb pesos `w_k / Σw` (`random 1000 / 1000` + `moses`) | Si Σw = 0, no canvia la nota. |
 | Freqüència | `e_k + random(⌊amplada de la banda⌋)` | Hz enters; salt sense glissando. |
@@ -249,9 +249,11 @@ La màquina arrenca com a la captura `Assets/Stokos/Captures/INIT.jpeg`, amb **n
 - La galeta mana des del primer moment (ja no hi ha una densitat d'arrencada forçada).
 - Cada mòdul de l'estat inicial és també un preset de fàbrica (INIT 1 a INIT 4, vegeu `Docs/ui.md`).
 
+(Amplada i centre: valors amb el rang de 45-8000 Hz; a la captura, amb el de 5000 Hz, eren 0,30/0,31, 0,62/0,13, 0,17/0,10 i 0,77/0,54. Fan els mateixos Hz, `maquina-real.md` §13.)
+
 | Mòdul | Bandes (greu → agut) | Amplada / centre | Galeta | Rellotge / nota | Ràpid-lent / forma d'ona |
 |---|---|---|---|---|---|
-| 1 | 0,14 0 0 0 0,01 0,08 0,32 1 0,32 1 | 0,30 / 0,31 | 3 | 0,24 / 0 | 1 / 2 |
-| 2 | 0,14 0 0 0 0,01 0,07 0,32 1 0,32 1 | 0,62 / 0,13 | 3 | 0,25 / 0,13 | 1 / 2, segueix el 1 |
-| 3 | 0,85 0,75 0,65 0,54 0,45 0,34 0,24 0,17 0,11 0,05 | 0,17 / 0,10 | 11 | 0,11 / 0,74 | 1 / 0, segueix el 1 |
-| 4 | 1 0,59 0,42 0,22 0,06 0,21 0,38 0,53 0,72 0,80 | 0,77 / 0,54 | 3 | 0,84 / 0,42 | 0 / 2, lliure |
+| 1 | 0,14 0 0 0 0,01 0,08 0,32 1 0,32 1 | 0,19 / 0,19 | 3 | 0,24 / 0 | 1 / 2 |
+| 2 | 0,14 0 0 0 0,01 0,07 0,32 1 0,32 1 | 0,39 / 0,08 | 3 | 0,25 / 0,13 | 1 / 2, segueix el 1 |
+| 3 | 0,85 0,75 0,65 0,54 0,45 0,34 0,24 0,17 0,11 0,05 | 0,11 / 0,06 | 11 | 0,11 / 0,74 | 1 / 0, segueix el 1 |
+| 4 | 1 0,59 0,42 0,22 0,06 0,21 0,38 0,53 0,72 0,80 | 0,48 / 0,34 | 3 | 0,84 / 0,42 | 0 / 2, lliure |

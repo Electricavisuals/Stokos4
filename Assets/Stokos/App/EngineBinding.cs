@@ -98,18 +98,22 @@ namespace Stokos.App
         }
 
         /// <summary>
-        /// BANG ("reset de seqüència"): as the patch, new random range centre (0..0.49) and width
-        /// (0..0.99) for every module (the faders move to show them), and every sequence restarts
-        /// with a new seed.
+        /// BANG ("reset de seqüència"): as the patch, new random range centre and width for every
+        /// module (the faders move to show them), and every sequence restarts with a new seed. The
+        /// patch drew centre 0..0.49 and width 0..0.99 of a 45-5000 Hz range; scaled by
+        /// <see cref="PatchRangeScale"/> they give the same Hz in the 45-8000 Hz range.
         /// </summary>
+        /// <summary>The patch's 45-5000 Hz span over the 45-8000 Hz one.</summary>
+        public const float PatchRangeScale = (float)((5000.0 - 45.0) / (StokosModule.MaxFrequency - StokosModule.MinFrequency));
+
         void OnBang(int index)
         {
             for (int module = 1; module <= StokosEngine.ModuleCount; module++)
             {
                 int c = _state.IndexOf(module, ControlRole.RangeCenter);
                 int w = _state.IndexOf(module, ControlRole.RangeWidth);
-                if (c >= 0) _state.Set(c, _random.Next(50) / 100f);
-                if (w >= 0) _state.Set(w, _random.Next(100) / 100f);
+                if (c >= 0) _state.Set(c, _random.Next(50) / 100f * PatchRangeScale);
+                if (w >= 0) _state.Set(w, _random.Next(100) / 100f * PatchRangeScale);
             }
             _engine.RequestReset((uint)_random.Next() ^ (uint)DateTime.Now.Ticks);
         }

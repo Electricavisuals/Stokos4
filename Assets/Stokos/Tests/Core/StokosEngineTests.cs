@@ -67,7 +67,8 @@ namespace Stokos.Core.Tests
             var m = e.Module(1);
             m.Center = 0.5f;
             m.Width = 0.2f;
-            double fc = 45 + 0.5 * 4955, hw = 0.2 * 4955 / 2;
+            const double S = StokosModule.MaxFrequency - StokosModule.MinFrequency;
+            double fc = 45 + 0.5 * S, hw = 0.2 * S / 2;
             var buf = new float[256];
             for (int b = 0; b < 2000; b++)
             {
@@ -365,7 +366,8 @@ namespace Stokos.Core.Tests
             return f;
         }
 
-        const double Lo = 45 + 0.3 * 4955 - 0.4 * 4955 / 2, Hi = 45 + 0.3 * 4955 + 0.4 * 4955 / 2;
+        const double S = StokosModule.MaxFrequency - StokosModule.MinFrequency;
+        const double Lo = 45 + 0.3 * S - 0.4 * S / 2, Hi = 45 + 0.3 * S + 0.4 * S / 2;
 
         [Test]
         public void Machine1974PitchIsUniformInHzInsideTheRange()
@@ -431,7 +433,7 @@ namespace Stokos.Core.Tests
                     m.Relaxation = 1000f; // that barely decays
                     m.Galeta = StokosModule.GaletaFirstClock + k - 1; // own clock
                     m.Singularity = 0f;
-                    m.Center = (float)((f[k - 1] - 45) / 4955);
+                    m.Center = (float)((f[k - 1] - 45) / (StokosModule.MaxFrequency - 45));
                     m.Width = 0f;         // range collapsed to the centre: an exact frequency
                 }
                 var buf = new float[SampleRate];

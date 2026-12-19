@@ -32,7 +32,8 @@ namespace Stokos.Core
     {
         public const int BandCount = 10;
         public const double MinFrequency = 45.0;
-        public const double MaxFrequency = 5000.0;
+        /// <summary>Top of the range: 8 kHz (Albert, 2026-12-19: the Stokos's highs are harsh; the patch had 5 kHz).</summary>
+        public const double MaxFrequency = 8000.0;
 
         const double MuteRampSeconds = 0.010;
 
@@ -44,9 +45,9 @@ namespace Stokos.Core
         // ---------- parameters (main thread writes) ----------
         /// <summary>Probability weight of each band, 0 (low) .. 9 (high), each 0..1.</summary>
         public readonly float[] Weights = new float[BandCount];
-        /// <summary>Range centre, 0..1 (patch: fc = 45 + c·4955 Hz, linear).</summary>
+        /// <summary>Range centre, 0..1: fc = 45 + c·(MaxFrequency − 45) Hz, linear.</summary>
         public volatile float Center = 0.5f;
-        /// <summary>Range width, 0..1 (patch: half width = w·4955/2 Hz).</summary>
+        /// <summary>Range width, 0..1: half width = w·(MaxFrequency − 45)/2 Hz.</summary>
         public volatile float Width = 0.5f;
         /// <summary>Module clock "Reloj" (time multiplier before the divider).</summary>
         public volatile float Clock = 7f;
