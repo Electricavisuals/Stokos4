@@ -1,0 +1,69 @@
+# Què en sabem, de la màquina real (Stokos-4, 1974)
+
+Fonts de primera mà sobre com funcionava l'aparell de Lluís Callejo, independents del patch de Pd (2015), que n'és una reinterpretació. Si el patch i aquestes fonts no coincideixen, aquestes fonts expliquen la intenció original.
+
+## 1. Josep M. Mestres Quadreny, "Lluís Callejo (1930-1987)"
+Font: *Vol Ad Libitum*, IUA-UPF (`http://www.iua.upf.edu/formats/formats1/d10et.htm`). Captures a `E:\FEINES\Stokos-4_Virtual\Presentació\Assets\explicació_JM_MQ_01.png` i `_02.png` (també a `www\img\Historia\`).
+
+> La primera iniciativa de Lluís Callejo fou la construcció d'un generador de sons aleatoris que vam denominar «Stokos 4». [...] Era tanmateix original pel fet d'estar concebut per produir sèries de tons, en quatre canals independents o interactius a voluntat, dels quals tant la seqüència d'alçades com la de temps eren aleatòries. L'aparell estava pensat per produir textures complexes de sons en les quals, per control manual, es podien variar les lleis de probabilitat que governaven la producció dels sons. Així, es podia variar:
+> - l'alçada mitja del conjunt de sons;
+> - els marges mínim i màxim d'alçades dins el qual es mouen els sons, des de l'uníson fins a la totalitat de la gamma acústica;
+> - el nombre de sons per unitat de temps, des d'un so cada vuit segons fins a dos-cents sons per segon;
+> - el grau de regularitat dels temps que separen els instants d'atac dels sons;
+> - la durada dels sons individualitzats;
+> - la possibilitat d'introduir diferents percentatges de silencis.
+>
+> Fou presentat al públic en el Festival Internacional de Música de Barcelona de l'any 1976, en el que fou el primer concert de Phonos.
+
+## 2. Josep Manuel Berenguer ("Elmer"), correu a l'Albert, 28-11-2013
+Font: `E:\FEINES\Stokos-4_Virtual\Mail de JM.Berenguer Stokos-4.pdf`. No hi va treballar; en Gabriel Brnčić els el va ensenyar, i aleshores un dels quatre mòduls ja no funcionava.
+
+> Tot el que sé es que el sistema tenia diversos controls que regulaven 1. El domini de la funció del control d'alçades en el que s'aplicava el comportament de la subrutina pseudoaleatòria. 2. El temps de relaxació de les envolupants d'amplitud de les notes. 3. La densitat de la generació d'altures. 4. No estic segur, però podria haver-hi un darrer control sobre la densitat espectral dels sons generats.
+>
+> La subrutina aleatòria agafava un mot de 5 bits per fer una operació XOR entre els bits 1 i 3, el resultat de la qual es reinjectava en el bit 1, després d'haver fet un ROL a l'esquerra, de manera que es perdia el bit més pesat, el 5, i deixava l'1 vacant [per acollir] el resultat de l'XOR. [...] per algunes entrades donava una sèrie de 2^(nombre de bits) sortides. L'algorisme no produeix un atzar de gran qualitat, però computacionalment parlant és molt eficaç.
+
+## 3. Què se'n desprèn (comparat amb el patch)
+- **Temps.** A la màquina, el temps és una sèrie d'**atacs**: una densitat (sons per segon, de 1/8 a 200), un **grau de regularitat** dels intervals entre atacs, una **durada** de cada so (temps de relaxació de l'envolupant) i un **percentatge de silencis**. El patch, en canvi, fa un bucle de silenci/nota amb durades uniformes i un canvi d'alçada independent de la porta; per això els silencis sonen regulars (entre 1× i 3× el mínim, repartiment pla).
+- **Cada atac és un so nou** (una alçada nova): "sèries de tons". Al patch l'alçada canvia dins una nota.
+- **Knob senar** (control-map §7.5): el "temps de relaxació de les envolupants d'amplitud" de Berenguer i "la durada dels sons" de Mestres Quadreny hi encaixen.
+- **Generador pseudoaleatori de les alçades**: un registre de desplaçament (LFSR) de 5 bits. Simulat literalment (bit 1 = el de menys pes; nou bit = b1 XOR b3; ROL; el nou bit entra a l'1), la sèrie es repeteix cada **7** valors (7, 14, 29, 26, 20, 9, 19), perquè les preses 1 i 3 només fan servir 3 bits de memòria. Berenguer parla de 2^5 sortides: això ho fa la variant de preses 5 i 3 (període màxim, **31** valors). Sigui com sigui, les alçades tenen patrons curts que tornen, i això forma part del caràcter de l'aparell.
+
+## 4. Mesures de les gravacions de l'aparell real (2026-12-19)
+Mostres: `E:\FEINES\Stokos-4_Virtual\Audio\MostresAudioStokos\Stokos4_01-05.mp3` (els originals sense comprimir són a `Audio\wav\`, mateixes durades). Les del Museu no compten (indicació de l'Albert). Scripts d'anàlisi al scratchpad de la sessió (segmentació per energia amb histèresi i atacs per flux espectral).
+
+Què hi ha:
+- **01** (91 s): continu, sense silencis; diverses veus alhora, notes llargues al principi i cada cop més dens.
+- **02** (36 s): sons curts amb porta oberta/tancada en sec i silencis molt desiguals; la densitat baixa al llarg de la gravació (s'hi deuria anar movent el rellotge).
+- **03** (93 s): textura densa, cada so amb atac sec i caiguda lenta (0,3-0,6 s); hi ha **glissandos** (alçades que llisquen avall en ~0,3 s); al final és tan dens que es torna soroll.
+- **04** (18 s): notes llargues i lentes. **05** (183 s): bordó sostingut amb una veu greu que salta per sota.
+
+Xifres (CV = desviació / mitjana; un metrònom té 0, un atzar de Poisson 1; CV2 = la mateixa mesura però local, que no es veu afectada pels canvis de tempo):
+
+| | CV | CV2 local |
+|---|---|---|
+| 02, intervals entre atacs (finestres de 12 s) | 0,59-0,65 | 0,72 |
+| 02, silencis | — | 0,93 |
+| 03, intervals entre atacs (3-60 s) | 0,66 | 0,60 |
+| 01, intervals entre atacs (30-90 s) | 0,84 | 0,63 |
+| V2 actual (silencis uniformes d'1× a 3×) | 0,29 | 0,34 |
+
+02 en detall: 65 sons en 36 s; sons de 20 ms a 1,4 s (mediana 64 ms); silencis de 20 ms a 4,4 s (mediana 0,17 s, mitjana 0,41 s); el 74 % del temps és silenci.
+
+Conclusions:
+- Els intervals entre atacs són força irregulars (CV ≈ 0,6-0,65 a totes tres gravacions): entre el metrònom i el Poisson, més a prop del Poisson. Els silencis són gairebé exponencials (CV2 0,93): molts de curts i algun de molt llarg.
+- A la 02, els silencis surten sobretot de **sons més curts que l'interval entre atacs**, no d'una durada de silenci pròpia.
+- La V2 actual és dues vegades massa regular.
+
+## 5. L'algorisme: què s'hi detecta (2026-12-19)
+L'objectiu no és imitar l'estadística sinó trobar el mecanisme. Proves fetes sobre els atacs (flux espectral, resolució 1 ms) i les notes estables (seguiment de pics espectrals):
+
+1. **Hi ha un rellotge.** Els atacs cauen sobre una graella de temps (periodograma de Rayleigh dels atacs):
+   - 03, segons 10-20: període **27,21 ms**, R = 0,77 (molt fort; un atzar sense graella dona R ≈ 0); 20-30 s: 27,30 ms, R = 0,54; més endavant la graella es difumina (més veus, o el rellotge es mou).
+   - 01, 45-90 s: graella més feble de ~24,2 ms (amb 48,4 i 72,6 ms).
+   - El període canvia d'una gravació a l'altra: és el knob de rellotge.
+2. **A cada tic, una decisió a l'atzar.** Comptats en tics, els intervals entre atacs de la 03 segueixen una llei geomètrica (1 tic: 73, 2: 123, 3: 80, 4: 64, 5: 38, 6: 31, 7: 17, 8: 12, 9: 9…), la d'una "moneda" per tic amb una probabilitat de so de **0,23-0,28** (prop de 8/32). Probablement no hi ha prou atacs d'1 tic perquè el detector fusiona atacs molt seguits.
+   - Encaixa amb Mestres Quadreny: la *densitat* surt del rellotge i de la probabilitat, i la *regularitat* de la probabilitat (100 % = un so a cada tic, regular; com més baixa, més irregular).
+3. **No es veu un cicle curt del registre de 5 bits.** La seqüència "sona / no sona" per tic no té autocorrelació a 7, 14, 31 ni 62 tics (sí un pic petit i constant a 49 = 7 × 7, sense explicar). Les alçades tampoc tenen un successor fix (24 % contra un 22 % d'atzar). O bé el registre corria lliure, més de pressa que el rellotge (i llavors, mostrejat als tics, sembla atzar), o bé la barreja de 4 mòduls ho amaga.
+4. **Alçades discretes?** A la 01 hi ha alçades que es repeteixen exactament (±12 cents) fins a 48 vegades, i hi ha unes 147 alçades diferents (≈ 37 per mòdul, prop de les 32 d'un mot de 5 bits). Però no surt cap escala de passos iguals (ni en cents ni en Hz); amb 4 veus barrejades la prova no és concloent.
+
+Pendent: separar una sola veu (04, 05, o la 02, que és esparsa) per mesurar el rellotge, la probabilitat i les alçades d'un sol mòdul.
