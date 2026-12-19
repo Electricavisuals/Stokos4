@@ -151,10 +151,23 @@ namespace Stokos.Core.Tests
             copy.Deserialize(o.Serialize());
             Assert.AreEqual(o.Serialize(), copy.Serialize());
 
-            copy.Deserialize("mode=3;reverb=99;amount=abc;quad=9,9;junk");
+            copy.Deserialize("mode=3;reverb=99;amount=abc;routes=2;quad=9,9;junk");
             Assert.AreEqual(OutputMode.Quad, copy.Mode);
             Assert.AreEqual(ReverbType.Plate, copy.Reverb);
             Assert.AreEqual(3, copy.RouteOf(OutputMode.Quad, 2));
+        }
+
+        [Test]
+        public void OldSavedRoutesGiveWayToTheDefaults()
+        {
+            var o = new OutputSettings();
+            o.Deserialize("mode=2;reverb=0;amount=0.2;stereo=0,0,1,1;quad=0,2,1,3");
+            Assert.AreEqual(OutputMode.Stereo, o.Mode);
+            for (int m = 1; m <= 4; m++)
+            {
+                Assert.AreEqual(m <= 2 ? 1 : 0, o.RouteOf(OutputMode.Stereo, m), "stereo, module " + m);
+                Assert.AreEqual(new[] { 1, 3, 2, 0 }[m - 1], o.RouteOf(OutputMode.Quad, m), "quad, module " + m);
+            }
         }
 
         [Test]

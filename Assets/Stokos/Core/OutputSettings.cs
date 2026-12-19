@@ -91,15 +91,24 @@ namespace Stokos.Core
             sb.Append("mode=").Append((int)Mode)
               .Append(";reverb=").Append((int)Reverb)
               .Append(";amount=").Append(ReverbAmount.ToString("R", CultureInfo.InvariantCulture))
+              .Append(";routes=").Append(RoutesVersion)
               .Append(";stereo=").Append(string.Join(",", _stereo))
               .Append(";quad=").Append(string.Join(",", _quad));
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Version of the saved cable routes. Routes saved before the default cables followed the jacks
+        /// (no version) crossed each other on the back; they are dropped for the defaults.
+        /// </summary>
+        const int RoutesVersion = 2;
+
         /// <summary>Restores what <see cref="Serialize"/> wrote; unknown or broken parts are ignored.</summary>
         public void Deserialize(string text)
         {
             if (string.IsNullOrEmpty(text)) return;
+            string stereo = null, quad = null;
+            int routes = 0;
             foreach (var part in text.Split(';'))
             {
                 int eq = part.IndexOf('=');
@@ -117,10 +126,14 @@ namespace Stokos.Core
                         if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float a))
                             ReverbAmount = Math.Max(0f, Math.Min(1f, a));
                         break;
-                    case "stereo": ReadRoutes(value, _stereo, 2); break;
-                    case "quad": ReadRoutes(value, _quad, 4); break;
+                    case "routes": int.TryParse(value, out routes); break;
+                    case "stereo": stereo = value; break;
+                    case "quad": quad = value; break;
                 }
             }
+            if (routes < RoutesVersion) return;
+            if (stereo != null) ReadRoutes(stereo, _stereo, 2);
+            if (quad != null) ReadRoutes(quad, _quad, 4);
         }
 
         static void ReadRoutes(string value, int[] routes, int speakers)

@@ -50,10 +50,13 @@ namespace Stokos.UI
         const float NumbersTop = 870f;   // above the numbers, the cable may turn
         const float PortraitClear = 22f; // cables keep this far from the portrait
         const float DetourGap = 30f, DetourLane = 24f;
+        const float CableBend = 40f;     // the 45-degree bends, like the lines of the help page
+        const float CableStub = 20f;     // the last stretch, straight up into the speaker's connector
+        const float CableStep = 16f;     // level runs of cables sharing a speaker, one above another
 
         // Lluís Callejo's portrait, where the listener was: between the speakers of every layout.
         static readonly Rect PortraitBox = new Rect(985, 420, 250, 380);
-        static readonly Vector2[] MonoSpeakers = { new Vector2(1110, 270) };
+        static readonly Vector2[] MonoSpeakers = { new Vector2(1110, 230) };
         static readonly Vector2[] StereoSpeakers = { new Vector2(640, 330), new Vector2(1580, 330) };
         static readonly Vector2[] QuadSpeakers =
         {
@@ -530,12 +533,12 @@ namespace Stokos.UI
                 if (m == _dragModule) continue;
                 int s = _out.RouteOf(m);
                 float spread = (slot[m] - (perSpeaker[s] - 1) * 0.5f) * 20f;
-                DrawCable(p, m, speakers[s] + ConnectorOffset + new Vector2(spread, 0), _vector);
+                DrawCable(p, m, speakers[s] + ConnectorOffset + new Vector2(spread, 0), slot[m], _vector);
             }
             if (_dragModule > 0)
             {
                 var end = _hoverSpeaker >= 0 ? speakers[_hoverSpeaker] + ConnectorOffset : _dragPos;
-                DrawCable(p, _dragModule, end, _vector);
+                DrawCable(p, _dragModule, end, 0, _vector);
             }
             for (int m = 1; m <= 4; m++) DrawPlug(p, m, _vector);
         }
@@ -622,10 +625,10 @@ namespace Stokos.UI
             }
         }
 
-        static void DrawCable(Painter2D p, int module, Vector2 end, bool vector)
+        static void DrawCable(Painter2D p, int module, Vector2 end, int slot, bool vector)
         {
             var colour = vector ? T.Accent(module) : LineRed;
-            var start = Jacks[module - 1];
+            CablePath(module, Jacks[module - 1], end, slot * CableStep, Path);
             p.lineCap = LineCap.Round;
             p.lineJoin = LineJoin.Round;
             for (int pass = 0; pass < 2; pass++)
@@ -633,50 +636,107 @@ namespace Stokos.UI
                 p.strokeColor = pass == 0 ? new Color(0, 0, 0, vector ? 0.55f : 0.4f) : colour;
                 p.lineWidth = pass == 0 ? (vector ? 17f : 13f) : (vector ? 10f : 7f);
                 p.BeginPath();
-                CablePath(p, module, start, end);
+                p.MoveTo(Path[0]);
+                for (int i = 1; i < Path.Count; i++) p.LineTo(Path[i]);
                 p.Stroke();
             }
             T.FillCircle(p, end, 10f, colour);
             T.StrokeCircle(p, end, 10f, vector ? new Color(0, 0, 0, 0.6f) : InkEdge, vector ? 3f : 2f);
         }
 
+        static readonly List<Vector2> Path = new List<Vector2>(16);
+        static readonly List<Vector2> Way = new List<Vector2>(8);
+
+        static Rect PortraitClearRect => new Rect(PortraitBox.x - PortraitClear, PortraitBox.y - PortraitClear,
+            PortraitBox.width + 2f * PortraitClear, PortraitBox.height + 2f * PortraitClear);
+
         /// <summary>
-        /// A cable that keeps clear of the jack numbers: it leaves the jack sideways, rises through the
-        /// gap between the numbers on the side of its speaker, then curves to the speaker from below.
-        /// If that would cross the portrait, it rises on the portrait's side instead and goes round it
-        /// (the outer jacks in an outer lane, so cables run side by side without crossing).
+        /// A cable drawn like the lines of the help page: straight stretches and 45-degree bends. It leaves
+        /// the jack sideways, rises through the gap between the numbers on the side of its speaker, then
+        /// climbs to the speaker and enters its connector from below. If every way up would cross the
+        /// portrait, it goes up a lane beside the portrait (outer jacks further out) and across above it.
+        /// <paramref name="lift"/> raises the level run of cables that share a speaker, so they do not overlap.
         /// </summary>
-        static void CablePath(Painter2D p, int module, Vector2 start, Vector2 end)
+        public static void CablePath(int module, Vector2 start, Vector2 end, float lift, List<Vector2> path)
         {
             int rank = JackRank[module - 1];
-            var top = new Vector2(GapX(rank, end.x < start.x, end.x), NumbersTop);
-            if (end.y >= NumbersTop) // dragged low: straight from above
-            {
-                Riser(p, start, top);
-                p.BezierCurveTo(top + new Vector2(0, -90f), end + new Vector2(0, -90f), end);
-                return;
-            }
-            float rise = Mathf.Max(20f, 0.5f * (top.y - end.y));
-            var c1 = top + new Vector2(0, -rise);
-            var c2 = end + new Vector2(Mathf.Clamp((top.x - end.x) * 0.6f, -220f, 220f), Mathf.Min(rise, 110f));
-            var clear = new Rect(PortraitBox.x - PortraitClear, PortraitBox.y - PortraitClear,
-                PortraitBox.width + 2f * PortraitClear, PortraitBox.height + 2f * PortraitClear);
-            if (!Crosses(top, c1, c2, end, clear))
-            {
-                Riser(p, start, top);
-                p.BezierCurveTo(c1, c2, end);
-                return;
-            }
+            var target = end + new Vector2(0f, CableStub);
+            float gx = GapX(rank, end.x < start.x, end.x);
+            Leave(start, gx, path);
+            path.Add(new Vector2(gx, NumbersTop));
+            if (target.y >= NumbersTop) { path.Add(end); return; } // dragged low
+            if (Climb(path, target, lift)) { path.Add(end); return; }
 
+            var clear = PortraitClearRect;
             float side = start.x < PortraitBox.center.x ? -1f : 1f;
             bool outer = rank == 0 || rank == JackOrder.Length - 1;
-            top = new Vector2(GapX(rank, side < 0f, end.x), NumbersTop);
-            float x = side < 0f ? clear.xMin - DetourGap - (outer ? DetourLane : 0f) : clear.xMax + DetourGap + (outer ? DetourLane : 0f);
-            var w = new Vector2(x, PortraitBox.center.y);
-            float r = 0.5f * (top.y - w.y);
-            Riser(p, start, top);
-            p.BezierCurveTo(top + new Vector2(0, -r), w + new Vector2(0, r), w);
-            p.BezierCurveTo(w + new Vector2(0, -(w.y - end.y) * 0.95f), end + new Vector2(side * Mathf.Abs(end.x - x) * 0.5f, 25f), end);
+            float lane = side < 0f ? clear.xMin - DetourGap - (outer ? DetourLane : 0f)
+                                   : clear.xMax + DetourGap + (outer ? DetourLane : 0f);
+            path.Clear();
+            gx = GapX(rank, lane < start.x, end.x);
+            Leave(start, gx, path);
+            path.Add(new Vector2(gx, NumbersTop));
+            Climb(path, new Vector2(lane, clear.yMax - 10f), 0f);
+            float run = clear.yMin - 10f - (outer ? CableStep : 0f);
+            float k = Mathf.Clamp(run - target.y, 0f, CableBend), dir = Mathf.Sign(end.x - lane);
+            path.Add(new Vector2(lane, run));
+            path.Add(new Vector2(end.x - dir * k, run));
+            path.Add(new Vector2(end.x, run - k));
+            path.Add(end);
+        }
+
+        /// <summary>From the jack, sideways and up at 45 degrees into the gap at <paramref name="gx"/>.</summary>
+        static void Leave(Vector2 start, float gx, List<Vector2> path)
+        {
+            path.Clear();
+            path.Add(start);
+            float dx = gx - start.x, d = Mathf.Min(CableBend, Mathf.Abs(dx));
+            if (Mathf.Abs(dx) > d) path.Add(new Vector2(gx - Mathf.Sign(dx) * d, start.y));
+            path.Add(new Vector2(gx, start.y - d));
+        }
+
+        /// <summary>
+        /// Up from the last point to <paramref name="to"/> with only vertical, level and 45-degree stretches:
+        /// one diagonal at the top, else at the bottom, else a level run (high, else low) between two bends;
+        /// the first that keeps clear of the portrait. False, and the first shape, if none does.
+        /// </summary>
+        static bool Climb(List<Vector2> path, Vector2 to, float lift)
+        {
+            var from = path[path.Count - 1];
+            float dx = to.x - from.x, a = Mathf.Abs(dx), dy = from.y - to.y, sx = Mathf.Sign(dx);
+            if (a < 0.5f) { path.Add(to); return true; }
+            var clear = PortraitClearRect;
+            bool first = true, found = false;
+            int keep = path.Count;
+            for (int shape = 0; shape < 4 && !found; shape++)
+            {
+                Way.Clear();
+                if (shape < 2)
+                {
+                    if (a > dy) continue;
+                    if (shape == 0) Way.Add(new Vector2(from.x, to.y + a));
+                    else Way.Add(new Vector2(to.x, from.y - a));
+                    Way.Add(to);
+                }
+                else
+                {
+                    float k = Mathf.Clamp(dy * 0.5f, 0f, CableBend);
+                    float yr = shape == 2 ? Mathf.Min(from.y - k, to.y + k + lift) : from.y - k - lift;
+                    if (from.y - k > yr) Way.Add(new Vector2(from.x, yr + k));
+                    Way.Add(new Vector2(from.x + sx * k, yr));
+                    Way.Add(new Vector2(to.x - sx * k, yr));
+                    Way.Add(new Vector2(to.x, yr - k));
+                    if (yr - k > to.y) Way.Add(to);
+                }
+                found = !Crosses(from, Way, clear);
+                if (found || first)
+                {
+                    path.RemoveRange(keep, path.Count - keep);
+                    path.AddRange(Way);
+                    first = false;
+                }
+            }
+            return found;
         }
 
         /// <summary>x where the cable rises: in the gap between the numbers left or right of its jack.</summary>
@@ -689,21 +749,15 @@ namespace Stokos.UI
             return (lo + hi) * 0.5f + (left ? CableLane : -CableLane);
         }
 
-        /// <summary>From the jack, sideways, then straight up the gap to above the numbers.</summary>
-        static void Riser(Painter2D p, Vector2 start, Vector2 top)
+        /// <summary>Whether the polyline from <paramref name="from"/> through <paramref name="way"/> enters the rectangle.</summary>
+        static bool Crosses(Vector2 from, List<Vector2> way, Rect rect)
         {
-            var turn = new Vector2(top.x, start.y - 80f);
-            p.MoveTo(start);
-            p.BezierCurveTo(new Vector2(start.x + 0.6f * (top.x - start.x), start.y), new Vector2(top.x, start.y - 30f), turn);
-            p.LineTo(top);
-        }
-
-        static bool Crosses(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Rect rect)
-        {
-            for (int i = 0; i <= 32; i++)
+            var a = from;
+            foreach (var b in way)
             {
-                float t = i / 32f, u = 1f - t;
-                if (rect.Contains(u * u * u * a + 3f * u * u * t * b + 3f * u * t * t * c + t * t * t * d)) return true;
+                for (int i = 0; i <= 40; i++)
+                    if (rect.Contains(Vector2.Lerp(a, b, i / 40f))) return true;
+                a = b;
             }
             return false;
         }
