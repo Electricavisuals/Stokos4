@@ -224,7 +224,7 @@ Les marcades amb ★ bloquegen la fase 4 (nucli C#).
    - knobs senars = temps de nota/envolupant;
    - switch de 3 posicions = forma d'ona (a m2–m4 deixa de fer de sincronia);
    - switch exterior (SWITCH_004/007/010) = *slave* del mòdul 1;
-   - SWITCH_001 = sense funció (m1 no pot ser esclau de si mateix). Ho pots comprovar a l'aparell?
+   - SWITCH_001 = sense funció (m1 no pot ser esclau de si mateix). **Confirmat per l'Albert (2026-12-19): els mòduls 2-4 tenen aquest switch i el mòdul 1 és el mestre.** No sap quina posició és "segueix": l'app fa esquerra = segueix el mòdul 1, dreta = rellotge propi (PROVISIONAL).
 4. ★ **Ordre de la forma d'ona** al switch de 3 posicions. Proposta: esquerra = sinus, centre = triangle, dreta = quadrada. A l'aparell real, quin ordre és? Hi havia dent de serra? Un correu de l'Andrés parla de "saw".
 5. ★ **Què fa exactament el knob senar** ("temps d'envolupant d'amplitud de les notes"). Hi ha dues opcions:
    - (a) un multiplicador de les durades de nota, 0,1×..10× en escala log, amb el centre = 1×;
@@ -254,6 +254,6 @@ La màquina arrenca com a la captura `Assets/Stokos/Captures/INIT.jpeg`, amb **n
 | Mòdul | Bandes (greu → agut) | Amplada / centre | Galeta | Rellotge / nota | Ràpid-lent / forma d'ona |
 |---|---|---|---|---|---|
 | 1 | 0,14 0 0 0 0,01 0,08 0,32 1 0,32 1 | 0,19 / 0,19 | 3 | 0,24 / 0 | 1 / 2 |
-| 2 | 0,14 0 0 0 0,01 0,07 0,32 1 0,32 1 | 0,39 / 0,08 | 3 | 0,25 / 0,13 | 1 / 2, segueix el 1 |
-| 3 | 0,85 0,75 0,65 0,54 0,45 0,34 0,24 0,17 0,11 0,05 | 0,11 / 0,06 | 11 | 0,11 / 0,74 | 1 / 0, segueix el 1 |
-| 4 | 1 0,59 0,42 0,22 0,06 0,21 0,38 0,53 0,72 0,80 | 0,48 / 0,34 | 3 | 0,84 / 0,42 | 0 / 2, lliure |
+| 2 | 0,14 0 0 0 0,01 0,07 0,32 1 0,32 1 | 0,39 / 0,08 | 3 | 0,25 / 0,13 | 1 / 2, lliure |
+| 3 | 0,85 0,75 0,65 0,54 0,45 0,34 0,24 0,17 0,11 0,05 | 0,11 / 0,06 | 11 | 0,11 / 0,74 | 1 / 0, lliure |
+| 4 | 1 0,59 0,42 0,22 0,06 0,21 0,38 0,53 0,72 0,80 | 0,48 / 0,34 | 3 | 0,84 / 0,42 | 0 / 2, segueix el 1 |
