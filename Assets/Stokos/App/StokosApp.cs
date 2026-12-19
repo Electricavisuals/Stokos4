@@ -21,7 +21,7 @@ namespace Stokos.App
         public const string ThemeResource = "StokosTheme";
         const string OutputPrefsKey = "stokos.output";
         const string SkinPrefsKey = "stokos.skin";
-        const string TimingPrefsKey = "stokos.timing"; // TEMPORARY, with the timing selector
+        const string PitchPrefsKey = "stokos.pitch"; // TEMPORARY, with the pitch selector
 
         [SerializeField] PanelLayout layout;
         [SerializeField] ThemeStyleSheet theme;
@@ -72,7 +72,7 @@ namespace Stokos.App
             Engine = new StokosEngine(AudioSettings.outputSampleRate, (uint)DateTime.Now.Ticks);
             Engine.Output.Deserialize(PlayerPrefs.GetString(OutputPrefsKey, ""));
             _binding = new EngineBinding(State, Engine);
-            _binding.Timing = (TimingModel)PlayerPrefs.GetInt(TimingPrefsKey, (int)TimingModel.Patch);
+            _binding.Pitch = (PitchModel)PlayerPrefs.GetInt(PitchPrefsKey, (int)PitchModel.Patch);
 
             BuildUi();
             BuildAudio();
@@ -95,11 +95,11 @@ namespace Stokos.App
             _view = new PanelView(State, Engine.Output);
             _view.DeviceChannels = DeviceChannels();
             _view.OutputChanged += SaveOutput;
-            _view.TimingSelector.Value = _binding.Timing;
-            _view.TimingSelector.Changed += t =>
+            _view.PitchSelector.Value = _binding.Pitch;
+            _view.PitchSelector.Changed += t =>
             {
-                _binding.Timing = t;
-                PlayerPrefs.SetInt(TimingPrefsKey, (int)t);
+                _binding.Pitch = t;
+                PlayerPrefs.SetInt(PitchPrefsKey, (int)t);
                 PlayerPrefs.Save();
             };
             doc.rootVisualElement.Add(_view);

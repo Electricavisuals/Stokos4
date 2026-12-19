@@ -10,30 +10,30 @@ namespace Stokos.Core
         Square = 2,
     }
 
-    /// <summary>Timing model of a module (see <see cref="StokosModule.Timing"/>).</summary>
-    public enum TimingModel
+    /// <summary>Pitch model of a module (see <see cref="StokosModule.Pitch"/>).</summary>
+    public enum PitchModel
     {
-        /// <summary>As the Pd patch (2015): pitch metro + loop of uniform silences and notes.</summary>
+        /// <summary>As the Pd patch: 10 log bands, a band by weighted roulette, uniform in Hz inside it.</summary>
         Patch = 0,
-        /// <summary>As the real 1974 machine (Docs/maquina-real.md §5): a clock and a random decision per tick.</summary>
+        /// <summary>
+        /// As the real 1974 machine (Docs/maquina-real.md §7): a linear-in-Hz oscillator driven by a
+        /// sampled voltage, random or a slow unsynchronised triangle.
+        /// </summary>
         Machine1974 = 1,
     }
 
     /// <summary>
-    /// One of the four voices of the Stokos-4. Pitch, in both timing models: a band is chosen with
-    /// probabilities given by the 10 band weights (roulette) and a random frequency inside it; the
-    /// range of the 10 log bands comes from the centre and width faders. x = clock / divider.
-    /// Timing, <see cref="TimingModel.Patch"/> (stokos4.pd, Docs/patch-analysis.md):
-    /// - pitch: a metro with random period random(100·x) ms;
-    /// - gate: an endless loop of silences (val3 + random(val3·val5))·x ms and
-    ///   notes (val4 + random(val4·val6))·x ms, with 1 ms ramps.
-    /// Timing, <see cref="TimingModel.Machine1974"/> (detected in the recordings of the real machine):
+    /// One of the four voices of the Stokos-4. x = clock / divider.
+    /// Timing (detected in the recordings of the real machine, Docs/maquina-real.md §5-6; the Pd
+    /// patch's metro and note/silence loop were dropped on 2026-12-19, git tag engine-patch):
     /// - a clock ticks every <see cref="TickMsPerX"/>·x ms; at each tick, with a probability that
     ///   depends on the module's phrase state, a new sound starts: a new pitch and an attack;
     /// - phrase states (<see cref="Phrase"/>): loose notes (probability <see cref="TickProbability"/>),
     ///   rest (none) and burst (<see cref="BurstProbability"/>); <see cref="Singularity"/> sets how often
     ///   the module leaves the loose state, so that clusters and silences come now and then, not always;
     /// - the envelope rises in <see cref="AttackSeconds"/> and decays to -40 dB in <see cref="Relaxation"/> seconds.
+    /// Pitch, at each new sound, by <see cref="Pitch"/>: the range [lo, hi] comes from the centre and
+    /// width faders, the 10 band weights shape the probabilities (see <see cref="PitchModel"/>).
     /// Parameters are written from the main thread (plain/volatile fields, benign races);
     /// <see cref="Step"/> runs on the audio thread and never allocates.
     /// </summary>
@@ -43,9 +43,7 @@ namespace Stokos.Core
         public const double MinFrequency = 45.0;
         public const double MaxFrequency = 5000.0;
 
-        const double GateRampSeconds = 0.001;
         const double MuteRampSeconds = 0.010;
-        const double MinDurationMs = 1.0;
 
         public int Number { get; }
 
@@ -63,26 +61,35 @@ namespace Stokos.Core
         public volatile float Clock = 7f;
         /// <summary>Clock divider: 1 (slow) or 10 / 20 (fast).</summary>
         public volatile float Divider = 1f;
-        public volatile float SilenceMin = 10f, NoteMin = 900f, SilenceVar = 2f, NoteVar = 9f;
         public volatile int Shape = (int)Waveform.Sine;
-        /// <summary><see cref="TimingModel"/> as int.</summary>
-        public volatile int Timing = (int)TimingModel.Patch;
-        /// <summary>1974 timing: probability of a new sound at each clock tick, 0..1.</summary>
+        /// <summary><see cref="PitchModel"/> as int.</summary>
+        public volatile int Pitch = (int)PitchModel.Patch;
+        /// <summary>
+        /// 1974 pitch: share of sounds whose voltage is the slow triangle (a sweep: scales up and
+        /// down in equal Hz steps) instead of a random value. PROVISIONAL default, no panel control yet.
+        /// </summary>
+        public volatile float Periodicity = 0.35f;
+        /// <summary>
+        /// 1974 pitch: period of the slow triangle in clock ticks, drawn at each reset between these
+        /// (not a whole number, so the sweep slides against the clock as on the real machine).
+        /// </summary>
+        public const double SweepTicksMin = 5.0, SweepTicksMax = 21.0;
+        /// <summary>Probability of a new sound at each clock tick in the loose state, 0..1.</summary>
         public volatile float TickProbability = 0.25f;
-        /// <summary>1974 timing: envelope relaxation, seconds to fall to -40 dB.</summary>
+        /// <summary>Envelope relaxation, seconds to fall to -40 dB.</summary>
         public volatile float Relaxation = 0.3f;
         /// <summary>
-        /// 1974 timing: 0 = every tick is the same coin (memoryless, as measured in recording 03);
+        /// 0 = every tick is the same coin (memoryless, as measured in recording 03);
         /// 1 = the module often goes into rests and bursts (recording 02: IOI CV ≈ 2, far burstier
         /// than a coin). PROVISIONAL default, no panel control yet.
         /// </summary>
         public volatile float Singularity = 0.5f;
 
-        /// <summary>1974 timing: phrase state of a module.</summary>
+        /// <summary>Phrase state of a module.</summary>
         public enum Phrase { Loose = 0, Rest = 1, Burst = 2 }
 
         /// <summary>
-        /// 1974 timing: tick period per unit of x. 50·x ms: a burst runs at the speed of the patch's
+        /// Tick period per unit of x. 50·x ms: a burst runs at the speed of the patch's
         /// pitch changes (mean 50·x ms), loose notes come every 1/p ticks. PROVISIONAL (recording 03
         /// had 27.2 ms ticks).
         /// </summary>
@@ -97,7 +104,7 @@ namespace Stokos.Core
         public const double AttackSeconds = 0.002;
         /// <summary>Module audible (mute toggle on).</summary>
         public volatile bool Enabled;
-        /// <summary>Take pitch changes and gate from module 1 (modules 2-4 only).</summary>
+        /// <summary>Sound when module 1 sounds, instead of the own clock (modules 2-4 only).</summary>
         public volatile bool FollowLeader;
 
         // ---------- audio state ----------
@@ -105,24 +112,18 @@ namespace Stokos.Core
         double _sampleRate = 48000;
         double _phase;
         double _frequency = 220;
-        double _pitchLeft;   // samples until the next pitch tick
-        double _gateLeft;    // samples until the next gate change
-        bool _gateOpen;
-        float _gateLevel, _muteLevel;
-        float _gateStep, _muteStep;
-        // 1974 timing
-        int _appliedTiming = -1;
+        float _muteLevel, _muteStep;
         double _tickLeft;    // samples until the next clock tick
+        double _sweepPhase, _sweepTicks = 13.0; // slow triangle (1974 pitch)
         float _env, _attackStep, _decay = 1f;
         bool _attacking;
         Phrase _phrase;
 
-        /// <summary>1974 timing: current phrase state (for tests and display).</summary>
+        /// <summary>Current phrase state (for tests and display).</summary>
         public Phrase CurrentPhrase => _phrase;
 
-        /// <summary>Set during <see cref="Step"/> when this module changed pitch / gate (read by followers).</summary>
+        /// <summary>Set during <see cref="Step"/> when this module starts a sound (read by followers).</summary>
         public bool PitchTicked { get; private set; }
-        public bool GateOpen => _gateOpen;
 
         public StokosModule(int number)
         {
@@ -133,27 +134,15 @@ namespace Stokos.Core
 
         public double Frequency => _frequency;
 
-        /// <summary>Applies the time values of a rotary preset (not the clock: the caller decides).</summary>
-        public void SetPreset(TimePreset p)
-        {
-            SilenceMin = (float)p.SilenceMin;
-            NoteMin = (float)p.NoteMin;
-            SilenceVar = (float)p.SilenceVar;
-            NoteVar = (float)p.NoteVar;
-        }
-
         /// <summary>Audio thread: prepare for a sample rate and restart the sequences with a seed.</summary>
         public void Reset(double sampleRate, uint seed)
         {
             _sampleRate = sampleRate > 0 ? sampleRate : 48000;
             _rng = new StokosRandom(seed);
-            _gateStep = (float)(1.0 / (GateRampSeconds * _sampleRate));
             _muteStep = (float)(1.0 / (MuteRampSeconds * _sampleRate));
-            _gateOpen = false;
-            _gateLevel = 0f;
             _phase = 0;
-            _pitchLeft = 0;           // choose a pitch right away
-            _gateLeft = SilenceSamples();
+            _sweepTicks = SweepTicksMin + _rng.NextDouble() * (SweepTicksMax - SweepTicksMin);
+            _sweepPhase = _rng.NextDouble();
             _attackStep = (float)(1.0 / (AttackSeconds * _sampleRate));
             _env = 0f;
             _attacking = false;
@@ -170,26 +159,10 @@ namespace Stokos.Core
             }
         }
 
-        double MsToSamples(double ms) => Math.Max(MinDurationMs, ms) * 0.001 * _sampleRate;
-
-        double SilenceSamples()
-        {
-            double v3 = SilenceMin;
-            return MsToSamples((v3 + _rng.PdRandom(v3 * SilenceVar)) * TimeMultiplier);
-        }
-
-        double NoteSamples()
-        {
-            double v4 = NoteMin;
-            return MsToSamples((v4 + _rng.PdRandom(v4 * NoteVar)) * TimeMultiplier);
-        }
-
-        double PitchPeriodSamples() => MsToSamples(_rng.PdRandom(Math.Floor(100.0 * TimeMultiplier)));
-
         double TickSamples() => Math.Max(MinTickMs, TickMsPerX * TimeMultiplier) * 0.001 * _sampleRate;
 
         /// <summary>
-        /// 1974 timing, at each clock tick: moves the phrase state (a Markov chain driven by
+        /// At each clock tick: moves the phrase state (a Markov chain driven by
         /// <see cref="Singularity"/>), then tosses the coin of the state. True = a new sound.
         /// </summary>
         bool Tick()
@@ -214,7 +187,7 @@ namespace Stokos.Core
             return _rng.NextDouble() < p;
         }
 
-        /// <summary>1974 timing: a new sound (attack from the current level, the decay set from <see cref="Relaxation"/>).</summary>
+        /// <summary>A new sound (attack from the current level, the decay set from <see cref="Relaxation"/>).</summary>
         void Attack()
         {
             _attacking = true;
@@ -222,32 +195,56 @@ namespace Stokos.Core
             _decay = (float)Math.Exp(Math.Log(0.01) / (r * _sampleRate));
         }
 
-        /// <summary>Picks a new frequency: band by weighted roulette, then uniform inside the band.</summary>
+        /// <summary>
+        /// Picks a new frequency in the range of the centre and width faders. All weights at zero:
+        /// keep the note (as the patch).
+        /// Patch: a band by weighted roulette over 10 log bands, uniform in Hz inside it.
+        /// 1974: a "voltage" u in 0..1, either random or the slow triangle (<see cref="Periodicity"/>),
+        /// is bent by the band weights (10 equal slices of the voltage, each as likely as its weight:
+        /// the inverse of their cumulative distribution) and drives a linear-in-Hz oscillator,
+        /// f = lo + v·(hi − lo). Equal voltage steps are equal Hz steps: never a tempered scale.
+        /// </summary>
         void NewPitch()
         {
             double sum = 0;
             for (int i = 0; i < BandCount; i++) sum += Math.Max(0f, Weights[i]);
-            if (sum <= 0) return; // all weights at zero: keep the note (as the patch)
-
-            double u = _rng.NextDouble() * sum;
-            int band = BandCount - 1;
-            double acc = 0;
-            for (int i = 0; i < BandCount; i++)
-            {
-                acc += Math.Max(0f, Weights[i]);
-                if (u < acc) { band = i; break; }
-            }
+            if (sum <= 0) return;
 
             double span = MaxFrequency - MinFrequency;
             double fc = MinFrequency + Clamp01(Center) * span;
             double hw = Clamp01(Width) * span * 0.5;
             double hi = Clamp(fc + hw, MinFrequency, MaxFrequency);
             double lo = Clamp(fc - hw, MinFrequency, MaxFrequency);
+
+            bool machine = Pitch == (int)PitchModel.Machine1974;
+            double u = machine && _rng.NextDouble() < Periodicity ? SweepVoltage() : _rng.NextDouble();
+            u *= sum;
+            int band = -1;
+            double acc = 0, frac = 1;
+            for (int i = 0; i < BandCount; i++)
+            {
+                double w = Math.Max(0f, Weights[i]);
+                if (u < acc + w) { band = i; frac = (u - acc) / w; break; }
+                acc += w;
+            }
+            if (band < 0) // u at the very top: the top of the highest weighted band
+                for (band = BandCount - 1; band > 0 && Weights[band] <= 0f; band--) { }
+
+            if (machine)
+            {
+                double v = (band + Clamp01(frac)) / BandCount;
+                _frequency = lo + v * (hi - lo);
+                return;
+            }
+
             double ratio = Math.Pow(hi / lo, 1.0 / BandCount);
             double e0 = lo * Math.Pow(ratio, band);
             double e1 = e0 * ratio;
             _frequency = e0 + _rng.NextDouble() * (e1 - e0);
         }
+
+        /// <summary>The slow triangle, 0..1 (its phase runs on the audio clock, see <see cref="Step"/>).</summary>
+        double SweepVoltage() => _sweepPhase < 0.5 ? 2.0 * _sweepPhase : 2.0 - 2.0 * _sweepPhase;
 
         /// <summary>
         /// Audio thread: advances one sample and returns the module's output.
@@ -258,68 +255,37 @@ namespace Stokos.Core
             bool follow = leader != null && FollowLeader;
             PitchTicked = false;
 
-            int timing = Timing;
-            if (timing != _appliedTiming)
-            {
-                _appliedTiming = timing;
-                _tickLeft = 1;
-            }
+            double tick = TickSamples();
+            _sweepPhase += 1.0 / (_sweepTicks * tick);
+            if (_sweepPhase >= 1) _sweepPhase -= Math.Floor(_sweepPhase);
 
-            if (timing == (int)TimingModel.Machine1974)
+            if (follow)
             {
-                if (follow)
-                {
-                    if (leader.PitchTicked) { NewPitch(); Attack(); PitchTicked = true; }
-                }
-                else if (--_tickLeft <= 0)
-                {
-                    _tickLeft += TickSamples();
-                    if (_tickLeft < 1) _tickLeft = 1;
-                    if (Tick()) { NewPitch(); Attack(); PitchTicked = true; }
-                }
-                if (_attacking)
-                {
-                    _env += _attackStep;
-                    if (_env >= 1f) { _env = 1f; _attacking = false; }
-                }
-                else
-                {
-                    _env *= _decay;
-                    if (_env < 1e-5f) _env = 0f;
-                }
-                _gateLevel = _env;
+                if (leader.PitchTicked) { NewPitch(); Attack(); PitchTicked = true; }
             }
-            else if (follow)
+            else if (--_tickLeft <= 0)
             {
-                if (leader.PitchTicked) { NewPitch(); PitchTicked = true; }
-                _gateOpen = leader.GateOpen;
+                _tickLeft += tick;
+                if (_tickLeft < 1) _tickLeft = 1;
+                if (Tick()) { NewPitch(); Attack(); PitchTicked = true; }
+            }
+            if (_attacking)
+            {
+                _env += _attackStep;
+                if (_env >= 1f) { _env = 1f; _attacking = false; }
             }
             else
             {
-                if (--_pitchLeft <= 0)
-                {
-                    NewPitch();
-                    PitchTicked = true;
-                    _pitchLeft += PitchPeriodSamples();
-                    if (_pitchLeft < 1) _pitchLeft = 1;
-                }
-                if (--_gateLeft <= 0)
-                {
-                    _gateOpen = !_gateOpen;
-                    _gateLeft += _gateOpen ? NoteSamples() : SilenceSamples();
-                    if (_gateLeft < 1) _gateLeft = 1;
-                }
+                _env *= _decay;
+                if (_env < 1e-5f) _env = 0f;
             }
-
-            if (timing != (int)TimingModel.Machine1974)
-                _gateLevel = Approach(_gateLevel, _gateOpen ? 1f : 0f, _gateStep);
             _muteLevel = Approach(_muteLevel, Enabled ? 1f : 0f, _muteStep);
 
             double dt = _frequency / _sampleRate;
             _phase += dt;
             if (_phase >= 1) _phase -= Math.Floor(_phase);
 
-            float level = _gateLevel * _muteLevel;
+            float level = _env * _muteLevel;
             if (level <= 0f) return 0f;
             return (float)Oscillator(_phase, dt) * level * Volume;
         }

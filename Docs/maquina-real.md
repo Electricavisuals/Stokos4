@@ -106,3 +106,9 @@ El dibuix es repeteix cada ~13 tics (~8,8 s): 5 notes baixant, 5 pujant, i els t
 3. La màquina podia fer **alçades aleatòries** (04) i **seqüències periòdiques** mostrejant una forma d'ona lenta (05).
 4. Hi ha **intermodulació forta**: a cada nota f apareix un pic a 2·dron − f gairebé tan fort com la nota (p. ex. 173 + 1155 = 1330 = 2 × 665 Hz). Algun pas no lineal (mesclador, saturació) barrejava les veus.
 5. La V2 ja tria freqüències contínues (banda logarítmica de l'EQ i, dins la banda, uniforme en Hz): no hi ha cap temperament que treure.
+
+## 8. Només temps 1974; alçades 1974 per provar (2026-12-19)
+- L'Albert es queda el **temps 1974** (amb frases i el tic de 50·x ms): "pinta molt bé, es queda, i l'altre algorisme pot desaparèixer". S'han tret el metro d'alçades i el bucle de notes/silencis del patch, i les 12 taules de temps de les galetes (`TimePresets`). La galeta tria p. Es pot recuperar amb `git checkout engine-patch`.
+- **Alçades 1974**, com a algorisme (sense valors de les gravacions): a cada so es mostreja una "tensió" u (0..1), o bé a l'atzar o bé un **triangle lent no sincronitzat** amb el rellotge (període entre 5 i 21 tics, no enter, sortejat a cada reset/BANG; `Periodicity` = part dels sons que el segueixen, 0,35 PROVISIONAL, sense control). Els 10 faders doblegen la tensió (10 franges iguals, cada una tan probable com el seu pes) i la tensió mou un **oscil·lador lineal en Hz**: f = lo + v·(hi − lo). Salts iguals de tensió = salts iguals en Hz: mai una escala temperada.
+- **Intermodulació**: mesclador no lineal tanh(4x)/4 per sortida, abans de la reverb, actiu amb les alçades 1974 (`StokosEngine.Intermodulation`).
+- Botó temporal: "ALTURES PATCH / ALTURES 1974".

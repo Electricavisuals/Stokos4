@@ -35,6 +35,16 @@ namespace Stokos.Core
 
         public OutputSettings Output { get; } = new OutputSettings();
 
+        /// <summary>
+        /// Nonlinear mixer, as heard on the real machine (Docs/maquina-real.md §7): the voices that
+        /// share a speaker go through a soft saturation, tanh(g·x)/g, so they intermodulate (a note f
+        /// beside a louder tone d gives 2d − f, 2f − d…). Unity gain for quiet signals.
+        /// </summary>
+        public volatile bool Intermodulation;
+
+        /// <summary>Saturation drive g: the cubic term is g²/3 (≈ -20 dB of 2d − f with two voices at full level). PROVISIONAL.</summary>
+        public const float IntermodulationDrive = 4f;
+
         public StokosEngine(double sampleRate, uint seed)
         {
             _sampleRate = sampleRate > 0 ? Math.Min(sampleRate, MaxSampleRate) : 48000;
@@ -103,6 +113,8 @@ namespace Stokos.Core
             float dry = 1f - 0.4f * amount;
             float wet = amount * 1.5f;
             bool reverbOn = amount > 0.0001f;
+            bool saturate = Intermodulation;
+            const float g = IntermodulationDrive;
 
             var m1 = _modules[0];
             var m2 = _modules[1];
@@ -126,6 +138,7 @@ namespace Stokos.Core
                 for (int s = 0; s < speakers; s++)
                 {
                     float x = sp[s];
+                    if (saturate) x = (float)Math.Tanh(g * x) * (1f / g);
                     // The reverb keeps running when off, so its tail fades instead of cutting.
                     float rv = _reverb[s].Process(reverbOn ? x : 0f);
                     sp[s] = x * dry + rv * wet;

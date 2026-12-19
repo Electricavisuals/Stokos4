@@ -13,8 +13,10 @@ namespace Stokos.Core.Tests
             for (int m = 1; m <= StokosEngine.ModuleCount; m++)
             {
                 var mod = e.Module(m);
-                mod.SetPreset(TimePresets.Get(m, 1));
                 mod.Clock = 5f;
+                mod.TickProbability = 1f;  // a sound at every tick (250 ms)...
+                mod.Singularity = 0f;
+                mod.Relaxation = 2f;       // ...that overlaps the next: always sounding
                 mod.Center = 0.3f;
                 mod.Width = 0.6f;
                 mod.Enabled = true;
@@ -114,7 +116,6 @@ namespace Stokos.Core.Tests
         {
             var e = new StokosEngine(SampleRate, seed);
             var m = e.Module(1);
-            m.Timing = (int)TimingModel.Machine1974;
             m.Singularity = singularity;
             m.Clock = 1f;
             m.Divider = 1f;
@@ -180,7 +181,6 @@ namespace Stokos.Core.Tests
             var m2 = e.Module(2);
             foreach (var m in new[] { m1, m2 })
             {
-                m.Timing = (int)TimingModel.Machine1974;
                 m.Clock = 1f;
                 m.Divider = 1f;
                 m.TickProbability = 0.3f;
@@ -238,13 +238,102 @@ namespace Stokos.Core.Tests
             Assert.Greater(longs, gaps.Length / 50, "rests: some long silences");
         }
 
-        [Test]
-        public void PresetsHaveTwelvePositionsAndWrap()
+        // ---------- 1974 pitch ----------
+
+        /// <summary>Frequencies of the sounds of module 1 (1974 pitch), clock x = 1, a sound at every tick.</summary>
+        static System.Collections.Generic.List<double> Pitches(uint seed, float periodicity, int sounds, Action<StokosModule> setup = null)
         {
-            Assert.AreEqual(7, TimePresets.Get(1, 9).Clock);
-            Assert.AreEqual(0.1, TimePresets.Get(3, 10).Clock);
-            Assert.AreEqual(12, TimePresets.Get(4, 10).Clock);
-            Assert.AreEqual(TimePresets.Get(2, 0).Clock, TimePresets.Get(2, 12).Clock);
+            var m = Machine(seed, 1f);
+            m.Pitch = (int)PitchModel.Machine1974;
+            m.Periodicity = periodicity;
+            m.Center = 0.3f;
+            m.Width = 0.4f;
+            setup?.Invoke(m);
+            var f = new System.Collections.Generic.List<double>();
+            while (f.Count < sounds) { m.Step(null); if (m.PitchTicked) f.Add(m.Frequency); }
+            return f;
+        }
+
+        const double Lo = 45 + 0.3 * 4955 - 0.4 * 4955 / 2, Hi = 45 + 0.3 * 4955 + 0.4 * 4955 / 2;
+
+        [Test]
+        public void Machine1974PitchIsUniformInHzInsideTheRange()
+        {
+            // Linear oscillator, flat weights: as many sounds in the lower half (in Hz) as in the upper.
+            var f = Pitches(31, 0f, 4000);
+            int low = 0;
+            foreach (double x in f) { Assert.That(x, Is.InRange(Lo - 1e-6, Hi + 1e-6)); if (x < (Lo + Hi) / 2) low++; }
+            Assert.That(low / (double)f.Count, Is.InRange(0.46, 0.54));
+        }
+
+        [Test]
+        public void Machine1974WeightsBendTheVoltage()
+        {
+            // Only the 3rd slice of the voltage: every sound in the 3rd tenth of the range, in Hz.
+            var f = Pitches(32, 0.5f, 500, m => { for (int i = 0; i < StokosModule.BandCount; i++) m.Weights[i] = i == 2 ? 1f : 0f; });
+            double step = (Hi - Lo) / 10;
+            foreach (double x in f) Assert.That(x, Is.InRange(Lo + 2 * step - 1e-6, Lo + 3 * step + 1e-6));
+        }
+
+        [Test]
+        public void Machine1974SweepGivesEqualHzSteps()
+        {
+            // Fully periodic: the sampled triangle climbs and falls in equal steps in Hz (never equal
+            // ratios), apart from the steps across a turn (two per period of 5..21 ticks).
+            var f = Pitches(33, 1f, 200);
+            var steps = new System.Collections.Generic.List<double>();
+            for (int i = 1; i + 1 < f.Count; i++)
+            {
+                double a = f[i] - f[i - 1], b = f[i + 1] - f[i];
+                if (Math.Sign(a) == Math.Sign(b)) steps.Add(Math.Abs(b));
+            }
+            steps.Sort();
+            Assert.Greater(steps.Count, 100);
+            double median = steps[steps.Count / 2];
+            int equal = steps.FindAll(d => Math.Abs(d - median) < median * 0.01).Count;
+            Assert.Greater(equal, steps.Count * 0.3, "most straight steps are the same in Hz");
+            // ...so the ratios are not: no tempered (equal-ratio) scale.
+            double r1 = 0, r2 = 0;
+            for (int i = 2; i < f.Count; i++)
+            {
+                double a = f[i - 1] - f[i - 2], b = f[i] - f[i - 1];
+                if (a > 0 && b > 0 && Math.Abs(a - b) < a * 0.01) { r1 = f[i - 1] / f[i - 2]; r2 = f[i] / f[i - 1]; break; }
+            }
+            Assert.Greater(r1, r2 * 1.02);
+        }
+
+        [Test]
+        public void IntermodulationAddsTheDifferenceTones()
+        {
+            // Two steady sines, 1000 and 1300 Hz, on one speaker. With intermodulation, energy
+            // appears at 2·1000 − 1300 = 700 Hz; without it, there is none.
+            double Level(bool im, double hz)
+            {
+                var e = new StokosEngine(SampleRate, 5);
+                e.Intermodulation = im;
+                double[] f = { 1000, 1300 };
+                for (int k = 1; k <= 2; k++)
+                {
+                    var m = e.Module(k);
+                    m.Enabled = true;
+                    m.Clock = 1000f;      // one tick every 50 s: a single sound
+                    m.Relaxation = 1000f; // that barely decays
+                    m.TickProbability = 1f;
+                    m.Singularity = 0f;
+                    m.Center = (float)((f[k - 1] - 45) / 4955);
+                    m.Width = 0f;         // range collapsed to the centre: an exact frequency
+                }
+                var buf = new float[SampleRate];
+                e.Process(buf, 1); // mono: both on the same speaker
+                // Goertzel over the second half (after the mute ramp)
+                double w = 2 * Math.PI * hz / SampleRate, c = 2 * Math.Cos(w), s1 = 0, s2 = 0;
+                for (int n = SampleRate / 2; n < SampleRate; n++) { double s0 = buf[n] + c * s1 - s2; s2 = s1; s1 = s0; }
+                return Math.Sqrt(s1 * s1 + s2 * s2 - c * s1 * s2) / (SampleRate / 4.0);
+            }
+            double tone = Level(true, 1000), clean = Level(false, 700), mixed = Level(true, 700);
+            Assert.Greater(tone, 0.05);
+            Assert.Less(clean, tone * 1e-3);
+            Assert.Greater(mixed, tone * 0.01, "2·f1 − f2 at least -40 dB");
         }
     }
 }

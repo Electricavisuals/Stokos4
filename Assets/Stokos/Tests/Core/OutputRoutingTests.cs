@@ -13,8 +13,10 @@ namespace Stokos.Core.Tests
             for (int m = 1; m <= StokosEngine.ModuleCount; m++)
             {
                 var mod = e.Module(m);
-                mod.SetPreset(TimePresets.Get(m, 1));
                 mod.Clock = 5f;
+                mod.TickProbability = 1f;  // a sound at every tick (250 ms)...
+                mod.Singularity = 0f;
+                mod.Relaxation = 2f;       // ...that overlaps the next: always sounding
                 mod.Center = 0.3f;
                 mod.Width = 0.6f;
                 mod.Enabled = Array.IndexOf(enabledModules, m) >= 0;

@@ -7,22 +7,23 @@ namespace Stokos.UI
 {
     /// <summary>
     /// TEMPORARY (Albert, 2026-12-19): button at the centre of the panel, under the name tag, that
-    /// switches the sound engine's timing model between the Pd patch's and the real 1974 machine's,
-    /// to compare them while the new one is tuned. Remove it once a model is chosen.
+    /// switches the pitch model between the Pd patch's and the real 1974 machine's (with its
+    /// intermodulating mixer), to compare them. Remove it once a model is chosen.
+    /// ("ALTURES": the OCR-A font has no Ç for "ALÇADES".)
     /// </summary>
-    public sealed class TimingSelector : Label
+    public sealed class PitchSelector : Label
     {
         static readonly Vector2 Centre = new Vector2(1320, 872);
-        const float Width = 300f, Height = 52f;
+        const float Width = 340f, Height = 52f;
 
-        TimingModel _value;
+        PitchModel _value;
 
         /// <summary>Raised when the user taps the button.</summary>
-        public event Action<TimingModel> Changed;
+        public event Action<PitchModel> Changed;
 
-        public TimingSelector()
+        public PitchSelector()
         {
-            name = "timing-selector";
+            name = "pitch-selector";
             style.position = Position.Absolute;
             style.left = Centre.x - Width * 0.5f;
             style.top = Centre.y - Height * 0.5f;
@@ -38,21 +39,21 @@ namespace Stokos.UI
             if (ConfigView.OcrFont != null) style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromFont(ConfigView.OcrFont));
             RegisterCallback<PointerDownEvent>(e =>
             {
-                Value = _value == TimingModel.Patch ? TimingModel.Machine1974 : TimingModel.Patch;
+                Value = _value == PitchModel.Patch ? PitchModel.Machine1974 : PitchModel.Patch;
                 Changed?.Invoke(_value);
                 e.StopPropagation();
             });
-            Value = TimingModel.Patch;
+            Value = PitchModel.Patch;
         }
 
-        public TimingModel Value
+        public PitchModel Value
         {
             get => _value;
             set
             {
                 _value = value;
-                bool machine = value == TimingModel.Machine1974;
-                text = machine ? "MOTOR 1974" : "MOTOR PATCH";
+                bool machine = value == PitchModel.Machine1974;
+                text = machine ? "ALTURES 1974" : "ALTURES PATCH";
                 style.color = machine ? ConfigView.Paper : ConfigView.Ink;
                 style.backgroundColor = machine ? ConfigView.HelpRed : ConfigView.Paper;
                 var edge = new StyleColor(ConfigView.InkEdge);
