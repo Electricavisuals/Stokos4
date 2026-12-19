@@ -16,7 +16,7 @@ Font: *Vol Ad Libitum*, IUA-UPF (`http://www.iua.upf.edu/formats/formats1/d10et.
 > Fou presentat al públic en el Festival Internacional de Música de Barcelona de l'any 1976, en el que fou el primer concert de Phonos.
 
 ## 2. Josep Manuel Berenguer ("Elmer"), correu a l'Albert, 28-11-2013
-Font: `E:\FEINES\Stokos-4_Virtual\Mail de JM.Berenguer Stokos-4.pdf`. Berenguer (Barcelona, 1955) és compositor i artista intermèdia: dirigeix l'Orquestra del Caos i l'arxiu Sonoscop, va dirigir el festival Música 13 i és del patronat de la Fundació Phonos. No hi va treballar; en Gabriel Brnčić els el va ensenyar, i aleshores un dels quatre mòduls ja no funcionava.
+Font: `E:\FEINES\Stokos-4_Virtual\Mail de JM.Berenguer Stokos-4.pdf`. Berenguer (Barcelona, 1955) és compositor i artista intermèdia: dirigeix l'Orquestra del Caos i l'arxiu Sonoscop, va dirigir el festival Música 13 i és del patronat de la Fundació Phonos. Com a font: fiable per a la idea (un registre de desplaçament amb XOR per a les alçades, com als esquemes), però ell mateix diu que no hi va treballar ni en coneixia l'electrònica. El seu "mot de 5 bits" probablement ve dels xips 7496 (registres de 5 bits) amb què els esquemes fan el registre de 20 bits. No hi va treballar; en Gabriel Brnčić els el va ensenyar, i aleshores un dels quatre mòduls ja no funcionava.
 
 > Tot el que sé es que el sistema tenia diversos controls que regulaven 1. El domini de la funció del control d'alçades en el que s'aplicava el comportament de la subrutina pseudoaleatòria. 2. El temps de relaxació de les envolupants d'amplitud de les notes. 3. La densitat de la generació d'altures. 4. No estic segur, però podria haver-hi un darrer control sobre la densitat espectral dels sons generats.
 >
@@ -134,6 +134,9 @@ L'Albert diu que sí a fer les galetes com als esquemes (`Docs/esquemes-1974.md`
 - Les **frases** (soltes, ràfegues i silencis, §6) es queden a sobre, només a les densitats: l'Albert les va trobar interessants. Es poden treure amb `Singularity` = 0.
 - PROVISIONAL (els esquemes no ho diuen): quins bits del registre són A, B i C (els 0, 1 i 2), la realimentació (bits 20 i 17) i quin mòdul segueix KN.
 - L'interruptor "segueix el mòdul 1" (m2-m4) continua manant per sobre de la galeta.
+- El mòdul 1 és el mestre: només els mòduls 2-4 tenen l'interruptor (confirmat per l'Albert, 2026-12-19). La posició que vol dir "segueix" no se sap: l'app fa esquerra = segueix (PROVISIONAL).
+- Comprovat de punta a punta (panell → motor, 2026-12-19): les densitats C-G donen 41, 48, 59, 77 i 88 % dels tics; R1-R4 i l'interruptor esclau segueixen el mòdul que toca.
+- Parany: a l'arrencada el mòdul 4 segueix el mòdul 1. Si la galeta del mòdul 1 és a KN (les notes del 4), cadascun espera l'altre i el mòdul 1 queda mut. És la lògica de la màquina, no una avaria.
 - Estat inicial: les galetes de m1, m2 i m4 són a la posició 3 (D, la meitat dels tics, igual que abans). La de m3 és a l'11: ara segueix les notes del mòdul 2.
 - S'ha tret la taula de probabilitats n/32 (`TickProbability32`).
 
