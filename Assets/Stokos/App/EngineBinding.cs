@@ -101,8 +101,8 @@ namespace Stokos.App
                     m.Relaxation = (float)KnobToRelaxation(value);
                     break;
                 case ControlRole.ClockMultiplier:
-                    // Right = slow (÷1), left = fast (÷10 on module 1, ÷20 on 2-4), as in the patch.
-                    m.Divider = value >= 0.5f ? 1f : def.module == 1 ? 10f : 20f;
+                    // Right = slow (÷1), left = fast (÷185 on every module, the 1974 capacitors; Albert 2026-12-19).
+                    m.Divider = value >= 0.5f ? 1f : StokosModule.FastDivider;
                     break;
                 case ControlRole.Waveform:
                     // PROVISIONAL (control-map §7.4): left = sine, centre = triangle, right = square.

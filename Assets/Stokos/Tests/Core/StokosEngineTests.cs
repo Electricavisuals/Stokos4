@@ -172,6 +172,25 @@ namespace Stokos.Core.Tests
         }
 
         [Test]
+        public void FastClockIs185TimesFasterDownToAudioRate()
+        {
+            int Sounds(float clock, float divider, int samples)
+            {
+                var m = Machine(15, 1f);
+                m.Clock = clock;
+                m.Divider = divider;
+                int n = 0;
+                for (int i = 0; i < samples; i++) { m.Step(null); if (m.PitchTicked) n++; }
+                return n;
+            }
+            // x = 1: 50 ms slow, 50/185 ms fast.
+            Assert.AreEqual(20, Sounds(1f, 1f, SampleRate), 1);
+            Assert.AreEqual(3700, Sounds(1f, StokosModule.FastDivider, SampleRate), 40);
+            // Fastest: one tick each MinTickMs (0.2 ms = 5000 a second).
+            Assert.AreEqual(5000, Sounds(0.01f, StokosModule.FastDivider, SampleRate), 50);
+        }
+
+        [Test]
         public void Machine1974FullProbabilityIsRegularAndZeroIsSilent()
         {
             var m = Machine(12, 1f);

@@ -127,16 +127,16 @@ Els dos valors inicials **no coincideixen**: l'app antiga mostrava la foto però
 | 52 | R_SWITCH_003 | rotatiu 12 pos. | m3 | Galeta: preset de temps (val1, val3..val6) | 0..11 | pos. 11 (330°) | preset 10 | OK (posició UI ≠ preset inicial) |
 | 53 | R_SWITCH_004 | rotatiu 12 pos. | m4 | Galeta: preset de temps (val1, val3..val6) | 0..11 | pos. 7 (210°) | preset 10 | OK (posició UI ≠ preset inicial) |
 | 54 | SWITCH_001 | switch 2 pos. | m1 | Doc.: rellotge *slave* de m1 → a m1 no té sentit | 0/1 | dreta (1) | — | **No connectat**: ? |
-| 55 | SWITCH_002 | switch 2 pos. | m1 | Velocitat ràpida/lenta: 1 = ÷1 (lenta), 0 = ÷10 (ràpida) | 0/1 | dreta (1) | 1 (el Java el força) | OK |
+| 55 | SWITCH_002 | switch 2 pos. | m1 | Velocitat ràpida/lenta: 1 = ÷1 (lenta), 0 = ÷185 (ràpida) | 0/1 | dreta (1) | 1 (el Java el força) | OK |
 | 56 | SWITCH_003 | switch 3 pos. | m1 | Doc.: **forma d'ona** | 0/1/2 | dreta (1) | sinus (fix) | **No connectat** |
 | 57 | SWITCH_004 | switch 2 pos. | m2 | Doc.: rellotge *slave* de m1 | 0/1 | esquerra (0) | — | **No connectat** (el patch usa SWITCH_006) |
-| 58 | SWITCH_005 | switch 2 pos. | m2 | Velocitat ràpida/lenta: 1 = ÷1, 0 = ÷20 | 0/1 | esquerra (0) | 1 (el Java el força) | OK |
+| 58 | SWITCH_005 | switch 2 pos. | m2 | Velocitat ràpida/lenta: 1 = ÷1, 0 = ÷185 | 0/1 | esquerra (0) | 1 (el Java el força) | OK |
 | 59 | SWITCH_006 | switch 3 pos. | m2 | Patch: sincronia amb m1 (0 = segueix m1, 1 = intern). Doc.: forma d'ona | 0/1/2 | esquerra (0) | 1 (intern) | Conflicte patch ↔ doc.; global |
 | 60 | SWITCH_007 | switch 2 pos. | m3 | Doc.: rellotge *slave* de m1 | 0/1 | dreta (1) | — | **No connectat** |
-| 61 | SWITCH_008 | switch 2 pos. | m3 | Velocitat ràpida/lenta: 1 = ÷1, 0 = ÷20 | 0/1 | dreta (1) | 0 (÷20) | OK |
+| 61 | SWITCH_008 | switch 2 pos. | m3 | Velocitat ràpida/lenta: 1 = ÷1, 0 = ÷185 | 0/1 | dreta (1) | 0 (÷20) | OK |
 | 62 | SWITCH_009 | switch 3 pos. | m3 | Patch: sincronia amb m1. Doc.: forma d'ona | 0/1/2 | esquerra (0) | 1 (intern) | Conflicte patch ↔ doc.; global |
 | 63 | SWITCH_010 | switch 2 pos. | m4 | Doc.: rellotge *slave* de m1 (a la foto: "?") | 0/1 | esquerra (0) | — | **No connectat** |
-| 64 | SWITCH_011 | switch 2 pos. | m4 | Velocitat ràpida/lenta: 1 = ÷1, 0 = ÷20 | 0/1 | esquerra (0) | 0 (÷20) | OK |
+| 64 | SWITCH_011 | switch 2 pos. | m4 | Velocitat ràpida/lenta: 1 = ÷1, 0 = ÷185 | 0/1 | esquerra (0) | 0 (÷20) | OK |
 | 65 | SWITCH_012 | switch 3 pos. | m4 | Patch: sincronia amb m1. Doc.: forma d'ona | 0/1/2 | dreta (1) | 1 (intern) | Conflicte patch ↔ doc.; global |
 | 66 | KNOB_001 | knob | m1 | Doc.: temps d'envolupant / llargada de les notes | ? | 115° (0.98) | — | **No connectat** |
 | 67 | KNOB_002 | knob | m1 | Rellotge del mòdul (velocitat de seqüència) → `Reloj` | 0.001..50 (slider del patch) | -55° (0.27) | val1 del preset | OK (l'app antiga enviava ≈0,5..2 per la Y absoluta) |
@@ -235,7 +235,7 @@ Les marcades amb ★ bloquegen la fase 4 (nucli C#).
    - sentit horari = més ràpid ("velocitat");
    - Reloj logarítmic de 50 (−120°) a 0,01 (+120°);
    - quan la galeta canvia Reloj, el knob gira per mostrar-ho.
-8. **Divisor ràpid**: el patch té ÷10 a m1 i ÷20 a m2–m4. Proposo mantenir-ho com al patch.
+8. **Divisor ràpid**: el patch té ÷10 a m1 i ÷20 a m2–m4. **Decidit (Albert, 2026-12-19): ÷185 a tots els mòduls, com la màquina** (condensador de 5 µF o 27 nF al rellotge, `Docs/esquemes-1974.md`). El tic més curt és de 0,2 ms (5.000 per segon, ritme d'àudio): a aquesta velocitat les notes es tornen un timbre.
 9. **Llavor**: data i hora en arrencar (la intenció de `TimeSeed`), amb una llavor fixa opcional per als tests. BANG torna a sortejar.
 10. **Freqüència**: Hz enters (com `random`) o contínua. Proposo contínua; la diferència és inaudible.
 11. **Mescla**: mantenir els volums 15/127 i 20/127 i afegir un limitador suau al màster (a l'Android antic hi havia queixes de distorsió).

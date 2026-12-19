@@ -59,8 +59,10 @@ namespace Stokos.Core
         public volatile float Width = 0.5f;
         /// <summary>Module clock "Reloj" (time multiplier before the divider).</summary>
         public volatile float Clock = 7f;
-        /// <summary>Clock divider: 1 (slow) or 10 / 20 (fast).</summary>
+        /// <summary>Clock divider: 1 (slow) or <see cref="FastDivider"/> (fast).</summary>
         public volatile float Divider = 1f;
+        /// <summary>1974 slow/fast switch: the clock capacitor goes from 5 µF to 27 nF (Docs/esquemes-1974.md).</summary>
+        public const float FastDivider = 185f;
         public volatile int Shape = (int)Waveform.Sine;
         /// <summary><see cref="PitchModel"/> as int.</summary>
         public volatile int Pitch = (int)PitchModel.Patch;
@@ -100,7 +102,8 @@ namespace Stokos.Core
         public const double BurstStart = 1.0 / 12, RestStart = 1.0 / 10;
         /// <summary>Per tick: chance to end a burst (mean 4 ticks) / a rest (mean 12 ticks).</summary>
         public const double BurstEnd = 1.0 / 4, RestEnd = 1.0 / 12;
-        public const double MinTickMs = 2.0;
+        /// <summary>Shortest tick: the 1974 fast clock reaches ~0.2 ms (UJT with 27 nF), audio rate.</summary>
+        public const double MinTickMs = 0.2;
         public const double AttackSeconds = 0.002;
         /// <summary>Module audible (mute toggle on).</summary>
         public volatile bool Enabled;
