@@ -79,9 +79,16 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 ### Final del dia
 - La teva **textura nova de l'ajuda** (`help.png`) i la versió d'Android 10 → commit "EL PENI FINAL 2026" (`ecce181`), pujat.
 
+## 2026-12-22: zoom per mòdul
+- Connectat el Unity MCP (calia fer login).
+- Demanat: al mòbil tot és massa petit. Ara, a les skins foto i neta, **un toc sobre un mòdul l'amplia** (animació suau) fins a tota l'alçada sota la barra, centrat; llavors es pot editar. **Un toc a fora** torna a la vista general. Un sol mòdul alhora; la barra de dalt no es mou. Les skins digitals encara no.
+- A la vista general els controls dels mòduls ja no es mouen amb el dit (només el BANG i la barra).
+- El menú de presets agafa el mòdul ampliat.
+
 ## Pendent
 
 **Per provar al mòbil**
+- El zoom per mòdul: mida, velocitat de l'animació, si molesta no poder tocar res a la vista general.
 - PLAY IN BACKGROUND amb la pantalla apagada.
 - El menú de presets: que surti el teclat per posar el nom.
 - Escoltar les galetes, el rellotge nou i INIT 4.

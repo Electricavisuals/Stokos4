@@ -33,6 +33,14 @@ Hi va haver un botó al centre del panell per comparar models d'alçades (PATCH 
 
 Multitouch: cada dit captura el control que toca (pointerId → control); un segon dit sobre el mateix control s'ignora.
 
+## Zoom per mòdul (2026-12-22, skins foto i neta)
+Al mòbil el panell sencer és massa petit. A les skins **foto** i **neta**:
+- **Vista general:** els controls dels mòduls no es poden tocar. Un toc a la zona d'un mòdul (els seus controls i 24 px al voltant) l'**amplia** amb una animació suau (0,45 s, *ease in-out* cúbic), centrat, fins a omplir tota l'alçada de sota la barra. Només un mòdul alhora.
+- **Ampliat:** només els controls d'aquest mòdul responen. Un toc **fora** del mòdul (els trossos dels altres que queden a la vista, el BANG, la barra fora dels botons o els marges negres) torna a la vista general.
+- La barra de dalt queda fixa i els seus botons funcionen sempre. El menú de presets (P) agafa el mòdul ampliat.
+- En obrir l'ajuda o la pàgina C, o en passar a una skin digital, el zoom es treu de cop. Les skins digitals (vectorial i línia) encara no tenen zoom.
+- Codi: `PanelView` (capa `zoom-layer` dins `zoom-viewport`, `zoom-catcher` per als tocs, `top-band` amb el panell sense ampliar sota la barra).
+
 ## Art generat
 `scripts/build_ui_art.py <arrel> [<ic_launcher.png>]` genera, a partir de les fotos originals:
 - `Art/Panel/topBar.png`: la franja allargada pel centre (cantonades arrodonides intactes), sense els forats dels botons antics i amb els forats nous retallats.

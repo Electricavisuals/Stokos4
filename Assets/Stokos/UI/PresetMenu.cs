@@ -187,6 +187,14 @@ namespace Stokos.UI
             Refresh();
         }
 
+        /// <summary>Makes a module (1..4) the one presets load into and save from.</summary>
+        public void SelectModule(int module)
+        {
+            if (module < 1 || module > _modules.Length || module == _module) return;
+            _module = module;
+            Refresh();
+        }
+
         public void Refresh()
         {
             for (int m = 0; m < _modules.Length; m++) PaintBox(_modules[m], m + 1 == _module);

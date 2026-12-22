@@ -10,7 +10,8 @@ namespace Stokos.UI
     /// drawn over a group (as the help page says). A fader also jumps to the finger when touched.
     /// The path between two pointer events is followed, so a fast sweep does not skip faders.
     /// Strokes may also start in the gaps between faders (handled on the panel element).
-    /// Every finger draws its own stroke.
+    /// Every finger draws its own stroke. Faders that take no touches (picking ignored: a module
+    /// not zoomed in) are left alone.
     /// </summary>
     public sealed class FaderSweep
     {
@@ -38,6 +39,7 @@ namespace Stokos.UI
             foreach (var f in _faders)
             {
                 if (f.resolvedStyle.display == DisplayStyle.None) continue;   // hidden under help or config
+                if (f.pickingMode == PickingMode.Ignore) continue;            // module not zoomed in
                 var z = f.Def.hitZone;
                 float x = f.Def.position.x;
                 float y;
@@ -72,13 +74,20 @@ namespace Stokos.UI
             if (_faders.Count == 0 || _faders[0].resolvedStyle.display == DisplayStyle.None) return;   // a page is open
             var p = ToPanel(e.position);
             bool inGroup = false;
-            foreach (var g in _groups)
-                if (g.width > 0 && g.Contains(p)) { inGroup = true; break; }
+            for (int m = 0; m < _groups.Count && !inGroup; m++)
+                if (_groups[m].width > 0 && _groups[m].Contains(p) && AnyLive(m)) inGroup = true;
             if (!inGroup) return;
             _strokes[e.pointerId] = p;
             _panel.CapturePointer(e.pointerId);
             Stroke(p, p);
             e.StopPropagation();
+        }
+
+        bool AnyLive(int module)
+        {
+            foreach (var f in _faders)
+                if (f.Def.module == module && f.pickingMode == PickingMode.Position) return true;
+            return false;
         }
 
         void OnMove(PointerMoveEvent e)
