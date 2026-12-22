@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using Stokos.Panel;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Stokos.UI
+{
+    /// <summary>
+    /// Module zoom (photo skins). A tap on a module lifts a copy of it out of the panel: a card with
+    /// the photo cut around the module's touch zones (plus a margin), rounded corners and a soft
+    /// shadow, holding live copies of the module's controls. The card grows with an eased animation
+    /// from where the module is to the centre of the area under the top strip, while the rest of the
+    /// panel darkens. A tap on the dark part (anywhere off the card) shrinks it back. One module at a time.
+    /// Sits above the panel and under the top strip, so the strip stays bright and usable.
+    /// </summary>
+    public sealed class ModuleZoom : VisualElement
+    {
+        const float OpenSeconds = 0.42f;
+        const float CloseSeconds = 0.32f;
+        /// <summary>Darkness of the panel under an open card.</summary>
+        const float DimAlpha = 0.72f;
+        /// <summary>Card corner radius and shadow, in card pixels (they grow with the card).</summary>
+        const float Radius = 14f;
+        const float ShadowSpread = 22f;
+        const float ShadowDrop = 6f;
+        const float ShadowAlpha = 0.55f;
+        const int ShadowLayers = 12;
+        static readonly Color EdgeColor = new Color(0f, 0f, 0f, 0.45f);
+        /// <summary>Behind the card's photo: the panel photo has see-through fader slots.</summary>
+        static readonly Color CardBackdrop = new Color32(28, 28, 28, 255);
+
+        readonly PanelState _state;
+        readonly Rect[] _frames;
+        readonly Rect _area;
+        readonly Func<int, ControlElement> _create;
+        readonly VisualElement _dim, _card, _shadow, _clip, _inner;
+        readonly FaderSweep _sweep = new FaderSweep();
+        readonly List<ControlElement> _copies = new List<ControlElement>();
+        readonly Dictionary<int, ControlElement> _byIndex = new Dictionary<int, ControlElement>();
+
+        int _module;                 // module on the card, 0 = none
+        bool _closing;
+        float _t;                    // 0 = in place, 1 = fully open
+        float _fromT, _toT, _start, _seconds;
+        float _scale = 1f;
+        Vector2 _offset;
+        IVisualElementScheduledItem _task;
+
+        /// <summary>The module on the card (also while it opens or closes), or 0.</summary>
+        public int Module => _module;
+
+        /// <summary>True from a tap on a module until its card is back in place.</summary>
+        public bool IsOpen => _module != 0;
+
+        /// <summary>True while the card moves (its controls take no touches then).</summary>
+        public bool Moving { get; private set; }
+
+        /// <summary>Raised when a card has gone back into the panel.</summary>
+        public event Action Closed;
+
+        /// <param name="frames">Card rectangle of each module (1..4), panel pixels.</param>
+        /// <param name="area">Area an open card fits in, centred (panel pixels).</param>
+        /// <param name="create">Makes a new control for a control index.</param>
+        public ModuleZoom(PanelState state, Rect[] frames, Rect area, Func<int, ControlElement> create)
+        {
+            _state = state;
+            _frames = frames;
+            _area = area;
+            _create = create;
+            var size = state.Layout.size;
+            name = "module-zoom";
+            pickingMode = PickingMode.Ignore;
+            style.position = Position.Absolute;
+            style.left = 0;
+            style.top = 0;
+            style.width = size.x;
+            style.height = size.y;
+            style.display = DisplayStyle.None;
+
+            _dim = new VisualElement { name = "zoom-dim", pickingMode = PickingMode.Position };
+            _dim.style.position = Position.Absolute;
+            _dim.style.left = 0;
+            _dim.style.top = 0;
+            _dim.style.width = size.x;
+            _dim.style.height = size.y;
+            _dim.style.backgroundColor = Color.black;
+            _dim.style.opacity = 0f;
+            _dim.RegisterCallback<PointerDownEvent>(e =>
+            {
+                Close();
+                e.StopPropagation();
+            });
+            Add(_dim);
+
+            _card = new VisualElement { name = "zoom-card", pickingMode = PickingMode.Ignore };
+            _card.style.position = Position.Absolute;
+            _card.style.transformOrigin = new TransformOrigin(0, 0);
+            Add(_card);
+
+            _shadow = new VisualElement { name = "zoom-shadow", pickingMode = PickingMode.Ignore };
+            _shadow.style.position = Position.Absolute;
+            _shadow.generateVisualContent += DrawShadow;
+            _card.Add(_shadow);
+
+            _clip = new VisualElement { name = "zoom-clip", pickingMode = PickingMode.Ignore };
+            _clip.style.position = Position.Absolute;
+            _clip.style.left = 0;
+            _clip.style.top = 0;
+            _clip.style.overflow = Overflow.Hidden;
+            _clip.style.backgroundColor = CardBackdrop;
+            _clip.style.borderTopLeftRadius = _clip.style.borderTopRightRadius =
+                _clip.style.borderBottomLeftRadius = _clip.style.borderBottomRightRadius = Radius;
+            _card.Add(_clip);
+
+            // Panel-sized, moved so its panel coordinates line up: the copies sit where the originals do.
+            // Pickable, so a tap on the card between controls does not reach the dark part (and fader
+            // strokes can start there).
+            _inner = new VisualElement { name = "zoom-inner", pickingMode = PickingMode.Position };
+            _inner.style.position = Position.Absolute;
+            _inner.style.width = size.x;
+            _inner.style.height = size.y;
+            _clip.Add(_inner);
+            _sweep.AttachTo(_inner);
+
+            // Thin dark edge over the photo, on the card's rounded outline.
+            var edge = new VisualElement { name = "zoom-edge", pickingMode = PickingMode.Ignore };
+            edge.style.position = Position.Absolute;
+            edge.style.left = edge.style.top = edge.style.right = edge.style.bottom = 0;
+            edge.style.borderTopLeftRadius = edge.style.borderTopRightRadius =
+                edge.style.borderBottomLeftRadius = edge.style.borderBottomRightRadius = Radius;
+            edge.style.borderLeftWidth = edge.style.borderRightWidth =
+                edge.style.borderTopWidth = edge.style.borderBottomWidth = 1.5f;
+            edge.style.borderLeftColor = edge.style.borderRightColor =
+                edge.style.borderTopColor = edge.style.borderBottomColor = EdgeColor;
+            _clip.Add(edge);
+        }
+
+        /// <summary>Lifts a module (1..4) out of the panel onto the card, with the given panel photo.</summary>
+        public void Open(int module, Sprite photo)
+        {
+            if (module < 1 || module >= _frames.Length || _frames[module].width <= 0f) return;
+            if (_module != module)
+            {
+                Clear(resetT: true);
+                _module = module;
+                Build(photo);
+            }
+            _closing = false;
+            style.display = DisplayStyle.Flex;
+            Animate(1f, OpenSeconds);
+        }
+
+        /// <summary>Puts the card back into the panel (at once when <paramref name="animate"/> is false).</summary>
+        public void Close(bool animate = true)
+        {
+            if (_module == 0) return;
+            _closing = true;
+            if (animate && _t > 0f)
+            {
+                Animate(0f, CloseSeconds);
+                return;
+            }
+            _task?.Pause();
+            Finish();
+        }
+
+        /// <summary>Changes the photo on the card (photo &lt;-&gt; clean photo).</summary>
+        public void SetPhoto(Sprite photo)
+        {
+            _inner.style.backgroundImage = photo != null ? new StyleBackground(photo) : new StyleBackground(StyleKeyword.None);
+        }
+
+        /// <summary>Keeps a copy on the card in step with the panel state.</summary>
+        public void Refresh(int index, float value)
+        {
+            if (_byIndex.TryGetValue(index, out var c)) c.Refresh(value);
+        }
+
+        void Build(Sprite photo)
+        {
+            var f = _frames[_module];
+            _card.style.left = f.x;
+            _card.style.top = f.y;
+            _card.style.width = f.width;
+            _card.style.height = f.height;
+            _shadow.style.left = -ShadowSpread;
+            _shadow.style.top = -ShadowSpread;
+            _shadow.style.width = f.width + 2f * ShadowSpread;
+            _shadow.style.height = f.height + 2f * ShadowSpread;
+            _shadow.MarkDirtyRepaint();
+            _clip.style.width = f.width;
+            _clip.style.height = f.height;
+            _inner.style.left = -f.x;
+            _inner.style.top = -f.y;
+            SetPhoto(photo);
+
+            var controls = _state.Layout.controls;
+            for (int i = 0; i < controls.Count; i++)
+            {
+                var def = controls[i];
+                if (def.module != _module || def.kind == ControlKind.Toggle) continue;
+                var c = _create(i);
+                c.pickingMode = PickingMode.Ignore;
+                if (c is FaderControl fader)
+                {
+                    fader.Sweep = _sweep;
+                    _sweep.Add(fader);
+                }
+                _copies.Add(c);
+                _byIndex[i] = c;
+                _inner.Add(c);
+            }
+        }
+
+        void Clear(bool resetT)
+        {
+            foreach (var c in _copies) c.RemoveFromHierarchy();
+            _copies.Clear();
+            _byIndex.Clear();
+            _sweep.Clear();
+            _module = 0;
+            if (resetT) Apply(0f);
+        }
+
+        void Animate(float to, float seconds)
+        {
+            _fromT = _t;
+            _toT = to;
+            _seconds = seconds * Mathf.Abs(to - _t);
+            _start = Time.realtimeSinceStartup;
+            Moving = true;
+            SetLive(false);
+            if (_seconds <= 0f)
+            {
+                Apply(to);
+                Done();
+                return;
+            }
+            if (_task == null) _task = schedule.Execute(Step).Every(16);
+            else _task.Resume();
+        }
+
+        void Step()
+        {
+            float u = Mathf.Clamp01((Time.realtimeSinceStartup - _start) / _seconds);
+            // Opening: ease out (quick lift, soft landing). Closing: ease in-out.
+            float k = _toT > _fromT
+                ? 1f - Mathf.Pow(1f - u, 3f)
+                : (u < 0.5f ? 4f * u * u * u : 1f - Mathf.Pow(-2f * u + 2f, 3f) * 0.5f);
+            Apply(Mathf.Lerp(_fromT, _toT, k));
+            if (u >= 1f)
+            {
+                _task.Pause();
+                Done();
+            }
+        }
+
+        void Done()
+        {
+            Moving = false;
+            if (_closing && _t <= 0f) Finish();
+            else SetLive(true);
+        }
+
+        void Finish()
+        {
+            Moving = false;
+            _closing = false;
+            Clear(resetT: true);
+            style.display = DisplayStyle.None;
+            Closed?.Invoke();
+        }
+
+        void SetLive(bool live)
+        {
+            foreach (var c in _copies) c.pickingMode = live ? PickingMode.Position : PickingMode.Ignore;
+        }
+
+        /// <summary>Places the card between in place (0) and fully open (1).</summary>
+        void Apply(float t)
+        {
+            _t = t;
+            _dim.style.opacity = DimAlpha * t;
+            if (_module == 0)
+            {
+                _scale = 1f;
+                _offset = Vector2.zero;
+            }
+            else
+            {
+                var f = _frames[_module];
+                float s = Mathf.Min(_area.width / f.width, _area.height / f.height);
+                // Open: the card's centre on the area's centre.
+                var open = _area.center - f.position - f.size * (0.5f * s);
+                // Grow geometrically (an even zoom speed); the offset follows so the card moves along
+                // a straight zoom about a fixed point.
+                _scale = Mathf.Pow(s, t);
+                float a = s > 1.0001f ? (_scale - 1f) / (s - 1f) : t;
+                _offset = open * a;
+            }
+            _card.style.scale = new Scale(new Vector3(_scale, _scale, 1f));
+            _card.style.translate = new Translate(_offset.x, _offset.y);
+        }
+
+        void DrawShadow(MeshGenerationContext ctx)
+        {
+            if (_module == 0) return;
+            var f = _frames[_module];
+            var p = ctx.painter2D;
+            float alpha = ShadowAlpha / ShadowLayers;
+            for (int i = 0; i < ShadowLayers; i++)
+            {
+                float grow = ShadowSpread * (1f - (i + 1f) / ShadowLayers);
+                var r = new Rect(ShadowSpread - grow, ShadowSpread - grow + ShadowDrop, f.width + 2f * grow, f.height + 2f * grow);
+                VectorTheme.FillRoundRect(p, r, Radius + grow, new Color(0f, 0f, 0f, alpha));
+            }
+        }
+    }
+}

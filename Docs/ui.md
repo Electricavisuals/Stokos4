@@ -35,11 +35,12 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 
 ## Zoom per mòdul (2026-12-22, skins foto i neta)
 Al mòbil el panell sencer és massa petit. A les skins **foto** i **neta**:
-- **Vista general:** els controls dels mòduls no es poden tocar. Un toc a la zona d'un mòdul (els seus controls i 24 px al voltant) l'**amplia** amb una animació suau (0,45 s, *ease in-out* cúbic), centrat, fins a omplir tota l'alçada de sota la barra. Només un mòdul alhora.
-- **Ampliat:** només els controls d'aquest mòdul responen. Un toc **fora** del mòdul (els trossos dels altres que queden a la vista, el BANG, la barra fora dels botons o els marges negres) torna a la vista general.
-- La barra de dalt queda fixa i els seus botons funcionen sempre. El menú de presets (P) agafa el mòdul ampliat.
-- En obrir l'ajuda o la pàgina C, o en passar a una skin digital, el zoom es treu de cop. Les skins digitals (vectorial i línia) encara no tenen zoom.
-- Codi: `PanelView` (capa `zoom-layer` dins `zoom-viewport`, `zoom-catcher` per als tocs, `top-band` amb el panell sense ampliar sota la barra).
+- **Vista general:** els controls dels mòduls no es poden tocar. Un toc a la zona d'un mòdul (els seus controls i 24 px al voltant) en treu una **targeta**: la foto retallada al voltant de les zones tàctils (+46 px, perquè s'hi vegin les lletres escrites a mà), amb cantonades arrodonides, una vora fosca fina i una ombra suau, i amb còpies vives dels controls del mòdul.
+- La targeta surt del lloc on és el mòdul i creix (0,42 s, *ease out*) fins al centre de la zona de sota la barra, tan gran com hi cap. La resta del panell (no la barra) s'enfosqueix.
+- **Oberta:** només responen els controls de la targeta. Un toc a la part fosca (fora de la targeta) o als marges negres la torna al seu lloc (0,32 s, *ease in-out*). Un sol mòdul alhora.
+- La barra de dalt queda per sobre i els seus botons funcionen sempre. El menú de presets (P) agafa el mòdul de la targeta.
+- En obrir l'ajuda o la pàgina C, o en passar a una skin digital, la targeta es tanca de cop. Les skins digitals encara no tenen zoom.
+- Codi: `ModuleZoom` (vel fosc, targeta, ombra amb Painter2D, còpies dels controls); `PanelView` (zones dels mòduls, `zoom-catcher` per als tocs de la vista general).
 
 ## Art generat
 `scripts/build_ui_art.py <arrel> [<ic_launcher.png>]` genera, a partir de les fotos originals:

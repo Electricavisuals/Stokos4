@@ -33,6 +33,14 @@ namespace Stokos.UI
                                                             Mathf.Max(g.xMax, r.xMax), Mathf.Max(g.yMax, r.yMax));
         }
 
+        /// <summary>Forgets every fader and stroke (the zoom card's copies go away).</summary>
+        public void Clear()
+        {
+            _faders.Clear();
+            _groups.Clear();
+            _strokes.Clear();
+        }
+
         /// <summary>Sets every visible fader the finger passed over going from <paramref name="from"/> to <paramref name="to"/> (panel pixels).</summary>
         public void Stroke(Vector2 from, Vector2 to)
         {

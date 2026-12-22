@@ -84,6 +84,7 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - Demanat: al mòbil tot és massa petit. Ara, a les skins foto i neta, **un toc sobre un mòdul l'amplia** (animació suau) fins a tota l'alçada sota la barra, centrat; llavors es pot editar. **Un toc a fora** torna a la vista general. Un sol mòdul alhora; la barra de dalt no es mou. Les skins digitals encara no.
 - A la vista general els controls dels mòduls ja no es mouen amb el dit (només el BANG i la barra).
 - El menú de presets agafa el mòdul ampliat.
+- Primera versió: ampliava tot el panell. L'Albert la vol més elegant: ara el mòdul surt en una **targeta** (foto retallada al voltant dels controls, cantonades arrodonides, ombra) que creix fins al centre, i la resta del panell s'enfosqueix (menys la barra). Les nanses i la resta no s'amplien.
 
 ## Pendent
 
