@@ -50,6 +50,11 @@ namespace Stokos.UI
         const float ZoneMargin = 24f;
         /// <summary>Zoom card around the module's touch zones, so the hand-written labels show (panel pixels).</summary>
         const float CardMargin = 46f;
+        /// <summary>
+        /// The plate in the panel photo, inside the rack ears, their edge line and shadow (measured on
+        /// hardware.png): zoom cards never take more of the photo than this.
+        /// </summary>
+        static readonly Rect PhotoPlate = Rect.MinMaxRect(176f, 70f, 2490f, 1530f);
         /// <summary>Space kept around an open card (panel pixels).</summary>
         const float ZoomMargin = 22f;
         /// <summary>Finger travel (panel pixels) below which a press on a module is a tap.</summary>
@@ -147,7 +152,9 @@ namespace Stokos.UI
             {
                 if (touch[m].width <= 0f) continue;
                 _moduleZones[m] = Grow(touch[m], ZoneMargin);
-                cards[m] = Grow(touch[m], CardMargin);
+                var card = Grow(touch[m], CardMargin);
+                cards[m] = Rect.MinMaxRect(Mathf.Max(card.xMin, PhotoPlate.xMin), Mathf.Max(card.yMin, PhotoPlate.yMin),
+                                           Mathf.Min(card.xMax, PhotoPlate.xMax), Mathf.Min(card.yMax, PhotoPlate.yMax));
             }
             var area = Rect.MinMaxRect(ZoomMargin, barBottom + ZoomMargin, layout.size.x - ZoomMargin, layout.size.y - ZoomMargin);
             _zoom = new ModuleZoom(state, cards, area, i => Create(state, i));

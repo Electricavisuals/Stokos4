@@ -85,6 +85,7 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - A la vista general els controls dels mòduls ja no es mouen amb el dit (només el BANG i la barra).
 - El menú de presets agafa el mòdul ampliat.
 - Primera versió: ampliava tot el panell. L'Albert la vol més elegant: ara el mòdul surt en una **targeta** (foto retallada al voltant dels controls, cantonades arrodonides, ombra) que creix fins al centre, i la resta del panell s'enfosqueix (menys la barra). Les nanses i la resta no s'amplien.
+- A les targetes dels mòduls de l'esquerra s'hi veia la vora fosca i l'ombra de la nansa de la foto: ara les targetes es retallen dins la placa.
 
 ## Pendent
 

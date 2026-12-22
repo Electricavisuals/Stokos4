@@ -35,7 +35,7 @@ Multitouch: cada dit captura el control que toca (pointerId → control); un seg
 
 ## Zoom per mòdul (2026-12-22, skins foto i neta)
 Al mòbil el panell sencer és massa petit. A les skins **foto** i **neta**:
-- **Vista general:** els controls dels mòduls no es poden tocar. Un toc a la zona d'un mòdul (els seus controls i 24 px al voltant) en treu una **targeta**: la foto retallada al voltant de les zones tàctils (+46 px, perquè s'hi vegin les lletres escrites a mà), amb cantonades arrodonides, una vora fosca fina i una ombra suau, i amb còpies vives dels controls del mòdul.
+- **Vista general:** els controls dels mòduls no es poden tocar. Un toc a la zona d'un mòdul (els seus controls i 24 px al voltant) en treu una **targeta**: la foto retallada al voltant de les zones tàctils (+46 px, perquè s'hi vegin les lletres escrites a mà; sense sortir mai de la placa de la foto, x 176-2490, perquè no hi entri l'ombra de les nanses), amb cantonades arrodonides, una vora fosca fina i una ombra suau, i amb còpies vives dels controls del mòdul.
 - La targeta surt del lloc on és el mòdul i creix (0,42 s, *ease out*) fins al centre de la zona de sota la barra, tan gran com hi cap. La resta del panell (no la barra) s'enfosqueix.
 - **Oberta:** només responen els controls de la targeta. Un toc a la part fosca (fora de la targeta) o als marges negres la torna al seu lloc (0,32 s, *ease in-out*). Un sol mòdul alhora.
 - La barra de dalt queda per sobre i els seus botons funcionen sempre. El menú de presets (P) agafa el mòdul de la targeta.
