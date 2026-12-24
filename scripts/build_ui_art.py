@@ -149,7 +149,7 @@ def build_rear(root):
 def copy_icon(root, icon):
     odir = os.path.join(root, "Assets/Stokos/Icon")
     os.makedirs(odir, exist_ok=True)
-    shutil.copyfile(icon, os.path.join(odir, "ic_launcher.png"))
+    shutil.copyfile(icon, os.path.join(root, "ArtSource/Icon/ic_launcher.png"))
     print("ic_launcher.png", Image.open(icon).size)
 
 

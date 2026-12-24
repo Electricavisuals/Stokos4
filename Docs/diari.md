@@ -108,6 +108,12 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 
 ### Ajuda i menús amb la mateixa estètica
 - Demanat: que l'ajuda i els menús siguin com el panell nou, i el groc dels cartells en **gris blavós**. Fet: ajuda en alumini amb els cartells gris blavós (textos, foto i logos iguals), Config i Presets del mateix color, i el marc de la pàgina C en alumini.
+- Commit "ESTETICA ALUMINI", pujat a GitHub.
+- Demanat: la **icona** també en alumini, i els **paperets enganxats** al panell més blanquets. Fet: icona, fons i bàner nous; els cinc paperets, de color paper blanc vell, amb les lletres i les taques.
+- Demanat: les ralles de llapis massa groguenques i el vermell massa estrident. Fet, al panell i a la icona: llapis en gris grafit i vermell una mica més apagat.
+- Demanat: l'`ic_launcher` també en alumini, i els cartells de l'ajuda no tan blaus: un **blanc amb un toc, mai absolut**. Fet, i el mateix blanc trencat a Config i Presets.
+- Els cartells en blanc quedaven massa cremats: ara són d'un gris de paper vell, amb un toc just de crema (ajuda, Config i Presets).
+- Els **paperets del panell** també quedaven cremats: ara són del gris de paper vell. I el **BANG**, daurat, ara és gairebé d'alumini (també a l'ajuda).
 - Següent pas, quan l'Albert ho digui (primer compila): **només al panell**, un reflex molt difús i tènue que es mogui amb el gir del telèfon. És una prova.
 
 ## Pendent

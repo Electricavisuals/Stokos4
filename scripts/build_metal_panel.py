@@ -7,7 +7,8 @@ Reads the cream originals in ArtSource/Panel (hardware, hardwareclean, topBar) a
 aluminium ones with the same names in Assets/Stokos/Art/Panel (or the output folder). The photo is split into the cream sheet's colour and what is on it
 (ink, screws, slots, shadows = darker than the sheet); the paper-like bump is smoothed away and
 the rest is laid over a new sheet: neutral aluminium, fine horizontal brushing and wide, soft
-reflections. Coloured things (tape, red ink, brass) keep their own colour.
+reflections. The brass nut of the BANG goes most of the way to aluminium; pencil turns to
+graphite grey and the red ink is a little calmer (calm_ink); the glued paper labels get whiter.
 strength: 1 = default, 0 = flat aluminium, more = livelier reflections.
 """
 import os
@@ -20,6 +21,13 @@ CREAM = np.array([225., 214., 201.])      # lit sheet in the photo, RGB
 ALU = np.array([196., 197., 197.])        # aluminium at reflection 1.0, neutral
 PLATE = (160, 64, 2506, 1536)             # x0, y0, x1, y1 of the front sheet (between the handles)
 HANDLE_CURVE, HANDLE_LIGHT = 0.44, 1.0   # lower curve = lighter shadows on the handles
+PAPER = np.array([205., 201., 189.])      # the glued labels: greyish old paper, near the help's cards
+# Labels in hardware.png (x0, y0, x1, y1): "3", the three wide ones, "4".
+LABELS = [(1998, 78, 2067, 147), (1817, 756, 1974, 826), (702, 759, 859, 837), (2050, 766, 2150, 833), (2028, 907, 2106, 993)]
+PENCIL_COLOUR = 0.10                      # how much of the yellowish tint the pencil marks keep
+RED_COLOUR, RED_LIGHT = 0.76, 0.94        # saturation and lightness of the red ink
+BRASS = (1285, 1135, 1385, 1255)          # the nut of the BANG
+BRASS_COLOUR, BRASS_LIGHT = 0.13, 1.30    # what is left of its gold, and how much lighter it gets
 HANDLE_SHINE = 1.0                        # gleam of the handles' outer parts
 
 
@@ -67,6 +75,52 @@ def flatten(lum, sx=9, sy=9, small=5, large=13):
     return low + (lum - low) * keep
 
 
+def silver(img):
+    """Brass to nearly aluminium: little of the gold left, lighter, blacks kept."""
+    grey = img.mean(axis=2, keepdims=True)
+    out = (grey + (img - grey) * BRASS_COLOUR) * BRASS_LIGHT
+    return np.where(out > 190, 190 + (out - 190) * 0.5, out)
+
+
+def calm_ink(img, brass=None):
+    """Hand-made marks: yellow-brown pencil to graphite, red a little less strident."""
+    red = smoothstep(35, 80, img[..., 0] - img[..., 1])[..., None]
+    grey = img.mean(axis=2, keepdims=True)
+    pencil = grey * np.array([0.98, 1.0, 1.02]) + (img - grey) * PENCIL_COLOUR
+    calmer = (grey + (img - grey) * RED_COLOUR) * RED_LIGHT
+    out = pencil * (1 - red) + calmer * red
+    if brass is not None:
+        x0, y0, x1, y1 = brass
+        out[y0:y1, x0:x1] = silver(img[y0:y1, x0:x1])
+    return out
+
+
+def whiten_labels(img):
+    """Paper mask and its new colour: the yellowed labels go to PAPER, keeping writing, stains and edges."""
+    h, w = img.shape[:2]
+    mask = np.zeros((h, w), np.float32)
+    white = np.zeros_like(img)
+    for x0, y0, x1, y1 in LABELS:
+        a = cv2.bilateralFilter(img[y0:y1, x0:x1], 0, 22, 1.5)      # palette dither
+        yellow = ((a[..., 0] - a[..., 2] > 38) & (a[..., 0] - a[..., 1] < 50) & (a[..., 0] > 95)).astype(np.uint8)
+        yellow = cv2.morphologyEx(yellow, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        found = cv2.findContours(yellow, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]
+        if not found:
+            continue
+        shape = max(found, key=cv2.contourArea)
+        if cv2.contourArea(shape) < 1500:
+            continue                                   # hardwareclean has no labels
+        m = np.zeros(yellow.shape, np.uint8)
+        cv2.drawContours(m, [shape], -1, 1, -1)
+        m = cv2.dilate(m, np.ones((3, 3), np.uint8))
+        base = np.median(a[yellow > 0], axis=0)
+        tone = np.clip(a.mean(axis=2, keepdims=True) / base.mean(), 0, 1.06)
+        tint = a / np.maximum(a.mean(axis=2, keepdims=True), 1) / (base / base.mean())    # stains, ink hue
+        white[y0:y1, x0:x1] = PAPER * tone * (0.5 + 0.5 * np.clip(tint, 0.8, 1.03))
+        mask[y0:y1, x0:x1] = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.6)
+    return mask[..., None], white
+
+
 def lift_shadows(lum, plate):
     """Gain that takes most of the heavy occlusion away: the handles' dark inner faces and the
     shadow they cast on the sheet. Some shading stays, so the handles keep their volume."""
@@ -90,7 +144,7 @@ def lift_shadows(lum, plate):
     return gain.astype(np.float32)
 
 
-def convert(rgba, strength, rng, plate=None):
+def convert(rgba, strength, rng, plate=None, labels=True):
     img = rgba[..., :3].astype(np.float32)
     h, w = img.shape[:2]
     # Edge-preserving: takes the paper bump and the palette dither away, leaves ink and edges.
@@ -143,7 +197,11 @@ def convert(rgba, strength, rng, plate=None):
     out = ALU * (tone * light)[..., None]
     # Bright parts mirror a warm room, dark parts the cool one.
     out += (np.clip(light - 1, -0.2, 0.2) * sheet)[..., None] * np.array([14., 4., -10.])
-    out = out * (1 - coloured[..., None]) + smooth * coloured[..., None]
+    ink = calm_ink(smooth, BRASS if plate is not None else None) if labels else smooth
+    out = out * (1 - coloured[..., None]) + ink * coloured[..., None]
+    if plate is not None and labels:
+        m, white = whiten_labels(img)
+        out = out * (1 - m) + white * m
     # Dither: 8 bits band on such slow gradients.
     out += rng.uniform(-0.5, 0.5, out.shape)
     res = rgba.copy()
@@ -168,6 +226,14 @@ def main():
         res = convert(load(os.path.join(art, name + ".png")), strength, rng, plate)
         Image.fromarray(res).save(os.path.join(out, name + ".png"))
         print(name, res.shape)
+    if len(sys.argv) <= 2:
+        # The BANG's sprites: the nut's middle and its lever.
+        for name in ("Bang", "BangOn"):
+            a = load(os.path.join(root, "ArtSource", "Bang", name + ".png"))
+            rgb = a[..., :3].astype(np.float32)
+            red = smoothstep(35, 80, rgb[..., 0] - rgb[..., 1])[..., None]      # a lit part stays lit
+            a[..., :3] = np.clip(silver(rgb) * (1 - red) + rgb * red + 0.5, 0, 255).astype(np.uint8)
+            Image.fromarray(a).save(os.path.join(root, "Assets", "Stokos", "Art", "Controls", "Bang", name + ".png"))
 
 
 if __name__ == "__main__":

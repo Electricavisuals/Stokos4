@@ -22,10 +22,10 @@ Hi va haver un botó al centre del panell per comparar models d'alçades (PATCH 
 
 ## Panell d'alumini (2026-12-24)
 Les skins foto i neta fan servir una versió en alumini del panell i de la barra. Els originals en crema són a `ArtSource/` (fora de l'app); les imatges d'`Assets/Stokos/Art` es generen a partir d'ells:
-- `scripts/build_metal_panel.py <projecte>`: `hardware.png`, `hardwareclean.png` i `topBar.png`. Valors per retocar: `ALU` (to), `HANDLE_CURVE` (ombra de les nanses), `HANDLE_SHINE` (brillantor de les nanses) i `strength` (reflexos).
+- `scripts/build_metal_panel.py <projecte>`: `hardware.png`, `hardwareclean.png` i `topBar.png`. Valors per retocar: `ALU` (to), `PAPER` (color dels paperets enganxats), `BRASS_COLOUR` (daurat que li queda al BANG), `HANDLE_CURVE` (ombra de les nanses), `HANDLE_SHINE` (brillantor de les nanses) i `strength` (reflexos).
 - `scripts/build_lit_buttons.py <projecte>`: botons encesos amb halo (`HALO`), sobre un quadrat de 180 px amb el botó al centre. `ToggleControl` dona a cada imatge la seva mida real.
-- `scripts/build_metal_help.py <projecte>`: `help.png` (panell en alumini, cartells grocs a gris blavós `CARD` = 192, 204, 217) i el marc de `rearPanel.png`.
-- `ConfigView.Paper` (fons dels panells de Config i Presets) és el mateix gris blavós dels cartells de l'ajuda.
+- `scripts/build_metal_help.py <projecte>`: `help.png` (panell en alumini, cartells grocs a gris de paper vell `CARD` = 216, 213, 203) i el marc de `rearPanel.png`.
+- `ConfigView.Paper` (fons dels panells de Config i Presets) és el mateix gris de paper vell dels cartells de l'ajuda.
 
 ## Gestos
 | Control | Gest |
@@ -65,9 +65,9 @@ Al telèfon el panell sencer és massa petit. **Només als telèfons**, a les qu
 - El botó C (Config) és directament el sprite "C" original.
 - `Art/Panel/topBar.png`: tapa els tres forats amples amb franja neta i hi obre forats quadrats (còpia del forat del botó "1") a x 706, 857 i 1965 del panell. Es pot tornar a executar: sempre parteix de les columnes netes de la franja.
 - `Art/Rear/rearPanel.png`: el darrere de la màquina renderitzat amb l'estètica del frontal (`scripts/build_rear_render.py`, 2670×1600): perfils blancs mats, placa de xapa zincada bicromatada i envellida (tornassolat a baix, oxidació, ratllades), cargols de cap pla, les quatre sortides amb els números 3 4 1 2 traçats a mà amb retolador, DIN, passacables i interruptor, amb posicions i mides preses de la foto DSC_9934. Els centres dels jacks han de coincidir amb `ConfigView.Jacks`.
-- `Icon/ic_launcher.png`: icona de l'app antiga (144×144, `drawable-xxhdpi`). La de 512 px de l'original és a `KeyStore\` i no es copia (regla del projecte).
-- `Icon/Adaptive/{back,fore,mono}_<mida>.png`: icona adaptativa d'Android, una per mida (432, 324, 216, 162, 108, 81 px = 108 dp a cada densitat), feta per `scripts/build_icon.py` a partir de `Icon/icon-1024.png`, el màster de 1024 px de la icona original, copiat de `E:\FEINES\Stokos-4_Virtual\RENDER\ICONS\`, on hi ha totes les mides (36-1024) i els PSD. També és la icona per defecte. Hi ha tres capes, i Unity 6.7 les demana totes tres:
-  - fons: el crema del panell amb gra raspallat;
+- `Icon/ic_launcher.png`: la icona a 144×144 (`drawable-xxhdpi`), en alumini des del 2026-12-24 (`build_icon.py`); l'antiga és a `ArtSource/Icon/`. La de 512 px de l'original és a `KeyStore\` i no es copia (regla del projecte).
+- `Icon/Adaptive/{back,fore,mono}_<mida>.png`: icona adaptativa d'Android, una per mida (432, 324, 216, 162, 108, 81 px = 108 dp a cada densitat), feta per `scripts/build_icon.py` a partir d'`ArtSource/Icon/icon-1024.png` (des del 2026-12-24 també en fa la versió d'alumini, `Icon/icon-1024.png`), el màster de 1024 px de la icona original, copiat de `E:\FEINES\Stokos-4_Virtual\RENDER\ICONS\`, on hi ha totes les mides (36-1024) i els PSD. També és la icona per defecte. Hi ha tres capes, i Unity 6.7 les demana totes tres:
+  - fons: alumini raspallat, amb un reflex suau que continua a la icona;
   - primer pla: la icona a 58 dp, dins la zona segura, amb la vora esvaïda perquè es fongui amb el fons; cap màscara (cercle, squircle) talla els faders ni l'"R2";
   - monocrom: silueta blanca de tot el que és més fosc que el panell, per a les icones temàtiques d'Android 13+.
   A Unity 6.7 les icones legacy i round d'Android són obsoletes; només hi ha l'adaptativa.

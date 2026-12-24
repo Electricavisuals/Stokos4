@@ -3,7 +3,7 @@
 Usage: python scripts/build_metal_help.py <project root> [<output.png>]
 
 Reads ArtSource/Panel/help.png (Albert's cream and yellow one). The panel in it goes through
-build_metal_panel.convert; the yellow cards turn blue-grey (CARD, the same as ConfigView.Paper) by
+build_metal_panel.convert; the yellow cards turn old-paper grey (CARD, the same as ConfigView.Paper) by
 un-mixing the yellow, so letters, logos and their smooth edges stay as they are; the brown ground
 turns into the app's backdrop. The frame of the rear panel (configuration page) turns into aluminium too.
 """
@@ -17,11 +17,12 @@ from PIL import Image
 import build_metal_panel as metal
 
 YELLOW = np.array([239., 233., 177.])
-CARD = np.array([192., 204., 217.])
+CARD = np.array([216., 213., 203.])        # greyish old paper, a hint of cream
 BACKDROP = 28
 LOGO = (1810, 1130, 2070, 1200)                       # telenoika: orange, has yellow in it
 ORANGE_B = 33.
 KEEP = [((846, 690), 74), ((851, 976), 74), ((852, 1140), 70)]   # knobs: centre, radius
+BANG = ((539, 1068), 34)                              # its brass nut: centre, radius
 THUMB = (1234, 155, 1625, 403)                        # little picture of the four modules
 
 
@@ -67,7 +68,7 @@ def main():
     share[y0:y1, x0:x1] = np.clip((b[y0:y1, x0:x1] - ORANGE_B) / (YELLOW[2] - ORANGE_B), 0, 1)
     card = img + share[..., None] * (CARD - YELLOW)
 
-    panel = metal.convert(src, 1.0, np.random.default_rng(1974), metal.PLATE)[..., :3].astype(np.float32)
+    panel = metal.convert(src, 1.0, np.random.default_rng(1974), metal.PLATE, labels=False)[..., :3].astype(np.float32)
     plain = img.mean(axis=2, keepdims=True) * metal.ALU / metal.CREAM.mean()   # recoloured only, all its detail
     red = metal.smoothstep(60, 110, r - g)[..., None]
     plain = plain * (1 - red) + img * red
@@ -78,6 +79,11 @@ def main():
     soft[y0:y1, x0:x1] = 1
     soft = cv2.GaussianBlur(soft, (0, 0), 1.5)[..., None]
     panel = panel * (1 - soft) + plain * soft
+
+    nut = np.zeros((h, w), np.float32)
+    cv2.circle(nut, BANG[0], BANG[1], 1.0, -1)
+    nut = cv2.GaussianBlur(nut, (0, 0), 1.0)[..., None] * (1 - red)
+    panel = panel * (1 - nut) + metal.silver(panel) * nut
 
     # The handles and the outline are those of the panel photo (same geometry); the ground is the app's.
     front = metal.convert(metal.load(os.path.join(root, "ArtSource/Panel/hardware.png")), 1.0,
