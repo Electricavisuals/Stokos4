@@ -11,7 +11,7 @@ namespace Stokos.UI
     /// the photo (or, in the vector skins, the plain plate) cut around the module's touch zones (plus a
     /// margin), rounded corners and a soft shadow, holding live copies of the module's controls. The card grows with an eased animation
     /// from where the module is to the centre of the area under the top strip, while the rest of the
-    /// panel darkens. A tap on the dark part (anywhere off the card) shrinks it back. One module at a time.
+    /// panel darkens. A tap anywhere that is not a control (on the card or off it) shrinks it back. One module at a time.
     /// Sits above the panel and under the top strip, so the strip stays bright and usable.
     /// </summary>
     public sealed class ModuleZoom : VisualElement
@@ -52,6 +52,11 @@ namespace Stokos.UI
         float _scale = 1f;
         Vector2 _offset;
         IVisualElementScheduledItem _task;
+
+        /// <summary>Finger travel (panel pixels) under which a press between the controls is a tap.</summary>
+        const float GapTapSlop = 12f;
+        int _gapPointer = -1;        // finger pressing between the controls, or -1
+        Vector2 _gapDown;
 
         /// <summary>The module on the card (also while it opens or closes), or 0.</summary>
         public int Module => _module;
@@ -124,13 +129,17 @@ namespace Stokos.UI
             _card.Add(_clip);
 
             // Panel-sized, moved so its panel coordinates line up: the copies sit where the originals do.
-            // Pickable, so a tap on the card between controls does not reach the dark part (and fader
-            // strokes can start there).
+            // Pickable: fader strokes can start between the controls, and a tap there closes the card.
             _inner = new VisualElement { name = "zoom-inner", pickingMode = PickingMode.Position };
             _inner.style.position = Position.Absolute;
             _inner.style.width = size.x;
             _inner.style.height = size.y;
             _clip.Add(_inner);
+            // Before the sweep's callbacks: they release the finger on pointer up.
+            _inner.RegisterCallback<PointerDownEvent>(OnGapDown);
+            _inner.RegisterCallback<PointerMoveEvent>(OnGapMove);
+            _inner.RegisterCallback<PointerUpEvent>(OnGapUp);
+            _inner.RegisterCallback<PointerCancelEvent>(e => { if (e.pointerId == _gapPointer) _gapPointer = -1; });
             _sweep.AttachTo(_inner);
 
             // Thin edge over the photo or plate, on the card's rounded outline.
@@ -152,6 +161,33 @@ namespace Stokos.UI
             _clip.Add(_number);
             SetSkin(null, false, false);
         }
+
+        // A tap on the card that hits no control (controls keep their own presses) puts the card back.
+        // A finger that slides is a fader stroke, not a tap; nothing closes while another finger holds a control.
+        void OnGapDown(PointerDownEvent e)
+        {
+            if (e.pointerId == PointerId.mousePointerId && e.button != 0) return;
+            if (Moving || _gapPointer != -1 && _gapPointer != e.pointerId) { _gapPointer = -1; return; }
+            _gapPointer = e.pointerId;
+            _gapDown = _inner.WorldToLocal(e.position);
+        }
+
+        void OnGapMove(PointerMoveEvent e)
+        {
+            if (e.pointerId == _gapPointer && GapTravel(e.position) > GapTapSlop) _gapPointer = -1;
+        }
+
+        void OnGapUp(PointerUpEvent e)
+        {
+            if (e.pointerId != _gapPointer) return;
+            _gapPointer = -1;
+            if (Moving || GapTravel(e.position) > GapTapSlop) return;
+            foreach (var c in _copies)
+                if (c.Held) return;
+            Close();
+        }
+
+        float GapTravel(Vector3 position) => Vector2.Distance(_inner.WorldToLocal(position), _gapDown);
 
         /// <summary>Lifts a module (1..4) out of the panel onto the card, in the skin of <see cref="SetSkin"/>.</summary>
         public void Open(int module)

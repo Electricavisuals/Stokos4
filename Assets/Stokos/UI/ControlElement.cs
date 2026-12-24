@@ -31,6 +31,10 @@ namespace Stokos.UI
         public bool IsLine { get; private set; }
 
         int _pointerId = -1;
+
+        /// <summary>True while a finger holds the control.</summary>
+        public bool Held => _pointerId != -1;
+
         Vector2 _downPos;
         Vector2 _lastPos;
         bool _moved;

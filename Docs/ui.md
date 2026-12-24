@@ -31,6 +31,8 @@ Hi va haver un botó al centre del panell per comparar models d'alçades (PATCH 
 | Toggle | toc = encès/apagat |
 | BANG | toc; s'il·lumina mentre es prem (mínim 150 ms) |
 
+**Moviment suau** (2026-12-24): el dibuix dels faders i dels knobs va cap al valor amb un *easing* curt (constant de 60 ms, uns 0,2 s en total), a totes les skins i també amb els presets i el BANG. Només és el dibuix: el so canvia a l'instant. Galetes, interruptors i botons no en tenen. Codi: `EasedControl.EaseSeconds`.
+
 Multitouch: cada dit captura el control que toca (pointerId → control); un segon dit sobre el mateix control s'ignora.
 
 ## Zoom per mòdul (2026-12-22; des del 2026-12-24, només telèfons i a totes les skins)
@@ -40,7 +42,7 @@ Al telèfon el panell sencer és massa petit. **Només als telèfons**, a les qu
 - **Vista general:** els controls dels mòduls no es poden tocar. Un toc a la zona d'un mòdul (els seus controls i 24 px al voltant) en treu una **targeta**: la foto retallada al voltant de les zones tàctils (+46 px, perquè s'hi vegin les lletres escrites a mà; sense sortir mai de la placa de la foto, x 176-2490, perquè no hi entri l'ombra de les nanses), amb cantonades arrodonides, una vora fosca fina i una ombra suau, i amb còpies vives dels controls del mòdul.
 - **Toc llarg o arrossegar** (2026-12-24): també amplia, als 0,3 s o de seguida que el dit es mou (20 px). El dit, sense aixecar-lo, continua movent el control que havia tocat (o el més proper, fins a 24 px), de manera relativa: res no canvia fins que es mou, i els altres faders no es toquen. El recorregut es divideix per l'ampliació, perquè el control segueixi el dit a la targeta. Codi: `PanelView.OpenFromPress`, `ControlElement.BeginCarry/Carry`.
 - La targeta surt del lloc on és el mòdul i creix (0,42 s, *ease out*) fins al centre de la zona de sota la barra, tan gran com hi cap. La resta del panell (no la barra) s'enfosqueix.
-- **Oberta:** només responen els controls de la targeta. Un toc a la part fosca (fora de la targeta) o als marges negres la torna al seu lloc (0,32 s, *ease in-out*). Un sol mòdul alhora.
+- **Oberta:** només responen els controls de la targeta. Un toc a qualsevol lloc on no hi hagi cap control (dins la targeta, a la part fosca o als marges negres; 2026-12-24) la torna al seu lloc (0,32 s, *ease in-out*). Un sol mòdul alhora. Dins la targeta, si el dit llisca més de 12 px no és un toc (és un traç de faders) i no tanca; tampoc tanca si un altre dit aguanta un control.
 - La barra de dalt queda per sobre i els seus botons funcionen sempre. El menú de presets (P) agafa el mòdul de la targeta.
 - En obrir l'ajuda o la pàgina C la targeta es tanca de cop. En canviar de skin es queda oberta i canvia d'aspecte.
 - Codi: `ModuleZoom` (vel fosc, targeta, ombra amb Painter2D, còpies dels controls); `PanelView` (zones dels mòduls, `zoom-catcher` per als tocs de la vista general).

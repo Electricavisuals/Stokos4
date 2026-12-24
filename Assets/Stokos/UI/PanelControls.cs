@@ -11,7 +11,7 @@ namespace Stokos.UI
     /// sideways or diagonally sets every fader it passes (draw a curve over the group).
     /// Without one it falls back to a relative drag.
     /// </summary>
-    public sealed class FaderControl : ControlElement
+    public sealed class FaderControl : EasedControl
     {
         readonly VisualElement _cap;
 
@@ -41,13 +41,13 @@ namespace Stokos.UI
         /// <summary>Carried from the overview: this fader only, relative (no jump, no sweep).</summary>
         protected override void OnCarry(Vector2 panelPos, Vector2 delta) => SetValue(Value - delta.y / Travel);
 
-        public override void Refresh(float value) => PlaceSprite(_cap, new Vector2(Def.position.x, CapY(value)));
+        protected override void PlaceSprites() => PlaceSprite(_cap, new Vector2(Def.position.x, CapY(Shown)));
 
         protected override void DrawVector(Painter2D p)
         {
             const float capH = 30f;
             float x = Def.position.x;
-            float capY = CapY(Value);
+            float capY = CapY(Shown);
             var top = Local(x, Def.faderTopY - capH * 0.5f);
             var bottom = Local(x, Def.faderBottomY + capH * 0.5f);
             T.Line(p, top, bottom, T.Slot, 10f);
@@ -68,7 +68,7 @@ namespace Stokos.UI
             var top = Local(x - w * 0.5f, Def.faderTopY - pad);
             var slot = new Rect(top.x, top.y, w, Def.faderBottomY - Def.faderTopY + 2f * pad);
             L.Stroke(p, slot, 9f, L.Faint, 2f);
-            float capY = Local(x, CapY(Value)).y;
+            float capY = Local(x, CapY(Shown)).y;
             float bottom = Local(x, Def.faderBottomY).y;
             var fill = Rect.MinMaxRect(slot.xMin + 5f, capY, slot.xMax - 5f, bottom);
             Color c = Def.role == ControlRole.BandWeight ? L.Red : L.Cream;
@@ -81,7 +81,7 @@ namespace Stokos.UI
     /// Rotary knob. Relative vertical drag (up = clockwise), the value comes from the angle
     /// (the old app sent the finger's absolute Y instead). Base and highlight stay still, the line turns.
     /// </summary>
-    public sealed class KnobControl : ControlElement
+    public sealed class KnobControl : EasedControl
     {
         /// <summary>Degrees per panel pixel of vertical drag.</summary>
         const float DegreesPerPixel = 0.45f;
@@ -103,14 +103,14 @@ namespace Stokos.UI
         protected override void OnDrag(Vector2 panelPos, Vector2 delta) =>
             SetValue(Value + (-delta.y + delta.x * (IsLine ? 1f : 0.5f)) * DegreesPerPixel / Range);
 
-        public override void Refresh(float value) =>
-            _line.style.rotate = new Rotate(new Angle(AngleOf(value), AngleUnit.Degree));
+        protected override void PlaceSprites() =>
+            _line.style.rotate = new Rotate(new Angle(AngleOf(Shown), AngleUnit.Degree));
 
         protected override void DrawVector(Painter2D p)
         {
             var c = Local(Def.position);
             float r = Mathf.Min(Def.hitZone.width, Def.hitZone.height) * 0.5f - 10f;
-            float angle = AngleOf(Value);
+            float angle = AngleOf(Shown);
             T.ArcStroke(p, c, r, Def.minAngleDegrees, Def.maxAngleDegrees, T.Slot, 9f);
             T.ArcStroke(p, c, r, Def.minAngleDegrees, angle, Accent, 9f);
             T.FillCircle(p, c, r * 0.68f, T.Body);
@@ -126,7 +126,7 @@ namespace Stokos.UI
             var box = new Rect(c.x - 60f, c.y - 22f, 120f, 44f);
             L.Stroke(p, box, 11f, L.Faint, 2f);
             var inner = new Rect(box.x + 6f, box.y + 6f, box.width - 12f, box.height - 12f);
-            float fw = inner.width * Value;
+            float fw = inner.width * Shown;
             if (fw > 1f) L.GlowFill(p, new Rect(inner.x, inner.y, fw, inner.height), 5f, L.Red);
             for (int i = 1; i < 10; i++)
             {

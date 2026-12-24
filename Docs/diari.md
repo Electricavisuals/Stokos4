@@ -92,6 +92,8 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - Fet: l'app mira la mida de la pantalla; a tablets i ordinador els controls es toquen directament, com abans del zoom. A la vectorial i a la "línia" la targeta té el seu propi aspecte.
 - Demanat: que si algú intenta moure un control directament (toc llarg o arrossegant) **també s'ampliï**, i que el mateix dit segueixi movent el control que havia tocat. Fet, amb faders, knobs, galetes i interruptors.
 - Provat a l'editor (tocs simulats); falta provar-ho en un telèfon i una tablet de veritat.
+- Demanat: una mica d'**easing** als faders i als knobs, però no a les galetes. Fet: es mouen suaument fins al valor (uns 0,2 s); el so canvia a l'instant.
+- Demanat: per sortir d'un mòdul ampliat n'hi ha prou de **tocar una zona sense controls**, també dins del mòdul. Fet.
 - El commit d'abans del zoom és `eec27e2`, per si mai cal tornar-hi.
 
 ## Pendent

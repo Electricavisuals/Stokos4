@@ -17,7 +17,7 @@ namespace Stokos.UI
     /// Module zoom (phones only, see <see cref="ZoomEnabled"/> and <see cref="ModuleZoom"/>): in the overview the modules'
     /// controls take no touches; a tap on a module lifts it onto a card, centred under the top strip,
     /// where its controls work. A long press or a drag does the same, and the finger goes on moving the
-    /// control it was put on. A tap off the card puts it back.
+    /// control it was put on. A tap on anything but a control puts it back.
     /// Children are laid out in panel pixels; the whole panel is scaled to the screen.
     /// </summary>
     public sealed class PanelView : VisualElement
