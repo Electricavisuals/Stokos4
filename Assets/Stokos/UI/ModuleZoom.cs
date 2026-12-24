@@ -38,6 +38,8 @@ namespace Stokos.UI
         /// <summary>Line skin: the module number, as on the panel's frames.</summary>
         readonly Label _number;
         readonly FaderSweep _sweep = new FaderSweep();
+        readonly PanelSheen _sheen;
+        Vector2? _light;             // device tilt, once known
         readonly List<ControlElement> _copies = new List<ControlElement>();
         readonly Dictionary<int, ControlElement> _byIndex = new Dictionary<int, ControlElement>();
 
@@ -135,6 +137,8 @@ namespace Stokos.UI
             _inner.style.width = size.x;
             _inner.style.height = size.y;
             _clip.Add(_inner);
+            _sheen = new PanelSheen(size);
+            _inner.Add(_sheen);
             // Before the sweep's callbacks: they release the finger on pointer up.
             _inner.RegisterCallback<PointerDownEvent>(OnGapDown);
             _inner.RegisterCallback<PointerMoveEvent>(OnGapMove);
@@ -159,7 +163,7 @@ namespace Stokos.UI
             _number.style.fontSize = 26;
             _number.style.color = LineTheme.Red;
             _clip.Add(_number);
-            SetSkin(null, false, false);
+            SetSkin(null, null, false, false);
         }
 
         // A tap on the card that hits no control (controls keep their own presses) puts the card back.
@@ -218,9 +222,10 @@ namespace Stokos.UI
             Finish();
         }
 
-        /// <summary>Sets the card's skin, also while it is open. <paramref name="photo"/> is only used by the photo skins.</summary>
-        public void SetSkin(Sprite photo, bool vector, bool line)
+        /// <summary>Sets the card's skin, also while it is open. <paramref name="photo"/> is only used by the photo skins, and <paramref name="sheen"/>, its bare metal, too.</summary>
+        public void SetSkin(Sprite photo, Sprite sheen, bool vector, bool line)
         {
+            _sheen.SetMask(vector ? null : sheen);
             _photo = vector ? null : photo;
             _vector = vector;
             _line = line && vector;
@@ -231,6 +236,16 @@ namespace Stokos.UI
                 _edge.style.borderTopColor = _edge.style.borderBottomColor = edge;
             _number.style.display = _line ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var c in _copies) c.SetVector(_vector, _line);
+        }
+
+        /// <summary>Moves the reflections with the device's tilt.</summary>
+        public void SetLight(Vector2 tilt)
+        {
+            _light = tilt;
+            if (_module == 0) return;
+            _sheen.SetLight(tilt);
+            foreach (var c in _copies)
+                if (c is KnobControl knob) knob.SetLight(tilt);
         }
 
         /// <summary>Opacity of the card's controls (the vector skins fade a switched-off module).</summary>
@@ -285,6 +300,7 @@ namespace Stokos.UI
                 _byIndex[i] = c;
                 _inner.Add(c);
             }
+            if (_light.HasValue) SetLight(_light.Value);
         }
 
         void Clear(bool resetT)

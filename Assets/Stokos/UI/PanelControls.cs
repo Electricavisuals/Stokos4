@@ -86,15 +86,25 @@ namespace Stokos.UI
         /// <summary>Degrees per panel pixel of vertical drag.</summary>
         const float DegreesPerPixel = 0.45f;
 
-        readonly VisualElement _line;
+        /// <summary>Degrees the reflection turns when the device leans fully to a side, and stands up fully.</summary>
+        const float LightRoll = 150f, LightPitch = 65f;
+
+        readonly VisualElement _line, _specular;
 
         public KnobControl(PanelState state, int index) : base(state, index)
         {
             AddSprite(Def.sprite, Def.position);
-            AddSprite(Def.specular, Def.position);
+            _specular = AddSprite(Def.specular, Def.position);
+            // The turned face's centre in knobSpecular.png (the sprite is a pixel wider on one side).
+            _specular.style.transformOrigin = new TransformOrigin(86f, 86.5f);
+            _specular.usageHints = UsageHints.DynamicTransform;
             _line = AddSprite(Def.line, Def.position);
             Refresh(Value);
         }
+
+        /// <summary>Turns the reflection on the knob's face with the device's tilt; the pointer line stays.</summary>
+        public void SetLight(Vector2 tilt) =>
+            _specular.style.rotate = new Rotate(new Angle(tilt.x * LightRoll + tilt.y * LightPitch, AngleUnit.Degree));
 
         float Range => Mathf.Max(1f, Def.maxAngleDegrees - Def.minAngleDegrees);
         float AngleOf(float value) => Mathf.Lerp(Def.minAngleDegrees, Def.maxAngleDegrees, value);

@@ -16,6 +16,10 @@ namespace Stokos.Panel
         public Sprite backgroundClean;
         public Sprite help;
 
+        [Tooltip("Bare metal of the two photos (alpha), where the tilt reflection shows.")]
+        public Sprite sheen;
+        public Sprite sheenClean;
+
         [Tooltip("Top strip with the toggles (V2: 30% longer than in the photo), drawn over the photo.")]
         public Sprite topBar;
         [Tooltip("Top-left corner of the top strip, in panel pixels.")]

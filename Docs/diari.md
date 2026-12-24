@@ -114,7 +114,13 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - Demanat: l'`ic_launcher` també en alumini, i els cartells de l'ajuda no tan blaus: un **blanc amb un toc, mai absolut**. Fet, i el mateix blanc trencat a Config i Presets.
 - Els cartells en blanc quedaven massa cremats: ara són d'un gris de paper vell, amb un toc just de crema (ajuda, Config i Presets).
 - Els **paperets del panell** també quedaven cremats: ara són del gris de paper vell. I el **BANG**, daurat, ara és gairebé d'alumini (també a l'ajuda).
-- Següent pas, quan l'Albert ho digui (primer compila): **només al panell**, un reflex molt difús i tènue que es mogui amb el gir del telèfon. És una prova.
+- Commit "Alumini complements", pujat a GitHub.
+
+### Prova: reflex que es mou amb el gir del telèfon
+- Demanat: al panell, un reflex molt difús i tènue que segueixi el gir del dispositiu, i sobretot als **knobs**, que tenen un mapa especular que es pot girar.
+- Fet: en inclinar el telèfon, la llum de la cara dels knobs gira (la ratlla no es mou) i una franja ampla i suau es desplaça per la xapa. No toca forats, cargols, lletres ni paperets. També al mòdul ampliat. Només a les skins foto.
+- L'Albert ho vol més exagerat: els knobs giren el doble i el reflex de la xapa és una mica més fort.
+- Provat a l'editor amb inclinacions simulades; falta veure-ho al telèfon.
 
 ## Pendent
 

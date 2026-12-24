@@ -27,6 +27,12 @@ Les skins foto i neta fan servir una versió en alumini del panell i de la barra
 - `scripts/build_metal_help.py <projecte>`: `help.png` (panell en alumini, cartells grocs a gris de paper vell `CARD` = 216, 213, 203) i el marc de `rearPanel.png`.
 - `ConfigView.Paper` (fons dels panells de Config i Presets) és el mateix gris de paper vell dels cartells de l'ajuda.
 
+### Reflexos amb el gir del dispositiu (prova, 2026-12-24)
+- `TiltLight` (App) llegeix el sensor de gravetat (o l'acceleròmetre) i en treu la inclinació, suavitzada: x = cap a la dreta, y = més dret que els 40° habituals. No cal cap permís. Sense sensor (escriptori) no hi ha reflex. En segon pla s'apaga. Per mirar-ho a l'editor: `StokosApp.Tilt.Simulated`.
+- **Knobs:** gira només la capa `knobSpecular` (`KnobControl.SetLight`: 150° de costat, 65° endavant i endarrere).
+- **Xapa:** `PanelSheen`, una franja clara difusa amb dues de lleument fosques als costats. La màscara del metall nu és `sheen.png` / `sheenclean.png` (`build_metal_panel.py`). Intensitat: `Bright` i `Dark`.
+- Només a les skins foto, també a la targeta del zoom; no surt a l'ajuda ni a la pàgina C.
+
 ## Gestos
 | Control | Gest |
 |---|---|

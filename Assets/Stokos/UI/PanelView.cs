@@ -31,6 +31,7 @@ namespace Stokos.UI
         readonly PanelState _state;
         readonly VisualElement _panel;
         readonly VectorBackground _vectorBackground;
+        readonly PanelSheen _sheen;
         /// <summary>Overview taps on the plate (they open the module zoom).</summary>
         readonly VisualElement _zoomCatcher;
         readonly ModuleZoom _zoom;
@@ -112,6 +113,8 @@ namespace Stokos.UI
 
             _vectorBackground = new VectorBackground(layout);
             _panel.Add(_vectorBackground);
+            _sheen = new PanelSheen(layout.size);
+            _panel.Add(_sheen);
 
             // Under the controls; in the overview the modules' controls let taps through to it.
             _zoomCatcher = new VisualElement { name = "zoom-catcher", pickingMode = PickingMode.Position };
@@ -315,7 +318,9 @@ namespace Stokos.UI
             _stripBacking.style.display = backing ? DisplayStyle.Flex : DisplayStyle.None;
             if (backing) _stripBackingImage.style.backgroundImage = new StyleBackground(front);
             _presetMenu.SetSkin(vector, line);
-            if (ZoomAllowed) _zoom.SetSkin(front, vector, line);
+            var metal = Skin == SkinControl.CleanPhoto ? layout.sheenClean : layout.sheen;
+            _sheen.SetMask(vector || help || ConfigOn ? null : metal);
+            if (ZoomAllowed) _zoom.SetSkin(front, metal, vector, line);
             else _zoom.Close(animate: false);
             UpdateModuleLights();
             _presetMenu.style.display = PresetsOn ? DisplayStyle.Flex : DisplayStyle.None;
@@ -330,6 +335,15 @@ namespace Stokos.UI
                 c.style.display = !page || c.Def.kind == ControlKind.Toggle ? DisplayStyle.Flex : DisplayStyle.None;
             }
             UpdateZoomPicking();
+        }
+
+        /// <summary>Moves the reflections of the photo skins (metal sheet and knobs) with the device's tilt (-1..1).</summary>
+        public void SetLight(Vector2 tilt)
+        {
+            _sheen.SetLight(tilt);
+            foreach (var c in _controls)
+                if (c is KnobControl knob) knob.SetLight(tilt);
+            _zoom.SetLight(tilt);
         }
 
         static Rect Grow(Rect r, float by) => Rect.MinMaxRect(r.xMin - by, r.yMin - by, r.xMax + by, r.yMax + by);

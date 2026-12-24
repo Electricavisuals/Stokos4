@@ -144,7 +144,7 @@ def lift_shadows(lum, plate):
     return gain.astype(np.float32)
 
 
-def convert(rgba, strength, rng, plate=None, labels=True):
+def convert(rgba, strength, rng, plate=None, labels=True, metal=None):
     img = rgba[..., :3].astype(np.float32)
     h, w = img.shape[:2]
     # Edge-preserving: takes the paper bump and the palette dither away, leaves ink and edges.
@@ -202,6 +202,11 @@ def convert(rgba, strength, rng, plate=None, labels=True):
     if plate is not None and labels:
         m, white = whiten_labels(img)
         out = out * (1 - m) + white * m
+        if metal is not None:
+            # Where the tilt reflection shows (PanelSheen): bare metal only, a little uneven like the brushing.
+            bare = sheet * (1 - coloured) * (1 - m[..., 0]) * (rgba[..., 3] > 127) * np.clip(0.86 + 0.07 * g, 0.6, 1)
+            bare[:y0, 740:1930] = 0                    # behind the top strip
+            metal.append(bare)
     # Dither: 8 bits band on such slow gradients.
     out += rng.uniform(-0.5, 0.5, out.shape)
     res = rgba.copy()
@@ -223,7 +228,14 @@ def main():
     art = os.path.join(root, "ArtSource", "Panel")
     for name, plate in (("hardware", PLATE), ("hardwareclean", PLATE), ("topBar", None)):
         rng = np.random.default_rng(1974)
-        res = convert(load(os.path.join(art, name + ".png")), strength, rng, plate)
+        metal = []
+        res = convert(load(os.path.join(art, name + ".png")), strength, rng, plate, metal=metal)
+        if metal:
+            h, w = metal[0].shape
+            half = cv2.resize(metal[0].astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+            mask = np.full((h // 2, w // 2, 4), 255, np.uint8)
+            mask[..., 3] = np.clip(half * 255 + 0.5, 0, 255)
+            Image.fromarray(mask).save(os.path.join(out, {"hardware": "sheen", "hardwareclean": "sheenclean"}[name] + ".png"))
         Image.fromarray(res).save(os.path.join(out, name + ".png"))
         print(name, res.shape)
     if len(sys.argv) <= 2:

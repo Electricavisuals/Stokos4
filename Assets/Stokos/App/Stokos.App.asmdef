@@ -5,7 +5,8 @@
         "Stokos.Core",
         "Stokos.Panel",
         "Stokos.UI",
-        "Stokos.Audio"
+        "Stokos.Audio",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

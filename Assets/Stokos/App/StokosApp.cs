@@ -34,6 +34,10 @@ namespace Stokos.App
         BackgroundAudio _background;
         PanelSettings _panelSettings;
         PanelView _view;
+        readonly TiltLight _tilt = new TiltLight();
+
+        /// <summary>Reflections that follow the device's tilt.</summary>
+        public TiltLight Tilt => _tilt;
         Vector2Int _screen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -101,10 +105,14 @@ namespace Stokos.App
             _view.PlayInBackgroundChanged += on => SetBackground(on);
             doc.rootVisualElement.Add(_view);
             UpdateZoom();
+            _tilt.SetActive(true);
         }
+
+        void OnApplicationPause(bool paused) => _tilt.SetActive(!paused);
 
         void Update()
         {
+            if (_tilt.Update(Time.unscaledDeltaTime)) _view.SetLight(_tilt.Value);
             // Folding phones and split screen change the size while running.
             if (_screen.x != Screen.width || _screen.y != Screen.height) UpdateZoom();
         }
@@ -161,6 +169,7 @@ namespace Stokos.App
 
         void OnDestroy()
         {
+            _tilt.SetActive(false);
             _background?.Dispose();
             _binding?.Dispose();
             if (_panelSettings != null) Destroy(_panelSettings);
