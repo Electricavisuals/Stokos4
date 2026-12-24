@@ -102,7 +102,9 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - Fet, només com a **prova** (l'app encara fa servir el panell de sempre): gra de raspallat fi, to neutre i reflexos amples; lletres, cintes, cargols i ombres es conserven. Dues versions, A (suau) i B (més viva): captures a `Docs/proves-panell/`, script `scripts/build_metal_panel.py`.
 - A l'Albert li agrada molt, però les nanses feien una ombra massa trista. Fet (A2): cares interiors aclarides, un reflex suau al llarg i gairebé sense ombra als costats de la xapa.
 - Demanat: encara menys ombra a les nanses i una mica de brillantor a les parts externes. Fet (A3).
-- Per decidir: A o B, i si substitueix el panell o és una skin més.
+- Decidit: **ens quedem amb la A3**. Ja és el panell de l'app (skins foto i neta), i els panells de Config i Presets són del mateix to. Els originals en crema es guarden a `ArtSource/`.
+- Demanat: la barra amb més especular. Fet: més clara, amb una línia de llum al llarg.
+- Demanat: els botons premuts es veien més petits, i més glow. Fet: la imatge encesa s'aixafava a la mida de l'apagada; ara tenen la mateixa mida i un halo més ample i fort (`scripts/build_lit_buttons.py`).
 
 ## Pendent
 

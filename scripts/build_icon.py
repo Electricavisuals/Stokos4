@@ -73,7 +73,7 @@ def main(root):
         for name, img in (("back", back), ("fore", fore), ("mono", mono)):
             (img if size == MASTER else img.resize((size, size), Image.LANCZOS)).save(f"{out}/{name}_{size}.png")
 
-    panel = Image.open(f"{root}/Assets/Stokos/Art/Panel/hardware.png").convert("RGB")
+    panel = Image.open(f"{root}/ArtSource/Panel/hardware.png").convert("RGB")
     pw, ph = panel.size
     h = pw * 9 // 16
     panel = panel.crop((0, (ph - h) // 2, pw, (ph - h) // 2 + h))

@@ -340,7 +340,7 @@ namespace Stokos.UI
         public override void Refresh(float value)
         {
             var frames = Def.frames;
-            SetSprite(_image, frames != null && frames.Length == 2 ? frames[value > 0.5f ? 1 : 0] : Def.sprite);
+            SetSprite(_image, frames != null && frames.Length == 2 ? frames[value > 0.5f ? 1 : 0] : Def.sprite, Def.position);
             StyleLabel(_label, value > 0.5f);
         }
 

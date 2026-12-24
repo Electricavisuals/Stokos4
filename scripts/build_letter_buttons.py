@@ -12,6 +12,9 @@ topBar.png: the three wide holes (PRESET, C, CONFIG of the first V2 strip) are f
 strip and square holes are cut at the new buttons, copied from the hole of button "1". The
 script is idempotent: it always starts from the strip columns, not from the previous result.
 
+Works on the cream originals in ArtSource/; afterwards run build_metal_panel.py (strip) and
+build_lit_buttons.py (lit sprites), and copy the unlit P and U sprites to Assets.
+
 usage: python scripts/build_letter_buttons.py <project root> [<font.ttf>] [--check]
 (--check also writes the redrawn "C" to %TEMP% to compare with the original)
 """
@@ -24,8 +27,8 @@ from PIL import Image, ImageDraw, ImageFont
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 ROOT = ARGS[0] if ARGS else "."
 FONT = ARGS[1] if len(ARGS) > 1 else "C:/Windows/Fonts/impact.ttf"
-TOG = os.path.join(ROOT, "Assets/Stokos/Art/Controls/Toggles")
-TOPBAR = os.path.join(ROOT, "Assets/Stokos/Art/Panel/topBar.png")
+TOG = os.path.join(ROOT, "ArtSource/Toggles")
+TOPBAR = os.path.join(ROOT, "ArtSource/Panel/topBar.png")
 
 SS = 8  # supersampling of the glyph coverage
 

@@ -194,6 +194,19 @@ namespace Stokos.UI
             e.style.top = centre.y - h * 0.5f - Def.hitZone.y;
         }
 
+        /// <summary>Changes a sprite child's picture and takes the new one's size, centred on a panel position
+        /// (a lit button is bigger than the unlit one: it carries its halo).</summary>
+        protected void SetSprite(VisualElement e, Sprite sprite, Vector2 centre)
+        {
+            SetSprite(e, sprite);
+            if (sprite == null) return;
+            float w = sprite.rect.width, h = sprite.rect.height;
+            e.style.width = w;
+            e.style.height = h;
+            e.style.left = centre.x - w * 0.5f - Def.hitZone.x;
+            e.style.top = centre.y - h * 0.5f - Def.hitZone.y;
+        }
+
         protected static void SetSprite(VisualElement e, Sprite sprite)
         {
             e.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : new StyleBackground(StyleKeyword.None);

@@ -94,7 +94,7 @@ def cut_slots(bar, x_origin):
 
 
 def build_top_bar(root):
-    src = Image.open(os.path.join(root, "Assets/Stokos/Art/Panel/hardware.png")).convert("RGBA")
+    src = Image.open(os.path.join(root, "ArtSource/Panel/hardware.png")).convert("RGBA")
     bar = src.crop((BAR_X0, 0, BAR_X1, BAR_H))
     bar = fill_old_holes(bar)
     extra = int(round((BAR_X1 - BAR_X0) * STRETCH))
@@ -102,7 +102,7 @@ def build_top_bar(root):
     bar = lengthen(bar, extra)
     x_origin = BAR_X0 - extra // 2
     bar = cut_slots(bar, x_origin)
-    path = os.path.join(root, "Assets/Stokos/Art/Panel/topBar.png")
+    path = os.path.join(root, "ArtSource/Panel/topBar.png")
     bar.save(path)
     print(f"topBar.png {bar.size}, panel x {x_origin}..{x_origin + bar.width - 1}, centre x {x_origin + bar.width / 2:.1f}")
 
@@ -127,7 +127,7 @@ def widen(sprite, target_w, left_cap, right_cap, body_col, mirror_right=False):
 
 
 def build_buttons(root):
-    tdir = os.path.join(root, "Assets/Stokos/Art/Controls/Toggles")
+    tdir = os.path.join(root, "ArtSource/Toggles")
     odir = os.path.join(root, "Assets/Stokos/Art/Controls/Buttons")
     os.makedirs(odir, exist_ok=True)
     off = Image.open(os.path.join(tdir, "toggle001Clear.png")).convert("RGBA")

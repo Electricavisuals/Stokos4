@@ -59,7 +59,7 @@ Comportaments especials que sí cal conservar:
 - TOGGLE_006 (índex 79): mostra `help.png` (només es veuen els toggles).
 - TOGGLE_007 (índex 80, nou a la V2): botó "C" (Config), pàgina de sortides (mono/estèreo/quad, ruteig per cables) i reverb. Franja superior un 30% més llarga (`scripts/build_ui_art.py`). Vegeu `Docs/ui.md`.
 - TOGGLE_008 (índex 81, nou a la V2): botó "P" (Preset) a l'esquerra de la "U", desplegable amb selector de mòdul i presets **per mòdul** (un toc carrega al mòdul triat; un so es pot passar d'un mòdul a un altre). Decidit per l'Albert el 2026-12-18. Des del 2026-12-19: els de fàbrica (INIT 1-4 = l'estat inicial, MELODY, TEXTURE, DRONE) no es sobreescriuen mai; "+ SAVE" afegeix USER 001…n, llista amb desplaçament, pulsació llarga per canviar el nom o esborrar. Vegeu `Docs/ui.md`.
-- Botons de la franja (2026-12-19): tots quadrats amb una lletra, P U 1 2 3 4 ! C, amb l'estil i la tipografia dels originals (Impact eixamplada ×2,4; `scripts/build_letter_buttons.py`). Els panells de Config i Presets (skin foto) són del crema del panell, no groc.
+- Botons de la franja (2026-12-19): tots quadrats amb una lletra, P U 1 2 3 4 ! C, amb l'estil i la tipografia dels originals (Impact eixamplada ×2,4; `scripts/build_letter_buttons.py`). Els panells de Config i Presets (skin foto) són del to del panell, no groc. Des del 2026-12-24 el panell de les skins foto és d'alumini (originals en crema a `ArtSource/`; vegeu `Docs/ui.md`).
 - TOGGLE_002 (índex 75): mòdul 1 encès en arrencar; 2, 3 i 4 apagats. Estat inicial = captura `Assets/Stokos/Captures/INIT.jpeg` (columna `initial` del CSV, 2026-12-19; vegeu `Docs/control-map.md`).
 - Crèdit inicial lliscant: "Stokos 4 synth, by Lluís Callejo (1974), Virtual release by Albert Callejo Amat".
 

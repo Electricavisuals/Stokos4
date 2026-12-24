@@ -1,10 +1,10 @@
-"""Aluminium version of the panel photo and the top strip (test).
+"""Aluminium version of the panel photo and the top strip: the panel of the photo skins.
 
 Usage:
-    python scripts/build_metal_panel.py <project root> <output folder> [strength]
+    python scripts/build_metal_panel.py <project root> [<output folder>] [strength]
 
-Reads Art/Panel/hardware.png, hardwareclean.png and topBar.png (never writes them) and saves
-<name>_metal.png in the output folder. The photo is split into the cream sheet's colour and what is on it
+Reads the cream originals in ArtSource/Panel (hardware, hardwareclean, topBar) and saves the
+aluminium ones with the same names in Assets/Stokos/Art/Panel (or the output folder). The photo is split into the cream sheet's colour and what is on it
 (ink, screws, slots, shadows = darker than the sheet); the paper-like bump is smoothed away and
 the rest is laid over a new sheet: neutral aluminium, fine horizontal brushing and wide, soft
 reflections. Coloured things (tape, red ink, brass) keep their own colour.
@@ -57,13 +57,13 @@ def reflections(h, w):
     return r + 0.25 * (0.5 - y / h)
 
 
-def flatten(lum):
+def flatten(lum, sx=9, sy=9, small=5, large=13):
     """Irons out what is left of the bump: small deviations from the sheet around go, marks and edges stay."""
     weight = smoothstep(0.55, 0.75, lum / CREAM.mean()).astype(np.float32)
     for _ in range(2):
-        low = cv2.GaussianBlur(lum * weight, (0, 0), 9) / np.maximum(cv2.GaussianBlur(weight, (0, 0), 9), 1e-3)
+        low = cv2.GaussianBlur(lum * weight, (0, 0), sigmaX=sx, sigmaY=sy) / np.maximum(cv2.GaussianBlur(weight, (0, 0), sigmaX=sx, sigmaY=sy), 1e-3)
         weight = weight * (1 - smoothstep(6, 16, np.abs(lum - low)))
-    keep = smoothstep(5, 13, np.abs(lum - low))
+    keep = smoothstep(small, large, np.abs(lum - low))
     return low + (lum - low) * keep
 
 
@@ -99,7 +99,11 @@ def convert(rgba, strength, rng, plate=None):
     if plate is not None:
         gain = lift_shadows(lum, plate)
         lum = lum * gain
-    lum = flatten(lum)
+        lum = flatten(lum)
+    else:
+        # The strip is in shadow in the photo: open it, and even it out along its length.
+        lum = CREAM.mean() * np.power(np.clip(lum / CREAM.mean(), 0, 1.2), 0.62)
+        lum = flatten(lum, 30, 0.8, 16, 34)
     ratio = lum / CREAM.mean()
 
     # The sheet: light, and of the cream's hue. Its own shading is the slow part.
@@ -111,7 +115,11 @@ def convert(rgba, strength, rng, plate=None):
     coloured = cv2.GaussianBlur(coloured, (0, 0), 1.0)
 
     if plate is None:
-        light = 1 + strength * 0.13 * reflections(h, w)
+        # The strip is a narrow bar: livelier bands, and a specular line along its upper face.
+        v = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+        bands = reflections(h, w)
+        light = 1 + strength * (0.17 * bands + (0.24 + 0.14 * bands) * bump(v, 0.24, 0.11)
+                                + 0.08 * bump(v, 0.92, 0.06) - 0.08 * bump(v, 0.66, 0.16))
         g = grain(h, w, rng)
     else:
         x0, y0, x1, y1 = plate
@@ -150,14 +158,15 @@ def load(path):
 
 def main():
     from PIL import Image
-    root, out = sys.argv[1], sys.argv[2]
+    root = sys.argv[1]
+    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, "Assets", "Stokos", "Art", "Panel")
     strength = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
     os.makedirs(out, exist_ok=True)
-    art = os.path.join(root, "Assets", "Stokos", "Art", "Panel")
+    art = os.path.join(root, "ArtSource", "Panel")
     for name, plate in (("hardware", PLATE), ("hardwareclean", PLATE), ("topBar", None)):
         rng = np.random.default_rng(1974)
         res = convert(load(os.path.join(art, name + ".png")), strength, rng, plate)
-        Image.fromarray(res).save(os.path.join(out, name + "_metal.png"))
+        Image.fromarray(res).save(os.path.join(out, name + ".png"))
         print(name, res.shape)
 
 
