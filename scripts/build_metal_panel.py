@@ -18,7 +18,8 @@ import numpy as np
 
 CREAM = np.array([225., 214., 201.])      # lit sheet in the photo, RGB
 ALU = np.array([196., 197., 197.])        # aluminium at reflection 1.0, neutral
-PLATE = (160, 64, 2510, 1536)             # x0, y0, x1, y1 of the front sheet (between the handles)
+PLATE = (160, 64, 2506, 1536)             # x0, y0, x1, y1 of the front sheet (between the handles)
+HANDLE_CURVE, HANDLE_LIGHT = 0.58, 1.0   # lower curve = lighter shadows on the handles
 
 
 def smoothstep(a, b, x):
@@ -65,12 +66,39 @@ def flatten(lum):
     return low + (lum - low) * keep
 
 
+def lift_shadows(lum, plate):
+    """Gain that takes most of the heavy occlusion away: the handles' dark inner faces and the
+    shadow they cast on the sheet. Some shading stays, so the handles keep their volume."""
+    x0, y0, x1, y1 = plate
+    # Handles: a curve that opens the darks; true black (holes) stays black.
+    calm = cv2.GaussianBlur(cv2.medianBlur(lum.astype(np.float32), 5), (0, 0), 1.5) / CREAM.mean()   # no palette dither
+    r = np.clip(calm, 0.02, 1)
+    opened = HANDLE_LIGHT * np.power(r, HANDLE_CURVE)
+    gain = 1 + (np.maximum(opened / r, 1) - 1) * smoothstep(0.10, 0.22, calm)
+    # Sheet: its slow shading only (median over slots, screws and ink), more at the sides.
+    sheet = np.clip(lum[y0:y1, x0:x1], 0, 255).astype(np.uint8)
+    h, w = sheet.shape
+    small = cv2.resize(sheet, (w // 8, h // 8), interpolation=cv2.INTER_AREA)
+    pad = 20
+    small = cv2.copyMakeBorder(small, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
+    small = cv2.GaussianBlur(cv2.medianBlur(small, 21).astype(np.float32), (0, 0), 3)[pad:-pad, pad:-pad]
+    shade = cv2.resize(small, (w, h), interpolation=cv2.INTER_CUBIC) / CREAM.mean()
+    x = np.arange(w, dtype=np.float32)
+    side = 1 - smoothstep(60, 520, np.minimum(x, w - 1 - x))
+    gain[y0:y1, x0:x1] = np.clip(np.power(0.98 / shade, 0.35 + 0.40 * side), 1, 1.8)
+    return gain.astype(np.float32)
+
+
 def convert(rgba, strength, rng, plate=None):
     img = rgba[..., :3].astype(np.float32)
     h, w = img.shape[:2]
     # Edge-preserving: takes the paper bump and the palette dither away, leaves ink and edges.
     smooth = cv2.bilateralFilter(img, 0, 20, 3.0)
-    lum = flatten(smooth.mean(axis=2))
+    lum = smooth.mean(axis=2)
+    if plate is not None:
+        gain = lift_shadows(lum, plate)
+        lum = lum * gain
+    lum = flatten(lum)
     ratio = lum / CREAM.mean()
 
     # The sheet: light, and of the cream's hue. Its own shading is the slow part.
@@ -86,7 +114,10 @@ def convert(rgba, strength, rng, plate=None):
         g = grain(h, w, rng)
     else:
         x0, y0, x1, y1 = plate
-        light = np.ones((h, w), np.float32)
+        # Handles: a soft reflection along their length, dimmer at the ends and in the middle.
+        v = np.linspace(0, 1, h, dtype=np.float32)[:, None]
+        along = 0.8 * bump(v, 0.27, 0.13) + 0.6 * bump(v, 0.73, 0.15) - 0.5 * bump(v, 0.5, 0.07) - 0.5 * v
+        light = np.repeat(1 + strength * 0.16 * along, w, axis=1)
         light[y0:y1, x0:x1] = 1 + strength * 0.13 * reflections(y1 - y0, x1 - x0)
         # Handles: extruded, brushed along their length.
         g = 0.6 * grain(h, w, rng, horizontal=False)
