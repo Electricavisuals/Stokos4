@@ -33,13 +33,15 @@ Hi va haver un botó al centre del panell per comparar models d'alçades (PATCH 
 
 Multitouch: cada dit captura el control que toca (pointerId → control); un segon dit sobre el mateix control s'ignora.
 
-## Zoom per mòdul (2026-12-22, skins foto i neta)
-Al mòbil el panell sencer és massa petit. A les skins **foto** i **neta**:
+## Zoom per mòdul (2026-12-22; des del 2026-12-24, només telèfons i a totes les skins)
+Al telèfon el panell sencer és massa petit. **Només als telèfons**, a les quatre skins (en tablets i escriptori els controls es toquen directament, sense zoom):
+- **Què és un telèfon:** costat curt de menys de 600 dp (la regla d'Android); a iOS, tot el que no és iPad. Es torna a mirar si canvia la mida de la pantalla (plegables, pantalla partida). Codi: `Stokos.App.ScreenClass`, `PanelView.ZoomEnabled`. A l'editor, la finestra Game normal compta com a escriptori: per veure el zoom cal el Device Simulator amb un telèfon.
+- **Skins digitals:** la targeta és una placa llisa (vectorial) o negra amb vora crema i el número del mòdul en vermell (línia). Un mòdul apagat hi surt esvaït, com al panell, però es pot editar.
 - **Vista general:** els controls dels mòduls no es poden tocar. Un toc a la zona d'un mòdul (els seus controls i 24 px al voltant) en treu una **targeta**: la foto retallada al voltant de les zones tàctils (+46 px, perquè s'hi vegin les lletres escrites a mà; sense sortir mai de la placa de la foto, x 176-2490, perquè no hi entri l'ombra de les nanses), amb cantonades arrodonides, una vora fosca fina i una ombra suau, i amb còpies vives dels controls del mòdul.
 - La targeta surt del lloc on és el mòdul i creix (0,42 s, *ease out*) fins al centre de la zona de sota la barra, tan gran com hi cap. La resta del panell (no la barra) s'enfosqueix.
 - **Oberta:** només responen els controls de la targeta. Un toc a la part fosca (fora de la targeta) o als marges negres la torna al seu lloc (0,32 s, *ease in-out*). Un sol mòdul alhora.
 - La barra de dalt queda per sobre i els seus botons funcionen sempre. El menú de presets (P) agafa el mòdul de la targeta.
-- En obrir l'ajuda o la pàgina C, o en passar a una skin digital, la targeta es tanca de cop. Les skins digitals encara no tenen zoom.
+- En obrir l'ajuda o la pàgina C la targeta es tanca de cop. En canviar de skin es queda oberta i canvia d'aspecte.
 - Codi: `ModuleZoom` (vel fosc, targeta, ombra amb Painter2D, còpies dels controls); `PanelView` (zones dels mòduls, `zoom-catcher` per als tocs de la vista general).
 
 ## Art generat

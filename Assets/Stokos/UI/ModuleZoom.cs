@@ -7,9 +7,9 @@ using UnityEngine.UIElements;
 namespace Stokos.UI
 {
     /// <summary>
-    /// Module zoom (photo skins). A tap on a module lifts a copy of it out of the panel: a card with
-    /// the photo cut around the module's touch zones (plus a margin), rounded corners and a soft
-    /// shadow, holding live copies of the module's controls. The card grows with an eased animation
+    /// Module zoom (phones, all skins). A tap on a module lifts a copy of it out of the panel: a card with
+    /// the photo (or, in the vector skins, the plain plate) cut around the module's touch zones (plus a
+    /// margin), rounded corners and a soft shadow, holding live copies of the module's controls. The card grows with an eased animation
     /// from where the module is to the centre of the area under the top strip, while the rest of the
     /// panel darkens. A tap on the dark part (anywhere off the card) shrinks it back. One module at a time.
     /// Sits above the panel and under the top strip, so the strip stays bright and usable.
@@ -34,10 +34,16 @@ namespace Stokos.UI
         readonly Rect[] _frames;
         readonly Rect _area;
         readonly Func<int, ControlElement> _create;
-        readonly VisualElement _dim, _card, _shadow, _clip, _inner;
+        readonly VisualElement _dim, _card, _shadow, _clip, _inner, _edge;
+        /// <summary>Line skin: the module number, as on the panel's frames.</summary>
+        readonly Label _number;
         readonly FaderSweep _sweep = new FaderSweep();
         readonly List<ControlElement> _copies = new List<ControlElement>();
         readonly Dictionary<int, ControlElement> _byIndex = new Dictionary<int, ControlElement>();
+
+        Sprite _photo;               // null in the vector skins
+        bool _vector, _line;
+        float _controlOpacity = 1f;
 
         int _module;                 // module on the card, 0 = none
         bool _closing;
@@ -123,28 +129,35 @@ namespace Stokos.UI
             _clip.Add(_inner);
             _sweep.AttachTo(_inner);
 
-            // Thin dark edge over the photo, on the card's rounded outline.
-            var edge = new VisualElement { name = "zoom-edge", pickingMode = PickingMode.Ignore };
+            // Thin edge over the photo or plate, on the card's rounded outline.
+            var edge = _edge = new VisualElement { name = "zoom-edge", pickingMode = PickingMode.Ignore };
             edge.style.position = Position.Absolute;
             edge.style.left = edge.style.top = edge.style.right = edge.style.bottom = 0;
             edge.style.borderTopLeftRadius = edge.style.borderTopRightRadius =
                 edge.style.borderBottomLeftRadius = edge.style.borderBottomRightRadius = Radius;
             edge.style.borderLeftWidth = edge.style.borderRightWidth =
                 edge.style.borderTopWidth = edge.style.borderBottomWidth = 1.5f;
-            edge.style.borderLeftColor = edge.style.borderRightColor =
-                edge.style.borderTopColor = edge.style.borderBottomColor = EdgeColor;
             _clip.Add(edge);
+
+            _number = new Label { name = "zoom-number", pickingMode = PickingMode.Ignore };
+            _number.style.position = Position.Absolute;
+            _number.style.left = 14;
+            _number.style.top = 6;
+            _number.style.fontSize = 26;
+            _number.style.color = LineTheme.Red;
+            _clip.Add(_number);
+            SetSkin(null, false, false);
         }
 
-        /// <summary>Lifts a module (1..4) out of the panel onto the card, with the given panel photo.</summary>
-        public void Open(int module, Sprite photo)
+        /// <summary>Lifts a module (1..4) out of the panel onto the card, in the skin of <see cref="SetSkin"/>.</summary>
+        public void Open(int module)
         {
             if (module < 1 || module >= _frames.Length || _frames[module].width <= 0f) return;
             if (_module != module)
             {
                 Clear(resetT: true);
                 _module = module;
-                Build(photo);
+                Build();
             }
             _closing = false;
             style.display = DisplayStyle.Flex;
@@ -165,19 +178,38 @@ namespace Stokos.UI
             Finish();
         }
 
-        /// <summary>Changes the photo on the card (photo &lt;-&gt; clean photo).</summary>
-        public void SetPhoto(Sprite photo)
+        /// <summary>Sets the card's skin, also while it is open. <paramref name="photo"/> is only used by the photo skins.</summary>
+        public void SetSkin(Sprite photo, bool vector, bool line)
         {
-            _inner.style.backgroundImage = photo != null ? new StyleBackground(photo) : new StyleBackground(StyleKeyword.None);
+            _photo = vector ? null : photo;
+            _vector = vector;
+            _line = line && vector;
+            _inner.style.backgroundImage = _photo != null ? new StyleBackground(_photo) : new StyleBackground(StyleKeyword.None);
+            _clip.style.backgroundColor = _line ? LineTheme.Backdrop : _vector ? VectorTheme.Plate : CardBackdrop;
+            var edge = _line ? LineTheme.Faint : _vector ? VectorTheme.BodyEdge : EdgeColor;
+            _edge.style.borderLeftColor = _edge.style.borderRightColor =
+                _edge.style.borderTopColor = _edge.style.borderBottomColor = edge;
+            _number.style.display = _line ? DisplayStyle.Flex : DisplayStyle.None;
+            foreach (var c in _copies) c.SetVector(_vector, _line);
+        }
+
+        /// <summary>Opacity of the card's controls (the vector skins fade a switched-off module).</summary>
+        public void SetControlOpacity(float opacity)
+        {
+            _controlOpacity = opacity;
+            _number.style.opacity = opacity;
+            foreach (var c in _copies) c.style.opacity = opacity;
         }
 
         /// <summary>Keeps a copy on the card in step with the panel state.</summary>
         public void Refresh(int index, float value)
         {
-            if (_byIndex.TryGetValue(index, out var c)) c.Refresh(value);
+            if (!_byIndex.TryGetValue(index, out var c)) return;
+            c.Refresh(value);
+            if (c.IsVector) c.MarkDirtyRepaint();
         }
 
-        void Build(Sprite photo)
+        void Build()
         {
             var f = _frames[_module];
             _card.style.left = f.x;
@@ -193,7 +225,7 @@ namespace Stokos.UI
             _clip.style.height = f.height;
             _inner.style.left = -f.x;
             _inner.style.top = -f.y;
-            SetPhoto(photo);
+            _number.text = _module.ToString();
 
             var controls = _state.Layout.controls;
             for (int i = 0; i < controls.Count; i++)
@@ -202,6 +234,8 @@ namespace Stokos.UI
                 if (def.module != _module || def.kind == ControlKind.Toggle) continue;
                 var c = _create(i);
                 c.pickingMode = PickingMode.Ignore;
+                c.SetVector(_vector, _line);
+                c.style.opacity = _controlOpacity;
                 if (c is FaderControl fader)
                 {
                     fader.Sweep = _sweep;

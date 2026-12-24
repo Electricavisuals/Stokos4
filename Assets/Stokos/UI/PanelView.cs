@@ -14,7 +14,7 @@ namespace Stokos.UI
     /// reverb, TOGGLE_007) and the sliding start-up credit.
     /// Layers, bottom to top: photo/vector plate, zoom catcher, panel controls, configuration page,
     /// module zoom (dark veil and card), top strip, top-strip toggles, preset drop-down, credit.
-    /// Module zoom (photo skins only, see <see cref="ModuleZoom"/>): in the overview the modules'
+    /// Module zoom (phones only, see <see cref="ZoomEnabled"/> and <see cref="ModuleZoom"/>): in the overview the modules'
     /// controls take no touches; a tap on a module lifts it onto a card, centred under the top strip,
     /// where its controls work. A tap off the card puts it back.
     /// Children are laid out in panel pixels; the whole panel is scaled to the screen.
@@ -303,7 +303,7 @@ namespace Stokos.UI
             _stripBacking.style.display = backing ? DisplayStyle.Flex : DisplayStyle.None;
             if (backing) _stripBackingImage.style.backgroundImage = new StyleBackground(front);
             _presetMenu.SetSkin(vector, line);
-            if (ZoomAllowed) _zoom.SetPhoto(front);
+            if (ZoomAllowed) _zoom.SetSkin(front, vector, line);
             else _zoom.Close(animate: false);
             UpdateModuleLights();
             _presetMenu.style.display = PresetsOn ? DisplayStyle.Flex : DisplayStyle.None;
@@ -322,8 +322,22 @@ namespace Stokos.UI
 
         static Rect Grow(Rect r, float by) => Rect.MinMaxRect(r.xMin - by, r.yMin - by, r.xMax + by, r.yMax + by);
 
-        /// <summary>Module zoom works in the photo skins, with no page open.</summary>
-        bool ZoomAllowed => (Skin == SkinControl.Photo || Skin == SkinControl.CleanPhoto) && !HelpOn && !ConfigOn;
+        bool _zoomEnabled;
+
+        /// <summary>Module zoom on or off (set by the app: on for phones; on bigger screens the controls work directly).</summary>
+        public bool ZoomEnabled
+        {
+            get => _zoomEnabled;
+            set
+            {
+                if (_zoomEnabled == value) return;
+                _zoomEnabled = value;
+                UpdateSkin();
+            }
+        }
+
+        /// <summary>Module zoom works in every skin, with no page open.</summary>
+        bool ZoomAllowed => _zoomEnabled && !HelpOn && !ConfigOn;
 
         /// <summary>The module on the zoom card (1..4), or 0 in the overview.</summary>
         public int ZoomedModule => _zoom.Module;
@@ -333,14 +347,13 @@ namespace Stokos.UI
         {
             if (module == 0) { _zoom.Close(); return; }
             if (!ZoomAllowed) return;
-            _zoom.Open(module, Front);
+            _zoom.Open(module);
+            UpdateModuleLights();
             _presetMenu.SelectModule(module);
         }
 
-        Sprite Front => Skin == SkinControl.CleanPhoto ? _state.Layout.backgroundClean : _state.Layout.background;
-
         /// <summary>
-        /// With zoom (photo skins) the modules' controls on the panel take no touches: a tap on a module
+        /// With zoom (phones) the modules' controls on the panel take no touches: a tap on a module
         /// opens its card, whose copies take them. Without zoom every control works as before.
         /// </summary>
         void UpdateZoomPicking()
@@ -389,6 +402,7 @@ namespace Stokos.UI
                 c.style.opacity = dim ? OffModuleOpacity : 1f;
             }
             for (int m = 1; m < _muteIndex.Length; m++) _vectorBackground.SetModuleOn(m, ModuleOn(m));
+            _zoom.SetControlOpacity(vector && !ModuleOn(_zoom.Module) ? OffModuleOpacity : 1f);
         }
 
         void FitPanel()

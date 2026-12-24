@@ -34,6 +34,7 @@ namespace Stokos.App
         BackgroundAudio _background;
         PanelSettings _panelSettings;
         PanelView _view;
+        Vector2Int _screen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bootstrap()
@@ -99,6 +100,20 @@ namespace Stokos.App
             _view.OutputChanged += SaveOutput;
             _view.PlayInBackgroundChanged += on => SetBackground(on);
             doc.rootVisualElement.Add(_view);
+            UpdateZoom();
+        }
+
+        void Update()
+        {
+            // Folding phones and split screen change the size while running.
+            if (_screen.x != Screen.width || _screen.y != Screen.height) UpdateZoom();
+        }
+
+        /// <summary>Tapping a module zooms it on phones only; tablets and desktops have room enough.</summary>
+        void UpdateZoom()
+        {
+            _screen = new Vector2Int(Screen.width, Screen.height);
+            _view.ZoomEnabled = ScreenClass.IsPhone();
         }
 
         /// <summary>Output channels of the audio device (2 on phones; 4+ on some desktop interfaces).</summary>

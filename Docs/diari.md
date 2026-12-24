@@ -87,9 +87,16 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - Primera versió: ampliava tot el panell. L'Albert la vol més elegant: ara el mòdul surt en una **targeta** (foto retallada al voltant dels controls, cantonades arrodonides, ombra) que creix fins al centre, i la resta del panell s'enfosqueix (menys la barra). Les nanses i la resta no s'amplien.
 - A les targetes dels mòduls de l'esquerra s'hi veia la vora fosca i l'ombra de la nansa de la foto: ara les targetes es retallen dins la placa.
 
+## 2026-12-24: zoom només als telèfons, i també a les skins digitals
+- Demanat: que l'ampliació del mòdul només es faci als **telèfons** (no a les tablets), i també a les **skins digitals**.
+- Fet: l'app mira la mida de la pantalla; a tablets i ordinador els controls es toquen directament, com abans del zoom. A la vectorial i a la "línia" la targeta té el seu propi aspecte.
+- Provat a l'editor (tocs simulats a les quatre skins); falta provar-ho en un telèfon i una tablet de veritat.
+- El commit d'abans del zoom és `eec27e2`, per si mai cal tornar-hi.
+
 ## Pendent
 
 **Per provar al mòbil**
+- Que el zoom surti al telèfon i no a la tablet.
 - El zoom per mòdul: mida, velocitat de l'animació, si molesta no poder tocar res a la vista general.
 - PLAY IN BACKGROUND amb la pantalla apagada.
 - El menú de presets: que surti el teclat per posar el nom.
