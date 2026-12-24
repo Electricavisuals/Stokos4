@@ -28,6 +28,10 @@ namespace Stokos.UI
         const float ShadowDrop = 6f;
         const float ShadowAlpha = 0.55f;
         const int ShadowLayers = 12;
+        /// <summary>Distances from the card's outline where the shadow is drawn, from under the card outwards.</summary>
+        static readonly float[] ShadowRings = { -12f, 0f, 5.5f, 11f, 16.5f, ShadowSpread };
+        /// <summary>Time the moving picture takes to dissolve into the real controls.</summary>
+        const float FadeSeconds = 0.12f;
         static readonly Color EdgeColor = new Color(0f, 0f, 0f, 0.45f);
         /// <summary>Behind the card's photo: the panel photo has see-through fader slots.</summary>
         static readonly Color CardBackdrop = new Color32(28, 28, 28, 255);
@@ -56,7 +60,20 @@ namespace Stokos.UI
         float _elapsed, _lastTime;   // animation clock; _lastTime < 0 = not started yet
         float _scale = 1f;
         Vector2 _offset;
-        IVisualElementScheduledItem _task;
+        IVisualElementScheduledItem _task, _fadeTask;
+
+        // While the card moves it is a picture: a piece of a screen capture (_shot). The one taken on
+        // opening also stands in for the panel behind an open card (_back), which is not drawn then.
+        readonly SnapshotQuad _back, _shot;
+        float _fade, _fadeTime;
+        int _request;                // number of the last capture asked for; older ones are dropped
+        bool _waiting, _stale;       // waiting for a capture; it will not be good (the skin or the size changed)
+
+        /// <summary>Captures the screen at the end of this frame (null = not possible). Without it the real card moves.</summary>
+        public Action<Action<RenderTexture>> Capture { get; set; }
+
+        /// <summary>Raised with true when a picture stands in for the panel, false when the panel shows again.</summary>
+        public event Action<bool> Frozen;
 
         /// <summary>Finger travel (panel pixels) under which a press between the controls is a tap.</summary>
         const float GapTapSlop = 12f;
@@ -100,6 +117,12 @@ namespace Stokos.UI
             style.width = size.x;
             style.height = size.y;
             style.display = DisplayStyle.None;
+
+            _back = new SnapshotQuad("zoom-back", 0f);
+            _back.style.left = _back.style.top = 0;
+            _back.style.width = size.x;
+            _back.style.height = size.y;
+            Add(_back);
 
             _dim = new VisualElement { name = "zoom-dim", pickingMode = PickingMode.Position };
             _dim.style.position = Position.Absolute;
@@ -171,6 +194,10 @@ namespace Stokos.UI
             _number.style.fontSize = 26;
             _number.style.color = LineTheme.Red;
             _clip.Add(_number);
+
+            _shot = new SnapshotQuad("zoom-shot", Radius);
+            _shot.style.left = _shot.style.top = 0;
+            _card.Add(_shot);
             SetSkin(null, null, false, false);
         }
 
@@ -205,15 +232,122 @@ namespace Stokos.UI
         public void Open(int module)
         {
             if (module < 1 || module >= _frames.Length || _frames[module].width <= 0f) return;
-            if (_module != module)
+            bool fresh = _module != module;
+            if (fresh)
             {
-                Clear(resetT: true);
+                Finish(raise: false);
                 _module = module;
                 Build();
             }
+            else if (_waiting && !_closing) return;
             _closing = false;
+            _waiting = false;
+            _request++;
+            if (fresh && Capture != null)
+            {
+                // Hidden until the picture of the untouched panel is taken.
+                Moving = true;
+                SetLive(false);
+                Ask(Lift);
+                return;
+            }
             style.display = DisplayStyle.Flex;
             Animate(1f, OpenSeconds);
+        }
+
+        void Ask(Action<RenderTexture> then)
+        {
+            int request = ++_request;
+            _waiting = true;
+            _stale = false;
+            Capture(shot =>
+            {
+                if (request != _request || _stale)
+                {
+                    if (shot != null) RenderTexture.ReleaseTemporary(shot);
+                    shot = null;
+                    if (request != _request) return;
+                }
+                _waiting = false;
+                then(shot);
+            });
+        }
+
+        /// <summary>The panel is captured: its picture takes over and the card starts to grow.</summary>
+        void Lift(RenderTexture shot)
+        {
+            style.display = DisplayStyle.Flex;
+            if (shot != null)
+            {
+                SetPicture(_back, shot, new Rect(Vector2.zero, _state.Layout.size));
+                ShowShot(shot, _frames[_module]);
+                Frozen?.Invoke(true);
+            }
+            Animate(1f, OpenSeconds);
+        }
+
+        /// <summary>The open card is captured: its picture shrinks back into the panel.</summary>
+        void Lower(RenderTexture shot)
+        {
+            if (shot != null) ShowShot(shot, new Rect(_frames[_module].position + _offset, _frames[_module].size * _scale));
+            Thaw();
+            Animate(0f, CloseSeconds);
+        }
+
+        void ShowShot(RenderTexture shot, Rect panelRect)
+        {
+            _fadeTask?.Pause();
+            SetPicture(_shot, shot, panelRect);
+            _clip.style.display = DisplayStyle.None;
+        }
+
+        void DropShot()
+        {
+            _fadeTask?.Pause();
+            SetPicture(_shot, null, default);
+            _clip.style.display = DisplayStyle.Flex;
+        }
+
+        /// <summary>Shows a panel rectangle of a capture on a quad (null = hides it), and frees the capture it had.</summary>
+        void SetPicture(SnapshotQuad quad, RenderTexture shot, Rect panelRect)
+        {
+            var old = quad.Texture;
+            var part = default(Rect);
+            if (shot != null)
+            {
+                var screen = panel.visualTree.worldBound;
+                var world = parent.LocalToWorld(panelRect);
+                part = new Rect((world.x - screen.x) / screen.width, (world.y - screen.y) / screen.height,
+                                world.width / screen.width, world.height / screen.height);
+            }
+            quad.Show(shot, part);
+            if (old != null && old != _back.Texture && old != _shot.Texture) RenderTexture.ReleaseTemporary(old);
+        }
+
+        /// <summary>Shows the real panel again behind the card (something on it has changed).</summary>
+        public void Thaw()
+        {
+            if (_back.Texture == null) return;
+            SetPicture(_back, null, default);
+            Frozen?.Invoke(false);
+        }
+
+        /// <summary>Drops every picture, also the one on its way: the skin or the screen size has changed.</summary>
+        public void Invalidate()
+        {
+            _stale = true;
+            if (_shot.Texture != null) DropShot();
+            Thaw();
+        }
+
+        // The real card is under its picture by now; the picture dissolves.
+        void FadeShot()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (_fadeTime >= 0f) _fade = Advance(_fade, now - _fadeTime);
+            _fadeTime = now;
+            _shot.style.opacity = 1f - Mathf.Clamp01(_fade / FadeSeconds);
+            if (_fade >= FadeSeconds) DropShot();
         }
 
         /// <summary>Puts the card back into the panel (at once when <paramref name="animate"/> is false).</summary>
@@ -221,9 +355,19 @@ namespace Stokos.UI
         {
             if (_module == 0) return;
             if (!_closing) Closing?.Invoke();
+            bool settled = !Moving;
+            if (_closing && _waiting && animate) return;
             _closing = true;
+            if (animate && settled && Capture != null)
+            {
+                Moving = true;
+                SetLive(false);
+                Ask(Lower);
+                return;
+            }
             if (animate && _t > 0f)
             {
+                Thaw();
                 Animate(0f, CloseSeconds);
                 return;
             }
@@ -234,6 +378,7 @@ namespace Stokos.UI
         /// <summary>Sets the card's skin, also while it is open. <paramref name="photo"/> is only used by the photo skins, and <paramref name="sheen"/>, its bare metal, too.</summary>
         public void SetSkin(Sprite photo, Sprite sheen, bool vector, bool line)
         {
+            Invalidate();
             _sheen.SetMask(vector ? null : sheen);
             _photo = vector ? null : photo;
             _vector = vector;
@@ -287,6 +432,8 @@ namespace Stokos.UI
             _shadow.MarkDirtyRepaint();
             _clip.style.width = f.width;
             _clip.style.height = f.height;
+            _shot.style.width = f.width;
+            _shot.style.height = f.height;
             _inner.style.left = -f.x;
             _inner.style.top = -f.y;
             _number.text = _module.ToString();
@@ -370,17 +517,30 @@ namespace Stokos.UI
             else
             {
                 SetLive(true);
+                if (_shot.Texture != null)
+                {
+                    _clip.style.display = DisplayStyle.Flex;
+                    _fade = 0f;
+                    _fadeTime = -1f;
+                    if (_fadeTask == null) _fadeTask = schedule.Execute(FadeShot).Every(1);
+                    else _fadeTask.Resume();
+                }
                 Opened?.Invoke();
             }
         }
 
-        void Finish()
+        void Finish(bool raise = true)
         {
+            _task?.Pause();
             Moving = false;
             _closing = false;
+            _waiting = false;
+            _request++;
+            DropShot();
+            Thaw();
             Clear(resetT: true);
             style.display = DisplayStyle.None;
-            Closed?.Invoke();
+            if (raise) Closed?.Invoke();
         }
 
         void SetLive(bool live)
@@ -417,15 +577,31 @@ namespace Stokos.UI
         void DrawShadow(MeshGenerationContext ctx)
         {
             if (_module == 0) return;
+            // Only a ring around the card: filling it would paint the whole card area for nothing.
             var f = _frames[_module];
-            var p = ctx.painter2D;
-            float alpha = ShadowAlpha / ShadowLayers;
-            for (int i = 0; i < ShadowLayers; i++)
+            var r = new Rect(ShadowSpread, ShadowSpread + ShadowDrop, f.width, f.height);
+            const int n = SnapshotQuad.Points;
+            int rings = ShadowRings.Length;
+            var mesh = ctx.Allocate(n * rings, n * (rings - 1) * 6);
+            foreach (float d in ShadowRings)
             {
-                float grow = ShadowSpread * (1f - (i + 1f) / ShadowLayers);
-                var r = new Rect(ShadowSpread - grow, ShadowSpread - grow + ShadowDrop, f.width + 2f * grow, f.height + 2f * grow);
-                VectorTheme.FillRoundRect(p, r, Radius + grow, new Color(0f, 0f, 0f, alpha));
+                var outline = Rect.MinMaxRect(r.xMin - d, r.yMin - d, r.xMax + d, r.yMax + d);
+                float a = 1f - Mathf.Pow(1f - ShadowAlpha / ShadowLayers, ShadowLayers * (1f - Mathf.Max(0f, d) / ShadowSpread));
+                for (int k = 0; k < n; k++)
+                {
+                    var p = SnapshotQuad.Outline(outline, Radius + d, k);
+                    mesh.SetNextVertex(new Vertex { position = new Vector3(p.x, p.y, Vertex.nearZ), tint = new Color(0f, 0f, 0f, a) });
+                }
             }
+            for (int ring = 0; ring < rings - 1; ring++)
+                for (int k = 0; k < n; k++)
+                {
+                    int next = (k + 1) % n;
+                    ushort inA = (ushort)(ring * n + k), inB = (ushort)(ring * n + next);
+                    ushort outA = (ushort)(inA + n), outB = (ushort)(inB + n);
+                    mesh.SetNextIndex(outA); mesh.SetNextIndex(outB); mesh.SetNextIndex(inB);
+                    mesh.SetNextIndex(inB); mesh.SetNextIndex(inA); mesh.SetNextIndex(outA);
+                }
         }
     }
 }

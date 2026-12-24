@@ -125,7 +125,13 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 ### Cops al gir dels knobs i al zoom dels mòduls
 - L'Albert veu cops al seu telèfon (ja hi eren abans del reflex). Decidit: les imatges es queden **senceres a tot arreu** (calen a les tablets i al zoom); s'arreglen les animacions.
 - Fet: la targeta avança a cada fotograma i el temps no corre mentre es construeix; targeta, ratlla dels knobs i faders els mou el xip gràfic; els reflexos tapats no s'actualitzen, ni cap mentre la targeta es mou; la càmera ja no pinta cel ni HDR.
-- Falta comprovar al telèfon si han marxat els cops.
+- Al telèfon continuava fent cops. Mesurat allà: el xip gràfic al 99,8% i estones a 18-19 fotogrames per segon; el processador, descansat. Les textures hi arribaven sense comprimir (2670 no és múltiple de 4).
+- Idea de l'Albert: en lloc d'escalar tota la UI, moure una **captura** i convertir-la en UI en arribar. Fet, i la mateixa captura fa de fons fix mentre el mòdul és obert.
+- També: textures en ASTC a mida completa, i l'ombra de la targeta només pinta la vora (abans, 12 capes senceres).
+- La fluïdesa no es comprova a l'editor ("és enganyar-se"): falta mesurar-ho al telèfon.
+
+### Galetes en alumini
+- L'Albert: les galetes quedaven massa crema al costat del panell. Fet: cares d'alumini amb el mateix tornejat que els knobs, cos gris fosc en lloc de marró i sense halo crema. Originals a `ArtSource/RotarySwitches/`.
 
 ## Pendent
 

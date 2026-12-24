@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using Stokos.Audio;
 using Stokos.Core;
 using Stokos.Panel;
@@ -110,9 +111,20 @@ namespace Stokos.App
             _view.DeviceChannels = DeviceChannels();
             _view.OutputChanged += SaveOutput;
             _view.PlayInBackgroundChanged += on => SetBackground(on);
+            _view.CaptureScreen = done => StartCoroutine(CaptureScreen(done));
             doc.rootVisualElement.Add(_view);
             UpdateZoom();
             _tilt.SetActive(true);
+        }
+
+        static IEnumerator CaptureScreen(Action<RenderTexture> done)
+        {
+            yield return new WaitForEndOfFrame();
+            var shot = RenderTexture.GetTemporary(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+            shot.filterMode = FilterMode.Bilinear;
+            shot.wrapMode = TextureWrapMode.Clamp;
+            ScreenCapture.CaptureScreenshotIntoRenderTexture(shot);
+            done(shot);
         }
 
         void OnApplicationPause(bool paused) => _tilt.SetActive(!paused);

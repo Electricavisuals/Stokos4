@@ -29,6 +29,23 @@ namespace Stokos.Panel.Editor
             ti.filterMode = FilterMode.Bilinear;
             ti.maxTextureSize = 4096;
             ti.textureCompression = TextureImporterCompression.CompressedHQ;
+            UseAstc(ti);
+        }
+
+        /// <summary>
+        /// ASTC on Android, best quality (4x4). The automatic format there (ETC2) needs sizes that are
+        /// multiples of 4 and leaves the others, like the 2670 px photo, uncompressed.
+        /// </summary>
+        public static void UseAstc(TextureImporter ti)
+        {
+            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "Android",
+                overridden = true,
+                maxTextureSize = 4096,
+                format = TextureImporterFormat.ASTC_4x4,
+                compressionQuality = 100,
+            });
         }
 
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)

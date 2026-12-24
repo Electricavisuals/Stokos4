@@ -27,6 +27,8 @@ Les skins foto i neta fan servir una versió en alumini del panell i de la barra
 - `scripts/build_metal_help.py <projecte>`: `help.png` (panell en alumini, cartells grocs a gris de paper vell `CARD` = 216, 213, 203) i el marc de `rearPanel.png`.
 - `ConfigView.Paper` (fons dels panells de Config i Presets) és el mateix gris de paper vell dels cartells de l'ajuda.
 
+- Galetes: `scripts/build_metal_rotaries.py`, des dels originals de `ArtSource/RotarySwitches/`. El tornejat surt de `knobSpecular.png` i és pintat: no gira amb el telèfon.
+
 ### Reflexos amb el gir del dispositiu (prova, 2026-12-24)
 - `TiltLight` (App) llegeix el sensor de gravetat (o l'acceleròmetre) i en treu la inclinació, suavitzada: x = cap a la dreta, y = més dret que els 40° habituals. No cal cap permís. Sense sensor (escriptori) no hi ha reflex. En segon pla s'apaga. Per mirar-ho a l'editor: `StokosApp.Tilt.Simulated`.
 - **Knobs:** gira només la capa `knobSpecular` (`KnobControl.SetLight`: 150° de costat, 65° endavant i endarrere).
@@ -60,6 +62,12 @@ Al telèfon el panell sencer és massa petit. **Només als telèfons**, a les qu
 - La barra de dalt queda per sobre i els seus botons funcionen sempre. El menú de presets (P) agafa el mòdul de la targeta.
 - En obrir l'ajuda o la pàgina C la targeta es tanca de cop. En canviar de skin es queda oberta i canvia d'aspecte.
 - Codi: `ModuleZoom` (vel fosc, targeta, ombra amb Painter2D, còpies dels controls); `PanelView` (zones dels mòduls, `zoom-catcher` per als tocs de la vista general).
+
+### Com es mou la targeta (2026-12-24)
+- En tocar un mòdul, `StokosApp.CaptureScreen` captura la pantalla un cop. La targeta que creix és un tros d'aquesta captura (`SnapshotQuad`); en arribar, es fon en 0,12 s amb els controls de veritat. En tancar, es captura la targeta i es fa a l'inrevés.
+- Amb el mòdul obert, la captura fa de fons i el panell real (`stokos-base`) surt de la pantalla. Torna si canvia res fora del mòdul (preset, skin, mida): `ModuleZoom.Thaw` / `Invalidate`.
+- Amb el menú de presets obert no es captura: es mou la targeta real.
+- Textures d'Android: ASTC 4x4 a mida completa (`PanelAssetRules.UseAstc`), perquè el format automàtic deixa sense comprimir les mides que no són múltiples de 4.
 
 ## Art generat
 `scripts/build_ui_art.py <arrel> [<ic_launcher.png>]` genera, a partir de les fotos originals:

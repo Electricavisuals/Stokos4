@@ -30,6 +30,8 @@ namespace Stokos.UI
 
         readonly PanelState _state;
         readonly VisualElement _panel;
+        /// <summary>The photo and the modules' controls: what a picture stands in for behind an open card.</summary>
+        readonly VisualElement _base;
         readonly VectorBackground _vectorBackground;
         readonly PanelSheen _sheen;
         /// <summary>Overview taps on the plate (they open the module zoom).</summary>
@@ -111,10 +113,18 @@ namespace Stokos.UI
             _panel.style.transformOrigin = new TransformOrigin(0, 0);
             Add(_panel);
 
+            _base = new VisualElement { name = "stokos-base", pickingMode = PickingMode.Ignore };
+            _base.style.position = Position.Absolute;
+            _base.style.left = _base.style.top = 0;
+            _base.style.width = layout.size.x;
+            _base.style.height = layout.size.y;
+            _base.usageHints = UsageHints.GroupTransform;
+            _panel.Add(_base);
+
             _vectorBackground = new VectorBackground(layout);
-            _panel.Add(_vectorBackground);
+            _base.Add(_vectorBackground);
             _sheen = new PanelSheen(layout.size);
-            _panel.Add(_sheen);
+            _base.Add(_sheen);
 
             // Under the controls; in the overview the modules' controls let taps through to it.
             _zoomCatcher = new VisualElement { name = "zoom-catcher", pickingMode = PickingMode.Position };
@@ -128,7 +138,7 @@ namespace Stokos.UI
             _zoomCatcher.RegisterCallback<PointerUpEvent>(OnCatcherUp);
             _zoomCatcher.RegisterCallback<PointerCancelEvent>(e => EndPress(e.pointerId));
             _zoomCatcher.RegisterCallback<PointerCaptureOutEvent>(e => EndPress(e.pointerId));
-            _panel.Add(_zoomCatcher);
+            _base.Add(_zoomCatcher);
 
             _controls = new ControlElement[layout.controls.Count];
             var sweep = new FaderSweep();
@@ -141,7 +151,7 @@ namespace Stokos.UI
                     fader.Sweep = sweep;
                     sweep.Add(fader);
                 }
-                if (c.Def.kind != ControlKind.Toggle) _panel.Add(c);
+                if (c.Def.kind != ControlKind.Toggle) _base.Add(c);
             }
             sweep.AttachTo(_panel);
 
@@ -177,6 +187,8 @@ namespace Stokos.UI
             _zoom.Closed += SyncLight;
             _zoom.Opened += SyncLight;
             _zoom.Closing += LightPanel;
+            // Out of the screen instead of hidden: nothing has to be built again when it comes back.
+            _zoom.Frozen += frozen => _base.style.translate = new Translate(frozen ? -10f * layout.size.x : 0f, 0f);
             _panel.Add(_zoom);
 
             // Under the photo strip, on the configuration page: the front panel as it is there, so its
@@ -266,6 +278,9 @@ namespace Stokos.UI
             var c = _controls[index];
             c.Refresh(value);
             _zoom.Refresh(index, value);
+            // The picture behind an open card does not show changes elsewhere on the panel.
+            bool strip = c.Def.kind == ControlKind.Toggle;
+            if (strip ? c.IsVector && c.Def.role == ControlRole.Mute : c.Def.module != _zoom.Module) _zoom.Thaw();
             if (c.IsVector) c.MarkDirtyRepaint();
             // Help and configuration are exclusive pages.
             if (value > 0.5f && index == _helpIndex && _configIndex >= 0) _state.Set(_configIndex, 0);
@@ -305,7 +320,7 @@ namespace Stokos.UI
                 : vector ? null
                 : Skin == SkinControl.CleanPhoto ? layout.backgroundClean
                 : layout.background;
-            _panel.style.backgroundImage = bg != null ? new StyleBackground(bg) : new StyleBackground(StyleKeyword.None);
+            _base.style.backgroundImage = bg != null ? new StyleBackground(bg) : new StyleBackground(StyleKeyword.None);
             _vectorBackground.style.display = vector ? DisplayStyle.Flex : DisplayStyle.None;
             _vectorBackground.SetLine(line);
             style.backgroundColor = line ? LineTheme.Backdrop : vector ? VectorTheme.Backdrop : Backdrop;
@@ -363,6 +378,26 @@ namespace Stokos.UI
             _sheen.SetLight(_light.Value);
             foreach (var c in _controls)
                 if (c is KnobControl knob) knob.SetLight(_light.Value);
+        }
+
+        /// <summary>
+        /// Screen capture for the module zoom's animation, set by the app: calls back at the end of the
+        /// frame with a temporary texture. Null = the real card moves.
+        /// </summary>
+        public Action<Action<RenderTexture>> CaptureScreen
+        {
+            set => _zoom.Capture = value == null ? null : done =>
+            {
+                // The drop-down would be in the picture.
+                if (PresetsOn) { done(null); return; }
+                // So would the credit, which goes on sliding above it.
+                _credit.style.visibility = Visibility.Hidden;
+                value(shot =>
+                {
+                    _credit.style.visibility = Visibility.Visible;
+                    done(shot);
+                });
+            };
         }
 
         static Rect Grow(Rect r, float by) => Rect.MinMaxRect(r.xMin - by, r.yMin - by, r.xMax + by, r.yMax + by);
@@ -527,6 +562,7 @@ namespace Stokos.UI
             _panel.style.scale = new Scale(new Vector2(s, s));
             _panel.style.left = (w - size.x * s) * 0.5f;
             _panel.style.top = (h - size.y * s) * 0.5f;
+            _zoom.Invalidate();
         }
 
         void StartCredit()
