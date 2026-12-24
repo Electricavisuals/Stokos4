@@ -19,7 +19,8 @@ import numpy as np
 CREAM = np.array([225., 214., 201.])      # lit sheet in the photo, RGB
 ALU = np.array([196., 197., 197.])        # aluminium at reflection 1.0, neutral
 PLATE = (160, 64, 2506, 1536)             # x0, y0, x1, y1 of the front sheet (between the handles)
-HANDLE_CURVE, HANDLE_LIGHT = 0.58, 1.0   # lower curve = lighter shadows on the handles
+HANDLE_CURVE, HANDLE_LIGHT = 0.44, 1.0   # lower curve = lighter shadows on the handles
+HANDLE_SHINE = 1.0                        # gleam of the handles' outer parts
 
 
 def smoothstep(a, b, x):
@@ -118,6 +119,11 @@ def convert(rgba, strength, rng, plate=None):
         v = np.linspace(0, 1, h, dtype=np.float32)[:, None]
         along = 0.8 * bump(v, 0.27, 0.13) + 0.6 * bump(v, 0.73, 0.15) - 0.5 * bump(v, 0.5, 0.07) - 0.5 * v
         light = np.repeat(1 + strength * 0.16 * along, w, axis=1)
+        # Their outer parts (rim, ridges, back rail) shine more, most of all the rim that faces us.
+        x = np.arange(w, dtype=np.float32)
+        d = np.minimum(x, w - 4 - x)[None, :]
+        shine = 0.10 * (1 - smoothstep(85, 105, d)) + 0.17 * bump(d, 50, 9) + 0.08 * bump(d, 22, 6)
+        light += strength * HANDLE_SHINE * shine * (0.65 + 0.6 * np.clip(along, 0, 1))
         light[y0:y1, x0:x1] = 1 + strength * 0.13 * reflections(y1 - y0, x1 - x0)
         # Handles: extruded, brushed along their length.
         g = 0.6 * grain(h, w, rng, horizontal=False)

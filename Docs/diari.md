@@ -101,6 +101,7 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - Demanat: el panell es veu apagat, com de pedra mate. Una versió del panell i de la barra més **metàl·lica** (alumini), sense arribar al flash ni al satinat.
 - Fet, només com a **prova** (l'app encara fa servir el panell de sempre): gra de raspallat fi, to neutre i reflexos amples; lletres, cintes, cargols i ombres es conserven. Dues versions, A (suau) i B (més viva): captures a `Docs/proves-panell/`, script `scripts/build_metal_panel.py`.
 - A l'Albert li agrada molt, però les nanses feien una ombra massa trista. Fet (A2): cares interiors aclarides, un reflex suau al llarg i gairebé sense ombra als costats de la xapa.
+- Demanat: encara menys ombra a les nanses i una mica de brillantor a les parts externes. Fet (A3).
 - Per decidir: A o B, i si substitueix el panell o és una skin més.
 
 ## Pendent
