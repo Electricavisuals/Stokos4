@@ -1,0 +1,128 @@
+"""Aluminium version of the panel photo and the top strip (test).
+
+Usage:
+    python scripts/build_metal_panel.py <project root> <output folder> [strength]
+
+Reads Art/Panel/hardware.png, hardwareclean.png and topBar.png (never writes them) and saves
+<name>_metal.png in the output folder. The photo is split into the cream sheet's colour and what is on it
+(ink, screws, slots, shadows = darker than the sheet); the paper-like bump is smoothed away and
+the rest is laid over a new sheet: neutral aluminium, fine horizontal brushing and wide, soft
+reflections. Coloured things (tape, red ink, brass) keep their own colour.
+strength: 1 = default, 0 = flat aluminium, more = livelier reflections.
+"""
+import os
+import sys
+
+import cv2
+import numpy as np
+
+CREAM = np.array([225., 214., 201.])      # lit sheet in the photo, RGB
+ALU = np.array([196., 197., 197.])        # aluminium at reflection 1.0, neutral
+PLATE = (160, 64, 2510, 1536)             # x0, y0, x1, y1 of the front sheet (between the handles)
+
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def grain(h, w, rng, horizontal=True):
+    """Brushed metal: noise stretched along the brushing, several lengths, zero mean, unit deviation."""
+    if not horizontal:
+        return grain(w, h, rng).T
+    out = np.zeros((h, w), np.float32)
+    for length, thick, amount in ((35, 0, 0.5), (160, 0, 0.8), (600, 0.6, 0.7)):
+        n = rng.standard_normal((h, w + 2 * length)).astype(np.float32)
+        n = cv2.blur(n, (length, 1))
+        n = cv2.blur(n, (max(3, length // 2), 1))
+        if thick:
+            n = cv2.GaussianBlur(n, (0, 0), sigmaX=0.1, sigmaY=thick)
+        n = n[:, length:length + w]
+        out += amount * n / n.std()
+    return out / out.std()
+
+
+def bump(x, centre, width):
+    return np.exp(-((x - centre) / width) ** 2)
+
+
+def reflections(h, w):
+    """What a horizontally brushed sheet mirrors: wide upright bands, leaning a little, around 0."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = x / w + 0.10 * (y / h - 0.5)
+    r = (0.75 * bump(u, 0.27, 0.10) + 0.35 * bump(u, 0.43, 0.035) + 0.9 * bump(u, 0.70, 0.13)
+         - 0.7 * bump(u, 0.09, 0.09) - 0.6 * bump(u, 0.52, 0.06) - 0.7 * bump(u, 0.93, 0.08))
+    return r + 0.25 * (0.5 - y / h)
+
+
+def flatten(lum):
+    """Irons out what is left of the bump: small deviations from the sheet around go, marks and edges stay."""
+    weight = smoothstep(0.55, 0.75, lum / CREAM.mean()).astype(np.float32)
+    for _ in range(2):
+        low = cv2.GaussianBlur(lum * weight, (0, 0), 9) / np.maximum(cv2.GaussianBlur(weight, (0, 0), 9), 1e-3)
+        weight = weight * (1 - smoothstep(6, 16, np.abs(lum - low)))
+    keep = smoothstep(5, 13, np.abs(lum - low))
+    return low + (lum - low) * keep
+
+
+def convert(rgba, strength, rng, plate=None):
+    img = rgba[..., :3].astype(np.float32)
+    h, w = img.shape[:2]
+    # Edge-preserving: takes the paper bump and the palette dither away, leaves ink and edges.
+    smooth = cv2.bilateralFilter(img, 0, 20, 3.0)
+    lum = flatten(smooth.mean(axis=2))
+    ratio = lum / CREAM.mean()
+
+    # The sheet: light, and of the cream's hue. Its own shading is the slow part.
+    sheet = smoothstep(0.52, 0.74, ratio)
+
+    # Coloured things: saturation well above the cream's.
+    sat = (smooth.max(axis=2) - smooth.min(axis=2)) / np.maximum(smooth.max(axis=2), 1)
+    coloured = smoothstep(0.24, 0.36, sat) * smoothstep(35, 70, smooth.max(axis=2))
+    coloured = cv2.GaussianBlur(coloured, (0, 0), 1.0)
+
+    if plate is None:
+        light = 1 + strength * 0.13 * reflections(h, w)
+        g = grain(h, w, rng)
+    else:
+        x0, y0, x1, y1 = plate
+        light = np.ones((h, w), np.float32)
+        light[y0:y1, x0:x1] = 1 + strength * 0.13 * reflections(y1 - y0, x1 - x0)
+        # Handles: extruded, brushed along their length.
+        g = 0.6 * grain(h, w, rng, horizontal=False)
+        g[y0:y1, x0:x1] = grain(y1 - y0, x1 - x0, rng)
+    light = light + 0.020 * g * sheet
+    light = 1 + (light - 1) * (0.25 + 0.75 * sheet)
+
+    tone = np.power(np.clip(ratio, 0, 1.3), 1.12)       # a bit deeper shadows than the matt photo
+    out = ALU * (tone * light)[..., None]
+    # Bright parts mirror a warm room, dark parts the cool one.
+    out += (np.clip(light - 1, -0.2, 0.2) * sheet)[..., None] * np.array([14., 4., -10.])
+    out = out * (1 - coloured[..., None]) + smooth * coloured[..., None]
+    # Dither: 8 bits band on such slow gradients.
+    out += rng.uniform(-0.5, 0.5, out.shape)
+    res = rgba.copy()
+    res[..., :3] = np.clip(out + 0.5, 0, 255).astype(np.uint8)
+    return res
+
+
+def load(path):
+    from PIL import Image
+    return np.array(Image.open(path).convert("RGBA"))
+
+
+def main():
+    from PIL import Image
+    root, out = sys.argv[1], sys.argv[2]
+    strength = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
+    os.makedirs(out, exist_ok=True)
+    art = os.path.join(root, "Assets", "Stokos", "Art", "Panel")
+    for name, plate in (("hardware", PLATE), ("hardwareclean", PLATE), ("topBar", None)):
+        rng = np.random.default_rng(1974)
+        res = convert(load(os.path.join(art, name + ".png")), strength, rng, plate)
+        Image.fromarray(res).save(os.path.join(out, name + "_metal.png"))
+        print(name, res.shape)
+
+
+if __name__ == "__main__":
+    main()
