@@ -31,6 +31,7 @@ Les skins foto i neta fan servir una versió en alumini del panell i de la barra
 - `TiltLight` (App) llegeix el sensor de gravetat (o l'acceleròmetre) i en treu la inclinació, suavitzada: x = cap a la dreta, y = més dret que els 40° habituals. No cal cap permís. Sense sensor (escriptori) no hi ha reflex. En segon pla s'apaga. Per mirar-ho a l'editor: `StokosApp.Tilt.Simulated`.
 - **Knobs:** gira només la capa `knobSpecular` (`KnobControl.SetLight`: 150° de costat, 65° endavant i endarrere).
 - **Xapa:** `PanelSheen`, una franja clara difusa amb dues de lleument fosques als costats. La màscara del metall nu és `sheen.png` / `sheenclean.png` (`build_metal_panel.py`). Intensitat: `Bright` i `Dark`.
+- Amb un mòdul ampliat només s'actualitza la targeta, i mentre la targeta es mou, res.
 - Només a les skins foto, també a la targeta del zoom; no surt a l'ajuda ni a la pàgina C.
 
 ## Gestos

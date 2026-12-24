@@ -61,7 +61,14 @@ namespace Stokos.App
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep; // the old app kept the screen on too
             var cam = Camera.main;
-            if (cam != null) cam.backgroundColor = new Color32(28, 28, 28, 255);
+            if (cam != null)
+            {
+                // Everything is UI: the camera only clears the screen (no sky, no HDR buffer, no objects).
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color32(28, 28, 28, 255);
+                cam.allowHDR = false;
+                cam.cullingMask = 0;
+            }
 
             State = new PanelState(layout);
             // The app opens in the skin it was left in.

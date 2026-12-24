@@ -174,6 +174,9 @@ namespace Stokos.UI
             var area = Rect.MinMaxRect(ZoomMargin, barBottom + ZoomMargin, layout.size.x - ZoomMargin, layout.size.y - ZoomMargin);
             _zoom = new ModuleZoom(state, cards, area, i => Create(state, i));
             _zoom.Closed += UpdateZoomPicking;
+            _zoom.Closed += SyncLight;
+            _zoom.Opened += SyncLight;
+            _zoom.Closing += LightPanel;
             _panel.Add(_zoom);
 
             // Under the photo strip, on the configuration page: the front panel as it is there, so its
@@ -340,10 +343,26 @@ namespace Stokos.UI
         /// <summary>Moves the reflections of the photo skins (metal sheet and knobs) with the device's tilt (-1..1).</summary>
         public void SetLight(Vector2 tilt)
         {
-            _sheen.SetLight(tilt);
+            _light = tilt;
+            SyncLight();
+        }
+
+        Vector2? _light;             // device tilt, once known
+
+        /// <summary>Only what shows well is lit: the open card or the panel, and nothing while a card moves.</summary>
+        void SyncLight()
+        {
+            if (!_light.HasValue || _zoom.Moving) return;
+            if (!_zoom.IsOpen) LightPanel();
+            _zoom.SetLight(_light.Value);
+        }
+
+        void LightPanel()
+        {
+            if (!_light.HasValue) return;
+            _sheen.SetLight(_light.Value);
             foreach (var c in _controls)
-                if (c is KnobControl knob) knob.SetLight(tilt);
-            _zoom.SetLight(tilt);
+                if (c is KnobControl knob) knob.SetLight(_light.Value);
         }
 
         static Rect Grow(Rect r, float by) => Rect.MinMaxRect(r.xMin - by, r.yMin - by, r.xMax + by, r.yMax + by);

@@ -21,6 +21,7 @@ namespace Stokos.UI
         public FaderControl(PanelState state, int index) : base(state, index)
         {
             _cap = AddSprite(Def.sprite, Def.position);
+            _cap.usageHints = UsageHints.DynamicTransform;
             Refresh(Value);
         }
 
@@ -41,7 +42,8 @@ namespace Stokos.UI
         /// <summary>Carried from the overview: this fader only, relative (no jump, no sweep).</summary>
         protected override void OnCarry(Vector2 panelPos, Vector2 delta) => SetValue(Value - delta.y / Travel);
 
-        protected override void PlaceSprites() => PlaceSprite(_cap, new Vector2(Def.position.x, CapY(Shown)));
+        protected override void PlaceSprites() =>
+            _cap.style.translate = new Translate(0f, CapY(Shown) - Def.position.y);   // no layout pass, unlike left/top
 
         protected override void DrawVector(Painter2D p)
         {
@@ -99,6 +101,7 @@ namespace Stokos.UI
             _specular.style.transformOrigin = new TransformOrigin(86f, 86.5f);
             _specular.usageHints = UsageHints.DynamicTransform;
             _line = AddSprite(Def.line, Def.position);
+            _line.usageHints = UsageHints.DynamicTransform;
             Refresh(Value);
         }
 

@@ -122,6 +122,11 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - L'Albert ho vol més exagerat: els knobs giren el doble i el reflex de la xapa és una mica més fort.
 - Provat a l'editor amb inclinacions simulades; falta veure-ho al telèfon.
 
+### Cops al gir dels knobs i al zoom dels mòduls
+- L'Albert veu cops al seu telèfon (ja hi eren abans del reflex). Decidit: les imatges es queden **senceres a tot arreu** (calen a les tablets i al zoom); s'arreglen les animacions.
+- Fet: la targeta avança a cada fotograma i el temps no corre mentre es construeix; targeta, ratlla dels knobs i faders els mou el xip gràfic; els reflexos tapats no s'actualitzen, ni cap mentre la targeta es mou; la càmera ja no pinta cel ni HDR.
+- Falta comprovar al telèfon si han marxat els cops.
+
 ## Pendent
 
 **Per provar al mòbil**

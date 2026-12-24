@@ -18,6 +18,8 @@ namespace Stokos.UI
     {
         const float OpenSeconds = 0.42f;
         const float CloseSeconds = 0.32f;
+        /// <summary>Longest step of the animation: a slow frame (building the card) delays it instead of making it jump.</summary>
+        const float MaxStep = 1f / 30f;
         /// <summary>Darkness of the panel under an open card.</summary>
         const float DimAlpha = 0.72f;
         /// <summary>Card corner radius and shadow, in card pixels (they grow with the card).</summary>
@@ -50,7 +52,8 @@ namespace Stokos.UI
         int _module;                 // module on the card, 0 = none
         bool _closing;
         float _t;                    // 0 = in place, 1 = fully open
-        float _fromT, _toT, _start, _seconds;
+        float _fromT, _toT, _seconds;
+        float _elapsed, _lastTime;   // animation clock; _lastTime < 0 = not started yet
         float _scale = 1f;
         Vector2 _offset;
         IVisualElementScheduledItem _task;
@@ -75,6 +78,9 @@ namespace Stokos.UI
 
         /// <summary>Raised when a card has gone back into the panel.</summary>
         public event Action Closed;
+
+        /// <summary>Raised when a card has finished opening, and when one starts to go back.</summary>
+        public event Action Opened, Closing;
 
         /// <param name="frames">Card rectangle of each module (1..4), panel pixels.</param>
         /// <param name="area">Area an open card fits in, centred (panel pixels).</param>
@@ -103,6 +109,7 @@ namespace Stokos.UI
             _dim.style.height = size.y;
             _dim.style.backgroundColor = Color.black;
             _dim.style.opacity = 0f;
+            _dim.usageHints = UsageHints.DynamicColor;
             _dim.RegisterCallback<PointerDownEvent>(e =>
             {
                 Close();
@@ -113,6 +120,7 @@ namespace Stokos.UI
             _card = new VisualElement { name = "zoom-card", pickingMode = PickingMode.Ignore };
             _card.style.position = Position.Absolute;
             _card.style.transformOrigin = new TransformOrigin(0, 0);
+            _card.usageHints = UsageHints.GroupTransform;   // the GPU moves the whole card as a block
             Add(_card);
 
             _shadow = new VisualElement { name = "zoom-shadow", pickingMode = PickingMode.Ignore };
@@ -212,6 +220,7 @@ namespace Stokos.UI
         public void Close(bool animate = true)
         {
             if (_module == 0) return;
+            if (!_closing) Closing?.Invoke();
             _closing = true;
             if (animate && _t > 0f)
             {
@@ -318,7 +327,8 @@ namespace Stokos.UI
             _fromT = _t;
             _toT = to;
             _seconds = seconds * Mathf.Abs(to - _t);
-            _start = Time.realtimeSinceStartup;
+            _elapsed = 0f;
+            _lastTime = -1f;
             Moving = true;
             SetLive(false);
             if (_seconds <= 0f)
@@ -327,13 +337,17 @@ namespace Stokos.UI
                 Done();
                 return;
             }
-            if (_task == null) _task = schedule.Execute(Step).Every(16);
+            if (_task == null) _task = schedule.Execute(Step).Every(1);   // every frame: 16 ms would miss some at 60 Hz
             else _task.Resume();
         }
 
         void Step()
         {
-            float u = Mathf.Clamp01((Time.realtimeSinceStartup - _start) / _seconds);
+            float now = Time.realtimeSinceStartup;
+            // The clock starts on the first frame after the card is built.
+            if (_lastTime >= 0f) _elapsed = Advance(_elapsed, now - _lastTime);
+            _lastTime = now;
+            float u = Mathf.Clamp01(_elapsed / _seconds);
             // Opening: ease out (quick lift, soft landing). Closing: ease in-out.
             float k = _toT > _fromT
                 ? 1f - Mathf.Pow(1f - u, 3f)
@@ -346,11 +360,18 @@ namespace Stokos.UI
             }
         }
 
+        /// <summary>The animation clock after a frame of <paramref name="frame"/> seconds.</summary>
+        public static float Advance(float elapsed, float frame) => elapsed + Mathf.Clamp(frame, 0f, MaxStep);
+
         void Done()
         {
             Moving = false;
             if (_closing && _t <= 0f) Finish();
-            else SetLive(true);
+            else
+            {
+                SetLive(true);
+                Opened?.Invoke();
+            }
         }
 
         void Finish()
