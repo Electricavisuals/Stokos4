@@ -138,6 +138,30 @@ namespace Stokos.UI
         /// <summary>Finger up (or cancelled when <paramref name="cancelled"/>).</summary>
         protected virtual void OnRelease(Vector2 panelPos, bool tap, bool cancelled) { }
 
+        Vector2 _carryPos;
+
+        /// <summary>
+        /// Starts moving the control with a finger that is not on it (the press that opened the module
+        /// zoom). Nothing changes until the finger moves.
+        /// </summary>
+        public void BeginCarry()
+        {
+            _carryPos = CarryStart;
+            OnCarryBegin();
+        }
+
+        /// <summary>Moves the control by a finger travel in panel pixels, from where it was.</summary>
+        public void Carry(Vector2 delta)
+        {
+            _carryPos += delta;
+            OnCarry(_carryPos, delta);
+        }
+
+        /// <summary>Where a carrying finger is taken to start (panel pixels).</summary>
+        protected virtual Vector2 CarryStart => Def.position;
+        protected virtual void OnCarryBegin() { }
+        protected virtual void OnCarry(Vector2 panelPos, Vector2 delta) => OnDrag(panelPos, delta);
+
         /// <summary>Creates a non-interactive sprite child whose centre is at a panel position.</summary>
         protected VisualElement AddSprite(Sprite sprite, Vector2 centre)
         {

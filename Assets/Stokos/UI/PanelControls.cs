@@ -38,6 +38,9 @@ namespace Stokos.UI
             else SetValue(Value - delta.y / Travel);
         }
 
+        /// <summary>Carried from the overview: this fader only, relative (no jump, no sweep).</summary>
+        protected override void OnCarry(Vector2 panelPos, Vector2 delta) => SetValue(Value - delta.y / Travel);
+
         public override void Refresh(float value) => PlaceSprite(_cap, new Vector2(Def.position.x, CapY(value)));
 
         protected override void DrawVector(Painter2D p)
@@ -176,6 +179,9 @@ namespace Stokos.UI
 
         protected override void OnDrag(Vector2 panelPos, Vector2 delta) => SetValue(Nearest(panelPos.x));
 
+        /// <summary>Carried from the overview: starts at the lever, wherever the finger is.</summary>
+        protected override Vector2 CarryStart => new Vector2(HitX(Mathf.RoundToInt(Value)), Def.position.y);
+
         protected override void OnRelease(Vector2 panelPos, bool tap, bool cancelled)
         {
             if (!tap || cancelled) return;
@@ -239,6 +245,7 @@ namespace Stokos.UI
         Sprite FrameOf(int k) => Def.frames != null && Def.frames.Length == 12 ? Def.frames[k] : Def.sprite;
 
         protected override void OnPress(Vector2 panelPos) => _accum = 0f;
+        protected override void OnCarryBegin() => _accum = 0f;
 
         protected override void OnDrag(Vector2 panelPos, Vector2 delta)
         {

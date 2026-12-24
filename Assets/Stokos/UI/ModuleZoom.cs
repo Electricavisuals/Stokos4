@@ -62,6 +62,10 @@ namespace Stokos.UI
         /// <summary>True while the card moves (its controls take no touches then).</summary>
         public bool Moving { get; private set; }
 
+        /// <summary>How much bigger a module's open card is than the module on the panel.</summary>
+        public float OpenScale(int module) =>
+            Mathf.Min(_area.width / _frames[module].width, _area.height / _frames[module].height);
+
         /// <summary>Raised when a card has gone back into the panel.</summary>
         public event Action Closed;
 
@@ -324,7 +328,7 @@ namespace Stokos.UI
             else
             {
                 var f = _frames[_module];
-                float s = Mathf.Min(_area.width / f.width, _area.height / f.height);
+                float s = OpenScale(_module);
                 // Open: the card's centre on the area's centre.
                 var open = _area.center - f.position - f.size * (0.5f * s);
                 // Grow geometrically (an even zoom speed); the offset follows so the card moves along

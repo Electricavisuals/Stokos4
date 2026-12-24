@@ -90,7 +90,8 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 ## 2026-12-24: zoom només als telèfons, i també a les skins digitals
 - Demanat: que l'ampliació del mòdul només es faci als **telèfons** (no a les tablets), i també a les **skins digitals**.
 - Fet: l'app mira la mida de la pantalla; a tablets i ordinador els controls es toquen directament, com abans del zoom. A la vectorial i a la "línia" la targeta té el seu propi aspecte.
-- Provat a l'editor (tocs simulats a les quatre skins); falta provar-ho en un telèfon i una tablet de veritat.
+- Demanat: que si algú intenta moure un control directament (toc llarg o arrossegant) **també s'ampliï**, i que el mateix dit segueixi movent el control que havia tocat. Fet, amb faders, knobs, galetes i interruptors.
+- Provat a l'editor (tocs simulats); falta provar-ho en un telèfon i una tablet de veritat.
 - El commit d'abans del zoom és `eec27e2`, per si mai cal tornar-hi.
 
 ## Pendent

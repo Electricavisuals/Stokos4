@@ -16,7 +16,8 @@ namespace Stokos.UI
     /// module zoom (dark veil and card), top strip, top-strip toggles, preset drop-down, credit.
     /// Module zoom (phones only, see <see cref="ZoomEnabled"/> and <see cref="ModuleZoom"/>): in the overview the modules'
     /// controls take no touches; a tap on a module lifts it onto a card, centred under the top strip,
-    /// where its controls work. A tap off the card puts it back.
+    /// where its controls work. A long press or a drag does the same, and the finger goes on moving the
+    /// control it was put on. A tap off the card puts it back.
     /// Children are laid out in panel pixels; the whole panel is scaled to the screen.
     /// </summary>
     public sealed class PanelView : VisualElement
@@ -57,11 +58,19 @@ namespace Stokos.UI
         static readonly Rect PhotoPlate = Rect.MinMaxRect(176f, 70f, 2490f, 1530f);
         /// <summary>Space kept around an open card (panel pixels).</summary>
         const float ZoomMargin = 22f;
-        /// <summary>Finger travel (panel pixels) below which a press on a module is a tap.</summary>
+        /// <summary>Finger travel (panel pixels) that opens the zoom without waiting for the release.</summary>
         const float ZoomTapSlop = 20f;
+        /// <summary>A still press opens the zoom after this time.</summary>
+        const long ZoomHoldMs = 300;
+        /// <summary>How far from a control's touch zone a press on the overview still takes it (panel pixels).</summary>
+        const float CarryReach = 24f;
         readonly Rect[] _moduleZones = new Rect[StokosEngine.ModuleCount + 1];
         int _tapPointer = -1;
-        Vector2 _tapDown;
+        Vector2 _tapDown, _tapLast;
+        int _tapModule;                 // module under the press, 0 = none
+        bool _carrying;                 // the press opened the zoom and the finger is still down
+        ControlElement _carried;        // control under the press, or null
+        IVisualElementScheduledItem _holdTask;
 
         /// <summary>The four preset slots of the "PRESET" button.</summary>
         public PanelPresets Presets { get; }
@@ -112,7 +121,10 @@ namespace Stokos.UI
             _zoomCatcher.style.width = layout.size.x;
             _zoomCatcher.style.height = layout.size.y;
             _zoomCatcher.RegisterCallback<PointerDownEvent>(OnCatcherDown);
+            _zoomCatcher.RegisterCallback<PointerMoveEvent>(OnCatcherMove);
             _zoomCatcher.RegisterCallback<PointerUpEvent>(OnCatcherUp);
+            _zoomCatcher.RegisterCallback<PointerCancelEvent>(e => EndPress(e.pointerId));
+            _zoomCatcher.RegisterCallback<PointerCaptureOutEvent>(e => EndPress(e.pointerId));
             _panel.Add(_zoomCatcher);
 
             _controls = new ControlElement[layout.controls.Count];
@@ -368,22 +380,90 @@ namespace Stokos.UI
             }
         }
 
+        // A press on a module always opens its card: on release (tap), after ZoomHoldMs (long press) or
+        // as soon as it moves. The finger is captured, so while it stays down it goes on moving the
+        // control it was put on, although the card has lifted that control away from it.
         void OnCatcherDown(PointerDownEvent e)
         {
             if (e.pointerId == PointerId.mousePointerId && e.button != 0) return;
-            _tapPointer = e.pointerId;
-            _tapDown = _panel.WorldToLocal(e.position);
             e.StopPropagation();   // no fader strokes on the overview
+            if (_tapPointer != -1) return;   // another finger is already choosing a module
+            _tapDown = _tapLast = _panel.WorldToLocal(e.position);
+            _tapModule = 0;
+            for (int m = 1; m < _moduleZones.Length && _tapModule == 0; m++)
+                if (_moduleZones[m].width > 0f && _moduleZones[m].Contains(_tapDown)) _tapModule = m;
+            if (_tapModule == 0) return;
+            _tapPointer = e.pointerId;
+            _zoomCatcher.CapturePointer(e.pointerId);
+            if (_holdTask == null) _holdTask = schedule.Execute(OpenFromPress);
+            _holdTask.ExecuteLater(ZoomHoldMs);
+        }
+
+        void OnCatcherMove(PointerMoveEvent e)
+        {
+            if (e.pointerId != _tapPointer) return;
+            e.StopPropagation();
+            var p = _panel.WorldToLocal(e.position);
+            if (!_carrying)
+            {
+                if ((p - _tapDown).magnitude <= ZoomTapSlop) return;
+                OpenFromPress();
+            }
+            // The travel since the press counts too. Scaled so the control keeps up with the finger on the open card.
+            var delta = (p - _tapLast) / _zoom.OpenScale(_tapModule);
+            _tapLast = p;
+            if (_carried != null && _zoom.Module == _tapModule && delta != Vector2.zero) _carried.Carry(delta);
         }
 
         void OnCatcherUp(PointerUpEvent e)
         {
             if (e.pointerId != _tapPointer) return;
+            e.StopPropagation();
+            int module = _carrying ? 0 : _tapModule;
+            EndPress(e.pointerId);
+            if (module != 0) ZoomTo(module);
+        }
+
+        /// <summary>Opens the pressed module with the finger still down, and hands it the control under it.</summary>
+        void OpenFromPress()
+        {
+            if (_tapPointer == -1 || _carrying) return;
+            _holdTask.Pause();
+            _carrying = true;
+            _carried = ControlNear(_tapModule, _tapDown);
+            _carried?.BeginCarry();
+            ZoomTo(_tapModule);
+        }
+
+        void EndPress(int pointerId)
+        {
+            if (pointerId != _tapPointer) return;
             _tapPointer = -1;
-            var p = _panel.WorldToLocal(e.position);
-            if ((p - _tapDown).magnitude > ZoomTapSlop) return;
-            for (int m = 1; m < _moduleZones.Length; m++)
-                if (_moduleZones[m].width > 0f && _moduleZones[m].Contains(p)) { ZoomTo(m); break; }
+            _carrying = false;
+            _carried = null;
+            _holdTask?.Pause();
+            if (_zoomCatcher.HasPointerCapture(pointerId)) _zoomCatcher.ReleasePointer(pointerId);
+        }
+
+        /// <summary>The module's control at (or nearest to, within <see cref="CarryReach"/>) a panel position, or null.</summary>
+        ControlElement ControlNear(int module, Vector2 p)
+        {
+            ControlElement best = null;
+            float bestZone = CarryReach, bestCentre = float.MaxValue;
+            foreach (var c in _controls)
+            {
+                if (c.Def.module != module || c.Def.kind == ControlKind.Toggle) continue;
+                var z = c.Def.hitZone;
+                float dx = Mathf.Max(0f, Mathf.Max(z.x - p.x, p.x - (z.x + z.width)));
+                float dy = Mathf.Max(0f, Mathf.Max(z.y - p.y, p.y - (z.y + z.height)));
+                float zone = Mathf.Sqrt(dx * dx + dy * dy);
+                float centre = Vector2.Distance(p, new Vector2(z.x + z.width * 0.5f, z.y + z.height * 0.5f));
+                if (zone > bestZone || (zone == bestZone && centre >= bestCentre)) continue;
+                best = c;
+                bestZone = zone;
+                bestCentre = centre;
+            }
+            return best;
         }
 
         bool ModuleOn(int module) =>
