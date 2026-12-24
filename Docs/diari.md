@@ -106,6 +106,10 @@ Reconstruït el 2026-12-19 a partir de les converses desades i de git.
 - Demanat: la barra amb més especular. Fet: més clara, amb una línia de llum al llarg.
 - Demanat: els botons premuts es veien més petits, i més glow. Fet: la imatge encesa s'aixafava a la mida de l'apagada; ara tenen la mateixa mida i un halo més ample i fort (`scripts/build_lit_buttons.py`).
 
+### Ajuda i menús amb la mateixa estètica
+- Demanat: que l'ajuda i els menús siguin com el panell nou, i el groc dels cartells en **gris blavós**. Fet: ajuda en alumini amb els cartells gris blavós (textos, foto i logos iguals), Config i Presets del mateix color, i el marc de la pàgina C en alumini.
+- Següent pas, quan l'Albert ho digui (primer compila): **només al panell**, un reflex molt difús i tènue que es mogui amb el gir del telèfon. És una prova.
+
 ## Pendent
 
 **Per provar al mòbil**

@@ -24,7 +24,8 @@ Hi va haver un botó al centre del panell per comparar models d'alçades (PATCH 
 Les skins foto i neta fan servir una versió en alumini del panell i de la barra. Els originals en crema són a `ArtSource/` (fora de l'app); les imatges d'`Assets/Stokos/Art` es generen a partir d'ells:
 - `scripts/build_metal_panel.py <projecte>`: `hardware.png`, `hardwareclean.png` i `topBar.png`. Valors per retocar: `ALU` (to), `HANDLE_CURVE` (ombra de les nanses), `HANDLE_SHINE` (brillantor de les nanses) i `strength` (reflexos).
 - `scripts/build_lit_buttons.py <projecte>`: botons encesos amb halo (`HALO`), sobre un quadrat de 180 px amb el botó al centre. `ToggleControl` dona a cada imatge la seva mida real.
-- `ConfigView.Paper` (fons dels panells de Config i Presets) és del mateix to.
+- `scripts/build_metal_help.py <projecte>`: `help.png` (panell en alumini, cartells grocs a gris blavós `CARD` = 192, 204, 217) i el marc de `rearPanel.png`.
+- `ConfigView.Paper` (fons dels panells de Config i Presets) és el mateix gris blavós dels cartells de l'ajuda.
 
 ## Gestos
 | Control | Gest |

@@ -3,7 +3,7 @@
 Usage:
     python scripts/build_rear_render.py <project root> [<output png>]
 
-Output: Assets/Stokos/Art/Rear/rearPanel.png (2670x1600, panel pixels).
+Output: ArtSource/Rear/rearPanel.png (2670x1600, panel pixels); build_metal_help.py makes the app's one from it.
 
 Drawn procedurally (numpy + PIL) from measurements of the photo DSC_9934.JPG scaled to the
 panel (crop 692,286-3437,1912 -> 2670x1600): white painted frame made of separate strips,
@@ -813,7 +813,7 @@ def render():
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else "."
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, "Assets/Stokos/Art/Rear/rearPanel.png")
+    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, "ArtSource/Rear/rearPanel.png")
     render().save(out)
     print("rearPanel.png", (W, H), "->", out)
 
